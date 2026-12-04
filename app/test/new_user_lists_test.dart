@@ -1,8 +1,11 @@
+import 'support/workspace_harness.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/features/tasks/presentation/week_board.dart';
 
 void main() {
   testWidgets('new user explores own list and task lifecycle', (tester) async {
@@ -13,9 +16,12 @@ void main() {
     final workspace = (await tester.runAsync(
       () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
     ))!;
-    addTearDown(() => tester.runAsync(workspace.close));
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpWorkspaceOperation(tester, workspace.close);
+    });
     await tester.pumpWidget(PlanivroApp(controller: workspace));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     void observe(String stage) {
       final texts = tester
           .widgetList<Text>(find.byType(Text))
@@ -30,93 +36,84 @@ void main() {
 
     // First launch labels recorded in report.
     await tester.tap(find.byTooltip('Создать список'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     // Creation dialog labels recorded.
     await tester.enterText(find.byType(TextField).last, 'Поездка 2035');
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Сохранить'));
-      await workspace.refresh();
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await settleWorkspace(tester, workspace);
     // Earlier observation: creation left week open; app now selects new list.
     await tester.tap(find.text('Поездка 2035').first);
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
 
     await tester.tap(find.text('Добавить задачу').first);
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
 
     await tester.enterText(
       find.byType(TextField).last,
       'Купить дорожную сумку',
     );
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Добавить задачу').last);
-      await workspace.refresh();
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Добавить задачу').last);
+    await settleWorkspace(tester, workspace);
     expect(find.text('Купить дорожную сумку'), findsOneWidget);
     await tester.tap(find.text('Добавить задачу').first);
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     await tester.enterText(find.byType(TextField).last, 'Билеты на 2035');
     await tester.tap(find.text('В определённый день'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     final currentDayCaption = tester
         .widgetList<Text>(find.byType(Text))
         .map((w) => w.data)
         .whereType<String>()
         .firstWhere(
           (v) =>
-              v.endsWith(' ${DateTime.now().year}') &&
-              v.split(' ').length == 3,
+              v.endsWith(' ${DateTime.now().year}') && v.split(' ').length == 3,
         );
     await tester.tap(find.text(currentDayCaption));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     await tester.tap(find.byTooltip('Переключиться на ручной ввод'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     await tester.enterText(find.byType(TextField).last, '15.06.2035');
     await tester.tap(find.text('ОК'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Добавить задачу').last);
-      await workspace.refresh();
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Добавить задачу').last);
+    await settleWorkspace(tester, workspace);
     expect(find.text('Билеты на 2035'), findsOneWidget);
     await tester.tap(find.text('Канбан'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     observe('own list kanban');
-    expect(find.text('Купить дорожную сумку'), findsOneWidget);
-    expect(find.text('Билеты на 2035'), findsNothing);
+    expect(find.text('Билеты на 2035').hitTestable(), findsOneWidget,
+      reason: 'Creating a distant task now reveals its week before switching to kanban');
+    expect(workspace.tasks.map((task) => task.title), containsAll(['Купить дорожную сумку', 'Билеты на 2035']));
+    await tester.drag(find.byType(WeekBoard), const Offset(1800, 0));
+    await settleWorkspace(tester, workspace);
+    expect(find.text('Купить дорожную сумку').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Список'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
 
     await tester.tap(find.byTooltip('Действия со списком'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     await tester.tap(find.text('Переименовать'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     await tester.enterText(find.byType(TextField).last, 'Дальняя поездка');
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Сохранить'));
-      await workspace.refresh();
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await settleWorkspace(tester, workspace);
     expect(find.text('Билеты на 2035'), findsOneWidget);
     expect(find.text('Купить дорожную сумку'), findsOneWidget);
     final search = find.byWidgetPredicate(
       (w) => w is TextField && w.decoration?.hintText == 'Найти задачу',
     );
     await tester.enterText(search, 'Билеты');
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     observe('future task search');
     expect(find.text('Купить дорожную сумку'), findsNothing);
     expect(find.text('Билеты на 2035'), findsOneWidget);
     await tester.enterText(search, '');
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     await tester.tap(find.byTooltip('Действия со списком'));
-    await tester.pumpAndSettle();
-    await tester.runAsync(() => tester.tap(find.text('Удалить список')));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
+    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Удалить список'));
+    await settleWorkspace(tester, workspace);
     observe('delete list confirmation');
     expect(
       find.text(
@@ -125,9 +122,8 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(find.text('Отмена'));
-    await tester.pumpAndSettle();
+    await settleWorkspace(tester, workspace);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
-

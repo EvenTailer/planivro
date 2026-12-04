@@ -4,9 +4,10 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 
-import '../../../app/planivro_theme.dart';
+import '../../../shared/ui/planivro_colors.dart';
 import '../../../core/database/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
+import 'note_formatting_toolbar.dart';
 
 class NotesView extends StatefulWidget {
   const NotesView({
@@ -299,6 +300,8 @@ class NotesViewState extends State<NotesView> {
         ),
         decoration: const InputDecoration(
           hintText: 'Без названия',
+          labelText: 'Название заметки',
+          floatingLabelBehavior: FloatingLabelBehavior.always,
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
@@ -320,66 +323,7 @@ class NotesViewState extends State<NotesView> {
           ),
         )
       else ...[
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: PlanivroColors.border),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          padding: const EdgeInsets.all(6),
-          child: quill.QuillSimpleToolbar(
-            controller: _editor!,
-            config: const quill.QuillSimpleToolbarConfig(
-              buttonOptions: quill.QuillSimpleToolbarButtonOptions(
-                fontSize: quill.QuillToolbarFontSizeButtonOptions(
-                  items: {
-                    '10': '10',
-                    '12': '12',
-                    '14': '14',
-                    '16': '16',
-                    '18': '18',
-                    '20': '20',
-                    '22': '22',
-                    '24': '24',
-                    '28': '28',
-                    '32': '32',
-                    '40': '40',
-                    '48': '48',
-                    'Сбросить размер': '0',
-                  },
-                ),
-              ),
-              showFontFamily: false,
-              showFontSize: true,
-              showBoldButton: true,
-              showItalicButton: true,
-              showUnderLineButton: true,
-              showStrikeThrough: true,
-              showInlineCode: false,
-              showColorButton: true,
-              showBackgroundColorButton: false,
-              showClearFormat: true,
-              showAlignmentButtons: false,
-              showLeftAlignment: false,
-              showCenterAlignment: false,
-              showRightAlignment: false,
-              showJustifyAlignment: false,
-              showHeaderStyle: true,
-              showListNumbers: true,
-              showListBullets: true,
-              showListCheck: false,
-              showCodeBlock: false,
-              showQuote: true,
-              showIndent: false,
-              showLink: false,
-              showUndo: true,
-              showRedo: true,
-              showDirection: false,
-              showSearchButton: false,
-              multiRowsDisplay: true,
-            ),
-          ),
-        ),
+        NoteFormattingToolbar(controller: _editor!, editorFocus: _editorFocus),
         const SizedBox(height: 12),
         Expanded(
           child: Container(

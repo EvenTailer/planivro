@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/planivro_theme.dart';
+import '../../../shared/ui/planivro_colors.dart';
 import '../../../core/database/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import 'task_dialog.dart';
@@ -28,6 +28,7 @@ class TaskCard extends StatelessWidget {
         .where((list) => list.id == task.listId)
         .firstOrNull;
     return Material(
+      key: ValueKey('task-card-${task.id}'),
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -229,6 +230,48 @@ class TaskCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () => _action(context, 'edit'),
+                      child: const Text('Изменить'),
+                    ),
+                    if (!seriesOnly)
+                      PopupMenuButton<String>(
+                        tooltip: 'Выбрать перенос задачи',
+                        onSelected: (action) => _action(context, action),
+                        itemBuilder: (_) => [
+                          if (task.schedule == TaskSchedule.week)
+                            const PopupMenuItem(
+                              value: 'assign',
+                              child: Text('Назначить день…'),
+                            ),
+                          PopupMenuItem(
+                            value: 'move',
+                            child: Text(
+                              task.schedule == TaskSchedule.week
+                                  ? 'На другую неделю…'
+                                  : 'На другой день…',
+                            ),
+                          ),
+                        ],
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 13,
+                          ),
+                          child: Text(
+                            'Перенести',
+                            style: TextStyle(color: PlanivroColors.blue),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

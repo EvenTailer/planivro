@@ -5,14 +5,14 @@ import 'package:intl/intl.dart';
 import '../../../core/database/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 
-Future<void> showTaskDialog(
+Future<PlanivroTask?> showTaskDialog(
   BuildContext context,
   WorkspaceController workspace, {
   PlanivroTask? task,
   DateTime? date,
   TaskSchedule? schedule,
   String? listId,
-}) => showDialog<void>(
+}) => showDialog<PlanivroTask>(
   context: context,
   builder: (context) => _TaskDialog(
     workspace: workspace,
@@ -98,29 +98,27 @@ class _TaskDialogState extends State<_TaskDialog> {
     }
     setState(() => _saving = true);
     try {
-      await widget.workspace.saveTask(
-        PlanivroTask(
-          id: widget.task?.id,
-          title: _title.text.trim(),
-          listId: _listId,
-          schedule: _schedule,
-          plannedDate: _schedule == TaskSchedule.unscheduled ? null : _date,
-          recurrence: RecurrenceRule(
-            frequency: _frequency,
-            weekdays: _weekdays,
-            until: _frequency == RepeatFrequency.none ? null : _until,
-          ),
-          completed: widget.task?.completed ?? false,
-          noteId: _noteId,
-          scheduledTime: _schedule == TaskSchedule.day ? _time : null,
-          reminderAt:
-              _schedule == TaskSchedule.day &&
-                  _frequency == RepeatFrequency.none
-              ? widget.task?.reminderAt
-              : null,
+      final task = PlanivroTask(
+        id: widget.task?.id,
+        title: _title.text.trim(),
+        listId: _listId,
+        schedule: _schedule,
+        plannedDate: _schedule == TaskSchedule.unscheduled ? null : _date,
+        recurrence: RecurrenceRule(
+          frequency: _frequency,
+          weekdays: _weekdays,
+          until: _frequency == RepeatFrequency.none ? null : _until,
         ),
+        completed: widget.task?.completed ?? false,
+        noteId: _noteId,
+        scheduledTime: _schedule == TaskSchedule.day ? _time : null,
+        reminderAt:
+            _schedule == TaskSchedule.day && _frequency == RepeatFrequency.none
+            ? widget.task?.reminderAt
+            : null,
       );
-      if (mounted) Navigator.pop(context);
+      await widget.workspace.saveTask(task);
+      if (mounted) Navigator.pop(context, task);
     } catch (error) {
       if (mounted) {
         setState(() => _saving = false);

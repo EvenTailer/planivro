@@ -26,6 +26,10 @@ app/
       tasks/
         presentation/            task screens, components, controllers
         data/                    task repository, persistence mapping
+        domain/                  task, draft and recurrence rules
+      lists/
+        presentation/            list creation, naming and deletion actions
+        data/                    list repository and persistence mapping
       notes/
         presentation/            note screens, editor, controllers
         data/                    note repository, persistence mapping
@@ -49,7 +53,7 @@ app/
 
 Today, Week, Upcoming, lists, and kanban are views of tasks, not separate feature modules. Ideas and scripts initially belong to notes. A task may reference a note without duplicating its content.
 
-The intended client libraries are Flutter, Riverpod, and SQLite through Drift. Confirm compatible versions when the runnable application is initialized.
+The local client uses Flutter, ChangeNotifier and SQLite through Drift. Controllers are injected and scoped to the workspace; this iteration keeps the existing state mechanism without adding another framework dependency.
 
 ## Dependencies and ownership
 
@@ -63,6 +67,18 @@ The intended client libraries are Flutter, Riverpod, and SQLite through Drift. C
 - `administration` uses explicit owner endpoints and target-user context. It does not sign in as another user or replace the owner's active personal account.
 - Database schema and migrations are coordinated centrally. Repositories own operations for their entities.
 - Add `domain/` inside a feature only when independent business rules justify it, such as recurrence rules. Do not add empty domain layers in advance.
+
+## Local UI implementation boundaries
+
+- `app/planivro_app.dart` composes features, routes between sections and flushes pending edits before navigation, backgrounding and exit. `app/workspace_sidebar.dart` renders navigation through callbacks and owns no persistence.
+- `shared/ui/planivro_colors.dart` owns reusable design tokens. Feature and shared widgets do not import application theme implementation.
+- Task presentation is composed from `TasksView`, `WeekNavigation`, `WeekBoard`, `WeekList`, `TaskCard`, `QuickTaskComposer`, `QuickTaskOptions` and `TaskRepeatDialog`. These have separate responsibilities: view selection, date navigation, board scrolling, chronological list rendering, card actions, draft interaction, compact options and repeat configuration. They call workspace operations; they do not execute SQL.
+- `tasks/domain/task_draft.dart` models unsent input separately from a task. `tasks/data/task_draft_repository.dart` maps it to local storage. It includes title, schedule, date, list, time, recurrence and whether the user explicitly edited the draft. New view defaults may replace untouched defaults, but may not replace a title or explicitly chosen parameters.
+- SQLite schema 2 adds an account-scoped `task_drafts` table through an additive migration from schema 1. Drafts are local metadata, not content changes: saving a draft does not create a task or outbox operation. Task submission, its outbox entry and clearing the submitted draft are one transaction. Failed writes retain the draft; a newer edit queued during submission is preserved. Submission returns the committed normalized task without a fallible post-commit reload that could falsely invite a duplicate retry.
+- `WorkspaceController` serializes writes and exposes a flush boundary. Draft-only saves do not reload all task and note content. Navigation and exit cancel on an unrecovered persistence failure. View mode and week selection use account/context-scoped PageStorage; they are distinct from durable draft content.
+- `notes/presentation/note_formatting_toolbar.dart` owns labelled formatting controls over Quill. The notes screen owns editor focus/scroll lifetime and coordinates autosave through the controller. `lists/presentation/list_actions.dart` reuses one confirmation flow for named and menu-based deletion actions.
+
+Widget checks run against isolated databases. A test helper pumps UI callbacks while real SQLite work completes with a bounded wait; production scheduling is not changed to accommodate fake-clock tests.
 
 ## Offline-first data flow
 
@@ -130,7 +146,7 @@ Revocation, blocking, and role changes take effect immediately for subsequent se
 - Store device-only preferences separately from synchronized user data.
 - Keep credentials in platform-secure storage, not normal settings or Git.
 
-The concrete schema and API contract will be designed before persistence and synchronization implementation. Required server entities include users (identity, password hash, role, status), per-device sessions and refresh credentials, verification/reset token hashes, account-scoped personal records and sync state, and administrative audit events. Tokens and password hashes are server-only and never part of content synchronization.
+The local SQLite schema is implemented and versioned in `core/database`. The server schema and API contract must be designed before server persistence and synchronization implementation. Required server entities include users (identity, password hash, role, status), per-device sessions and refresh credentials, verification/reset token hashes, account-scoped personal records and sync state, and administrative audit events. Tokens and password hashes are server-only and never part of content synchronization.
 
 ## Server organization
 

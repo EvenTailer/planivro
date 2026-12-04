@@ -37,7 +37,7 @@ class PlanivroDatabase extends GeneratedDatabase {
       _tables[kind] ?? (throw ArgumentError('Unknown entity kind'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
@@ -61,8 +61,34 @@ class PlanivroDatabase extends GeneratedDatabase {
         payload TEXT NOT NULL, created_at TEXT NOT NULL
       )''');
       await customStatement('CREATE INDEX outbox_by_user ON outbox(user_id)');
+      await _createTaskDrafts();
+    },
+    onUpgrade: (_, from, to) async {
+      if (from < 2) await _createTaskDrafts();
     },
   );
+
+  Future<void> _createTaskDrafts() =>
+      customStatement('''CREATE TABLE task_drafts (
+    user_id TEXT PRIMARY KEY, payload TEXT NOT NULL
+  )''');
+
+  Future<Map<String, dynamic>?> readTaskDraft(String accountId) async {
+    final row = await customSelect(
+      'SELECT payload FROM task_drafts WHERE user_id = ?',
+      variables: [Variable<String>(accountId)],
+    ).getSingleOrNull();
+    return row == null
+        ? null
+        : jsonDecode(row.read<String>('payload')) as Map<String, dynamic>;
+  }
+
+  Future<void> writeTaskDraft(String accountId, Map<String, Object?> payload) =>
+      customStatement(
+        '''INSERT INTO task_drafts(user_id, payload) VALUES (?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET payload = excluded.payload''',
+        [accountId, jsonEncode(payload)],
+      );
 
   Future<List<Map<String, dynamic>>> readEntities(
     String kind,

@@ -1,0 +1,80 @@
+import 'task_models.dart';
+
+/// A device-local unfinished entry, separate from tasks and the sync outbox.
+class TaskDraft {
+  const TaskDraft({
+    this.title = '',
+    this.schedule = TaskSchedule.unscheduled,
+    this.plannedDate,
+    this.listId,
+    this.scheduledTime,
+    this.recurrence = const RecurrenceRule(),
+    this.userEdited = true,
+  });
+
+  final String title;
+  final TaskSchedule schedule;
+  final DateTime? plannedDate;
+  final String? listId;
+  final String? scheduledTime;
+  final RecurrenceRule recurrence;
+  final bool userEdited;
+
+  TaskDraft copyWith({
+    String? title,
+    TaskSchedule? schedule,
+    DateTime? plannedDate,
+    String? listId,
+    bool clearList = false,
+    String? scheduledTime,
+    bool clearTime = false,
+    RecurrenceRule? recurrence,
+    bool? userEdited,
+  }) => TaskDraft(
+    title: title ?? this.title,
+    schedule: schedule ?? this.schedule,
+    plannedDate: plannedDate ?? this.plannedDate,
+    listId: clearList ? null : listId ?? this.listId,
+    scheduledTime: clearTime ? null : scheduledTime ?? this.scheduledTime,
+    recurrence: recurrence ?? this.recurrence,
+    userEdited: userEdited ?? this.userEdited,
+  );
+
+  TaskDraft afterSubmission() => copyWith(
+    title: '',
+    clearTime: true,
+    recurrence: const RecurrenceRule(),
+    userEdited: false,
+  );
+
+  PlanivroTask toTask() => PlanivroTask(
+    title: title,
+    schedule: schedule,
+    plannedDate: schedule == TaskSchedule.unscheduled ? null : plannedDate,
+    listId: listId,
+    scheduledTime: scheduledTime,
+    recurrence: recurrence,
+  );
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'schedule': schedule.name,
+    'plannedDate': plannedDate == null ? null : dateKey(plannedDate!),
+    'listId': listId,
+    'scheduledTime': scheduledTime,
+    'recurrence': recurrence.toJson(),
+    'userEdited': userEdited,
+  };
+
+  factory TaskDraft.fromJson(Map<String, dynamic> json) => TaskDraft(
+    title: json['title'] as String? ?? '',
+    schedule: TaskSchedule.values.byName(json['schedule'] as String),
+    plannedDate: parseDate(json['plannedDate'] as String?),
+    listId: json['listId'] as String?,
+    scheduledTime: json['scheduledTime'] as String?,
+    recurrence: RecurrenceRule.fromJson(
+      json['recurrence'] as Map<String, dynamic>,
+    ),
+    userEdited: json['userEdited'] as bool? ?? true,
+  );
+}

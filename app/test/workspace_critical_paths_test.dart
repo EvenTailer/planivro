@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'support/workspace_harness.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:material_ui/material_ui.dart';
@@ -31,10 +33,13 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        final workspace = await tester.runAsync(
+        final workspace = (await tester.runAsync(
           () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
-        );
-        addTearDown(workspace!.close);
+        ))!;
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await pumpWorkspaceOperation(tester, workspace.close);
+        });
         final today = dateOnly(DateTime.now());
         await tester.runAsync(
           () => workspace.saveTask(
@@ -51,7 +56,7 @@ void main() {
           ),
         );
         await tester.pumpWidget(PlanivroApp(controller: workspace));
-        await tester.pumpAndSettle();
+        await settleWorkspace(tester, workspace);
         expect(
           tester.takeException(),
           isNull,
@@ -69,9 +74,20 @@ void main() {
         for (final label in ['Все задачи', 'Сегодня', 'Заметки', 'Неделя']) {
           debugPrint('QA navigation: $label at $size');
           await tester.tap(find.byTooltip('Открыть меню'));
-          await tester.pumpAndSettle();
+          await settleWorkspace(tester, workspace);
           await tester.tap(find.widgetWithText(ListTile, label));
-          await tester.pumpAndSettle();
+          await settleWorkspace(tester, workspace);
+          final heading = label == 'Неделя' ? 'Моя неделя' : label;
+          await waitForWorkspaceUI(
+            tester,
+            () =>
+                !tester
+                    .state<ScaffoldState>(find.byType(Scaffold).first)
+                    .isDrawerOpen &&
+                find.text(heading).hitTestable().evaluate().isNotEmpty,
+            description: 'closed drawer and $heading heading',
+          );
+          await settleWorkspace(tester, workspace);
           expect(
             tester.takeException(),
             isNull,
@@ -86,10 +102,7 @@ void main() {
             );
             if (completion.evaluate().isNotEmpty) {
               await tester.tap(completion.first);
-              await tester.runAsync(() async {
-                await Future<void>.delayed(const Duration(milliseconds: 50));
-              });
-              await tester.pumpAndSettle();
+              await settleWorkspace(tester, workspace);
               expect(
                 find.textContaining('Повторение изменено'),
                 findsNothing,
@@ -101,7 +114,12 @@ void main() {
         }
         await tester.tap(find.widgetWithText(FilledButton, 'Добавить задачу'));
         debugPrint('QA task composer opened at $size');
-        await tester.pumpAndSettle();
+        await settleWorkspace(tester, workspace);
+        await waitForWorkspaceUI(
+          tester,
+          () => find.byType(AlertDialog).evaluate().isNotEmpty,
+          description: 'task dialog after workspace flush',
+        );
         expect(find.byType(AlertDialog), findsOneWidget);
         expect(find.text('Когда сделать'), findsOneWidget);
         expect(
@@ -110,15 +128,20 @@ void main() {
           reason: 'Task dialog must fit and localize',
         );
         await tester.tap(find.text('Отмена'));
-        await tester.pumpAndSettle();
+        await settleWorkspace(tester, workspace);
         await tester.tap(
           find.widgetWithText(OutlinedButton, 'Добавить заметку'),
         );
         debugPrint('QA note creation requested at $size');
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 100));
-        });
-        await tester.pumpAndSettle();
+        await settleWorkspace(tester, workspace);
+        await waitForWorkspaceUI(
+          tester,
+          () =>
+              workspace.notes.length == 1 &&
+              find.byType(quill.QuillEditor).evaluate().isNotEmpty,
+          description: 'created note and its Quill editor',
+        );
+        await settleWorkspace(tester, workspace);
         expect(workspace.notes, hasLength(1));
         expect(find.byType(quill.QuillSimpleToolbar), findsOneWidget);
         expect(find.byType(quill.QuillEditor), findsOneWidget);
@@ -132,17 +155,15 @@ void main() {
             .controller;
         final noteView = tester.state<NotesViewState>(find.byType(NotesView));
         debugPrint('QA note editor ready at $size');
-        await tester.runAsync(() async {
-          editor.document.insert(0, 'Формат');
-          editor.formatText(0, 6, quill.Attribute.bold);
-          editor.formatText(0, 6, quill.Attribute.fromKeyValue('size', '22'));
-          expect(
-            await noteView.flush(),
-            isTrue,
-            reason: 'Wait for the actual debounced draft to persist',
-          );
-        });
-        await tester.pumpAndSettle();
+        editor.document.insert(0, 'Формат');
+        editor.formatText(0, 6, quill.Attribute.bold);
+        editor.formatText(0, 6, quill.Attribute.fromKeyValue('size', '22'));
+        expect(
+          await pumpWorkspaceOperation(tester, noteView.flush),
+          isTrue,
+          reason: 'Wait for the actual debounced draft to persist',
+        );
+        await settleWorkspace(tester, workspace);
         expect(workspace.notes.single.deltaJson, contains('"bold":true'));
         expect(workspace.notes.single.deltaJson, contains('"size":"22"'));
         await tester.pumpWidget(const SizedBox.shrink());

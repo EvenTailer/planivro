@@ -31,7 +31,7 @@ void main() {
       }
     });
     await tester.pumpWidget(PlanivroApp(controller: workspace));
-    await tester.pumpAndSettle();
+    await settle(tester);
     final first = find.byKey(ValueKey('board-${dateKey(monday)}'));
     final last = find.byKey(
       ValueKey('board-${dateKey(addCalendarDays(monday, 6))}'),
@@ -44,10 +44,10 @@ void main() {
     final add = find.byKey(ValueKey('add-${dateKey(monday)}'));
     final initialTop = tester.getTopLeft(add).dy;
     await tester.drag(find.text('Плотный день 0'), const Offset(0, -300));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(tester.getTopLeft(add).dy, initialTop);
     await tester.tap(add);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(tester.takeException(), isNull, reason: errors.join('\n'));
     await tester.pumpWidget(const SizedBox.shrink());
@@ -83,13 +83,13 @@ void main() {
         );
       });
       await tester.pumpWidget(PlanivroApp(controller: workspace));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.widgetWithText(ListTile, 'Мой проект'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Дальняя дата'), findsOneWidget);
       expect(find.byKey(const ValueKey('board-unscheduled')), findsNothing);
       await tester.tap(find.text('Канбан'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       final unscheduled = find.byKey(const ValueKey('board-unscheduled'));
       expect(unscheduled, findsOneWidget);
       expect(find.text('Без выбранного дня'), findsOneWidget);
@@ -100,10 +100,10 @@ void main() {
           scrollDelta: const Offset(0, 180),
         ),
       );
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(tester.getTopLeft(unscheduled).dx, lessThan(before));
       await tester.tap(find.text('Список'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Дальняя дата'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: errors.join('\n'));
       await tester.pumpWidget(const SizedBox.shrink());
@@ -120,4 +120,11 @@ List<String> captureRenderErrors() {
   };
   addTearDown(() => FlutterError.onError = original);
   return errors;
+}
+
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+  });
+  await tester.pumpAndSettle();
 }

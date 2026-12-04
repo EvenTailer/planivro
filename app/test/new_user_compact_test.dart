@@ -1,3 +1,5 @@
+import 'support/workspace_harness.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
@@ -33,103 +35,91 @@ void main() {
       final workspace = (await tester.runAsync(
         () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
       ))!;
-      addTearDown(() => tester.runAsync(workspace.close));
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpWorkspaceOperation(tester, workspace.close);
+      });
       await tester.pumpWidget(PlanivroApp(controller: workspace));
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'initial');
       await tester.tap(
         find.byTooltip('Добавить задачу из строки').hitTestable(),
       );
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'empty submit');
       final field = find.byKey(const ValueKey('quick-task-title'));
       await tester.enterText(field, 'Записаться на плавание');
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'keyboard');
       expect(
         find.byTooltip('Добавить задачу из строки').hitTestable(),
         findsOneWidget,
       );
       await tester.tap(find.byTooltip('Выбрать дату задачи').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'date options');
       await tester.tap(find.text('Сегодня').hitTestable().last);
-      await tester.pumpAndSettle();
-      await tester.drag(
-        find.byKey(const ValueKey('quick-task-composer')),
-        const Offset(-620, 0),
-      );
-      await tester.pumpAndSettle();
-      describeScreen(tester, 'scrolled options');
+      await settleWorkspace(tester, workspace);
+      expect(find.text('Время').hitTestable(), findsOneWidget);
+      expect(find.text('Повтор').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Повтор').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'repeat options');
       await tester.tap(find.text('Не повторять').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'repeat frequency');
       await tester.tap(find.text('По дням недели').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'weekdays');
       await tester.tap(find.text('Пн').hitTestable());
       await tester.tap(find.text('Ср').hitTestable());
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.textContaining('Повторять до'));
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
+      expect(find.textContaining('Повторять до').hitTestable(), findsOneWidget);
       await tester.tap(find.textContaining('Повторять до').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'end date');
       await tester.tap(find.text('ОК').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       await tester.tap(find.text('Применить').hitTestable());
-      await tester.pumpAndSettle();
-      await tester.drag(
-        find.byKey(const ValueKey('quick-task-composer')),
-        const Offset(350, 0),
-      );
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       await tester.tap(find.text('Время').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'time');
       await tester.tap(find.text('ОК').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       tester.view.resetViewInsets();
-      await tester.pumpAndSettle();
-      await tester.runAsync(() async {
-        await tester.tap(
-          find.byTooltip('Добавить задачу из строки').hitTestable(),
-        );
-        await workspace.refresh();
-      });
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
+      await tester.tap(find.byTooltip('Добавить задачу из строки').hitTestable());
+      await settleWorkspace(tester, workspace);
       debugPrint(
         'SAVED ${size.width}: ${workspace.tasks.map((e) => e.title).toList()}',
       );
       expect(workspace.tasks, hasLength(1));
+      await tester.ensureVisible(find.byTooltip('Следующая неделя'));
+      await settleWorkspace(tester, workspace);
       await tester.tap(find.byTooltip('Следующая неделя').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'future week');
+      await tester.ensureVisible(find.byTooltip('Предыдущая неделя'));
+      await settleWorkspace(tester, workspace);
       await tester.tap(find.byTooltip('Предыдущая неделя').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       final search = find.widgetWithText(TextField, 'Найти задачу');
       await tester.enterText(search, 'плавание');
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       describeScreen(tester, 'searched');
       await tester.tap(find.byTooltip('Очистить поиск').hitTestable());
-      await tester.pumpAndSettle();
+      await settleWorkspace(tester, workspace);
       await tester.enterText(field, 'Не потерять ввод');
-      await tester.runAsync(
+      await pumpWorkspaceOperation(
+        tester,
         () => workspace.database.customStatement(
           "CREATE TEMP TRIGGER fail_compact BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'compact-write-error'); END",
         ),
       );
-      await tester.runAsync(() async {
-        await tester.tap(
-          find.byTooltip('Добавить задачу из строки').hitTestable(),
-        );
-        await workspace.refresh();
-      });
-      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Добавить задачу из строки').hitTestable());
+      await settleWorkspace(tester, workspace);
       expect(workspace.tasks, hasLength(1));
       expect(
         tester.widget<TextField>(field).controller!.text,
@@ -140,14 +130,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('compact-write-error'), findsNothing);
-      await tester.runAsync(() async {
-        await workspace.database.customStatement('DROP TRIGGER fail_compact');
-        await tester.tap(
-          find.byTooltip('Добавить задачу из строки').hitTestable(),
-        );
-        await workspace.refresh();
-      });
-      await tester.pumpAndSettle();
+      await pumpWorkspaceOperation(tester, () => workspace.database.customStatement('DROP TRIGGER fail_compact'));
+      await tester.tap(find.byTooltip('Добавить задачу из строки').hitTestable());
+      await settleWorkspace(tester, workspace);
       expect(workspace.tasks, hasLength(2));
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(tester.takeException(), isNull);

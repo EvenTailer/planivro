@@ -10,6 +10,8 @@ import '../../features/lists/data/task_list.dart';
 import '../../features/notes/data/note_repository.dart';
 import '../../features/notes/data/planivro_note.dart';
 import '../../features/tasks/data/task_repository.dart';
+import '../../features/tasks/data/task_draft_repository.dart';
+import '../../features/tasks/domain/task_draft.dart';
 import '../../features/tasks/domain/recurrence.dart';
 import '../../features/tasks/domain/task_models.dart';
 import 'planivro_database.dart';
@@ -17,19 +19,26 @@ import 'planivro_database.dart';
 export '../../features/lists/data/task_list.dart';
 export '../../features/notes/data/planivro_note.dart';
 export '../../features/tasks/domain/task_models.dart';
+export '../../features/tasks/domain/task_draft.dart';
 
 /// The initial device-local workspace. It is not an authenticated server account.
 class WorkspaceController extends ChangeNotifier {
   WorkspaceController._(this.database, this.accountId)
     : _tasksRepository = TaskRepository(database, accountId),
       _listsRepository = ListRepository(database, accountId),
-      _notesRepository = NoteRepository(database, accountId);
+      _notesRepository = NoteRepository(database, accountId),
+      _draftRepository = TaskDraftRepository(database, accountId);
 
   final PlanivroDatabase database;
   final String accountId;
   final TaskRepository _tasksRepository;
   final ListRepository _listsRepository;
   final NoteRepository _notesRepository;
+  final TaskDraftRepository _draftRepository;
+  TaskDraft? _taskDraft;
+  TaskDraft? get taskDraft => _taskDraft;
+  bool taskDraftDirty = false;
+  String? taskDraftError;
   List<PlanivroTask> _tasks = [];
   List<TaskList> _lists = [];
   List<PlanivroNote> _notes = [];
@@ -73,6 +82,15 @@ class WorkspaceController extends ChangeNotifier {
     final workspace = WorkspaceController._(database, accountId);
     try {
       await workspace.refresh();
+      workspace._taskDraft = await workspace._draftRepository.load();
+      if (workspace._taskDraft?.listId != null &&
+          !workspace._lists.any(
+            (list) => list.id == workspace._taskDraft!.listId,
+          )) {
+        await workspace.saveTaskDraft(
+          workspace._taskDraft!.copyWith(clearList: true),
+        );
+      }
       return workspace;
     } catch (_) {
       await database.close();
@@ -95,7 +113,72 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> refresh() => _commit(() async {});
 
-  Future<void> _commit(Future<void> Function() action) {
+  Future<void> saveTaskDraft(TaskDraft draft) {
+    if (_disposed || _closeFuture != null) {
+      return Future.error(StateError('Пространство закрыто'));
+    }
+    _taskDraft = draft;
+    taskDraftDirty = true;
+    return _commit(() async {
+      try {
+        final stored =
+            draft.listId != null &&
+                !_lists.any((list) => list.id == draft.listId)
+            ? draft.copyWith(clearList: true)
+            : draft;
+        await _draftRepository.save(stored);
+        if (identical(_taskDraft, draft)) {
+          _taskDraft = stored;
+          taskDraftDirty = false;
+          taskDraftError = null;
+        }
+      } catch (_) {
+        if (identical(_taskDraft, draft)) {
+          taskDraftError = 'Черновик не сохранён на устройстве';
+        }
+        rethrow;
+      }
+    }, reload: false);
+  }
+
+  Future<void> flushPendingWrites() async {
+    while (true) {
+      final observed = _writeTail;
+      await observed;
+      if (taskDraftDirty && _taskDraft != null) {
+        await saveTaskDraft(_taskDraft!);
+      }
+      if (identical(observed, _writeTail) && !taskDraftDirty) return;
+    }
+  }
+
+  Future<PlanivroTask> submitTaskDraft(TaskDraft draft) async {
+    final task = draft.toTask();
+    late PlanivroTask saved;
+    await _commit(() async {
+      final cleared = draft.afterSubmission();
+      late int pending;
+      await database.transaction(() async {
+        saved = await _saveTask(task);
+        await _draftRepository.save(
+          identical(_taskDraft, draft) ? cleared : _taskDraft ?? cleared,
+        );
+        pending = await database.pendingCount(accountId);
+      });
+      // After commit, refresh failure must not turn a durable submission into
+      // a retryable failure that creates a second task.
+      _tasks = [..._tasks.where((value) => value.id != saved.id), saved];
+      pendingChangesCount = pending;
+      if (identical(_taskDraft, draft) || _taskDraft == null) {
+        _taskDraft = cleared;
+        taskDraftDirty = false;
+        taskDraftError = null;
+      }
+    }, reload: false);
+    return saved;
+  }
+
+  Future<void> _commit(Future<void> Function() action, {bool reload = true}) {
     if (_disposed || _closeFuture != null) {
       return Future.error(StateError('Пространство закрыто'));
     }
@@ -103,7 +186,7 @@ class WorkspaceController extends ChangeNotifier {
     _writeTail = _writeTail.then((_) async {
       try {
         await action();
-        await _load();
+        if (reload) await _load();
         error = null;
         if (!_disposed) notifyListeners();
         result.complete();
@@ -137,10 +220,22 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> deleteList(String id) => _commit(() async {
     final list = _lists.where((value) => value.id == id).firstOrNull;
     if (list == null) throw StateError('Список не найден');
-    await _listsRepository.delete(list);
+    final before = _taskDraft;
+    final cleared = before?.listId == id
+        ? before!.copyWith(clearList: true)
+        : null;
+    await database.transaction(() async {
+      await _listsRepository.delete(list);
+      if (cleared != null) await _draftRepository.save(cleared);
+    });
+    if (cleared != null && identical(_taskDraft, before)) _taskDraft = cleared;
   });
 
   Future<void> saveTask(PlanivroTask task) => _commit(() async {
+    await _saveTask(task);
+  });
+
+  Future<PlanivroTask> _saveTask(PlanivroTask task) async {
     if (task.title.trim().isEmpty) {
       throw ArgumentError('Введите название задачи');
     }
@@ -185,7 +280,8 @@ class WorkspaceController extends ChangeNotifier {
       clearReminder: task.schedule != TaskSchedule.day,
     );
     await _tasksRepository.save(normalized);
-  });
+    return normalized;
+  }
 
   Future<void> deleteTask(String id) => _commit(() async {
     final task = _tasks.where((value) => value.id == id).firstOrNull;

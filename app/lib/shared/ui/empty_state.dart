@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/planivro_theme.dart';
+import 'planivro_colors.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -17,36 +17,41 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: PlanivroColors.blue.withValues(alpha: .08),
-                borderRadius: BorderRadius.circular(20),
+    child: SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: PlanivroColors.blue.withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(icon, size: 28, color: PlanivroColors.blue),
               ),
-              child: Icon(icon, size: 28, color: PlanivroColors.blue),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              style: const TextStyle(color: PlanivroColors.muted, height: 1.6),
-              textAlign: TextAlign.center,
-            ),
-            if (action != null) ...[const SizedBox(height: 24), action!],
-          ],
+              const SizedBox(height: 20),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                style: const TextStyle(
+                  color: PlanivroColors.muted,
+                  height: 1.6,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              if (action != null) ...[const SizedBox(height: 24), action!],
+            ],
+          ),
         ),
       ),
     ),
@@ -78,7 +83,18 @@ Future<bool> confirmDelete(
     false;
 
 void showFailure(BuildContext context, Object error) {
+  final detail = error is ArgumentError
+      ? error.message
+      : error is FormatException
+      ? error.message
+      : null;
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('Не удалось сохранить изменения. $error')),
+    SnackBar(
+      content: Text(
+        detail is String
+            ? detail
+            : 'Не удалось сохранить изменения. Повторите попытку.',
+      ),
+    ),
   );
 }

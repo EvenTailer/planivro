@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as localization;
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/features/tasks/presentation/task_repeat_dialog.dart';
 
 void main() {
   testWidgets(
@@ -19,13 +23,17 @@ void main() {
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('quick-task-title'));
-      expect(tester.getRect(field).bottom, greaterThan(800));
+      final composerRect = tester.getRect(
+        find.byKey(const ValueKey('quick-task-composer')),
+      );
+      expect(composerRect.bottom, greaterThan(900));
+      expect(composerRect.contains(tester.getCenter(field)), isTrue);
       expect(
         find.text('Одна задача на неделю, без привязки к дню'),
         findsOneWidget,
       );
-      await tester.enterText(field, 'Продумать сценарий');
       await tester.runAsync(() async {
+        await tester.enterText(field, 'Продумать сценарий');
         await tester.testTextInput.receiveAction(TextInputAction.done);
         await workspace.refresh();
       });
@@ -54,12 +62,13 @@ void main() {
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('quick-task-title'));
-      await tester.enterText(field, 'Не потерять ввод');
-      await tester.runAsync(
-        () => workspace.database.customStatement(
+      await tester.runAsync(() async {
+        await tester.enterText(field, 'Не потерять ввод');
+        await workspace.flushPendingWrites();
+        await workspace.database.customStatement(
           "CREATE TEMP TRIGGER fail_quick BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'test-write-error'); END",
-        ),
-      );
+        );
+      });
       await tester.runAsync(() async {
         await tester.tap(find.byTooltip('Добавить задачу из строки'));
         await workspace.refresh();
@@ -92,4 +101,70 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('repeat end date stays visible at compact size and large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final today = dateOnly(DateTime.now());
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        supportedLocales: const [Locale('ru')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          localization.GlobalWidgetsLocalizations.delegate,
+          cupertino.GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(1.6)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => showDialog<RecurrenceRule>(
+                context: context,
+                builder: (_) => TaskRepeatDialog(
+                  start: today,
+                  rule: RecurrenceRule(
+                    frequency: RepeatFrequency.weekly,
+                    weekdays: {1, 2, 3, 4, 5, 6, 7},
+                    until: addCalendarDays(today, 30),
+                  ),
+                ),
+              ),
+              child: const Text('Открыть повтор'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Открыть повтор'));
+    await tester.pumpAndSettle();
+    // The actual date label is dynamic; inspect the button containing its prefix.
+    final dateLabel = find.textContaining('Повторять до');
+    expect(dateLabel, findsOneWidget);
+    final dateButton = find.ancestor(
+      of: dateLabel,
+      matching: find.byType(OutlinedButton),
+    );
+    expect(dateButton, findsOneWidget);
+    final rect = tester.getRect(dateButton);
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThan(844));
+    expect(rect.left, greaterThanOrEqualTo(0));
+    expect(rect.right, lessThanOrEqualTo(390));
+    expect(find.byType(FilterChip), findsNWidgets(7));
+    expect(tester.takeException(), isNull);
+    await tester.tap(dateButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

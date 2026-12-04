@@ -7,6 +7,8 @@ import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/core/database/workspace_controller.dart';
 import 'package:planivro/features/notes/presentation/notes_view.dart';
 
+import 'support/workspace_harness.dart';
+
 void main() {
   testWidgets('new user discovers and edits a saved note', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -17,7 +19,8 @@ void main() {
       () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
     ))!;
     addTearDown(() async {
-      await tester.runAsync(workspace.close);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpWorkspaceOperation(tester, workspace.close);
     });
     await tester.pumpWidget(PlanivroApp(controller: workspace));
     await tester.pumpAndSettle();
@@ -35,18 +38,24 @@ void main() {
     }
 
     inventory('START');
-    await tester.tap(find.text('Заметки').first);
-    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Заметки'));
+    await waitForWorkspaceUI(
+      tester,
+      () => find.byType(NotesView).evaluate().isNotEmpty,
+      description: 'notes section',
+    );
+    await settleWorkspace(tester, workspace);
     inventory('NOTES');
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Добавить заметку').last);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pumpAndSettle();
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Добавить заметку'));
+    await waitForWorkspaceUI(
+      tester,
+      () =>
+          workspace.notes.length == 1 &&
+          find.byType(quill.QuillEditor).evaluate().isNotEmpty,
+      description: 'first saved note editor',
+    );
+    await settleWorkspace(tester, workspace);
+    final firstNoteId = workspace.notes.single.id;
     inventory('CREATED');
     // First discovery friction: icon-only formatting has no Tooltip labels in
     // the widget inventory. Inspect rendered semantics before implementation.
@@ -60,9 +69,8 @@ void main() {
       'План поездки',
     );
     Future<void> flush() async {
-      await tester.runAsync(
-        () => tester.state<NotesViewState>(find.byType(NotesView)).flush(),
-      );
+      final state = tester.state<NotesViewState>(find.byType(NotesView));
+      expect(await pumpWorkspaceOperation(tester, state.flush), isTrue);
       await tester.pump();
     }
 
@@ -134,20 +142,29 @@ void main() {
       );
     }
     await flush();
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Добавить заметку').first);
-    });
-    await tester.pump();
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 700));
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Добавить заметку'));
+    await waitForWorkspaceUI(
+      tester,
+      () =>
+          workspace.notes.length == 2 &&
+          find.byType(NotesView).evaluate().isNotEmpty &&
+          tester.widget<NotesView>(find.byType(NotesView)).selectedId !=
+              firstNoteId &&
+          find.byType(quill.QuillEditor).evaluate().isNotEmpty,
+      description: 'second note selected after creation',
+    );
+    await settleWorkspace(tester, workspace);
     expect(workspace.notes.length, 2);
-    await tester.runAsync(() async {
-      await tester.tap(find.text('План поездки').first);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'План поездки'));
+    await waitForWorkspaceUI(
+      tester,
+      () =>
+          find.byType(NotesView).evaluate().isNotEmpty &&
+          tester.widget<NotesView>(find.byType(NotesView)).selectedId ==
+              firstNoteId,
+      description: 'first note reselected',
+    );
+    await settleWorkspace(tester, workspace);
     expect(
       tester
           .widget<quill.QuillEditor>(editorFinder)
@@ -156,21 +173,31 @@ void main() {
           .toPlainText(),
       'Поез\n',
     );
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Все задачи').first);
-    });
-    await tester.pumpAndSettle();
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Заметки').first);
-    await tester.pumpAndSettle();
-    await tester.runAsync(() async {
-      await tester.tap(find.text('План поездки').first);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Все задачи'));
+    await waitForWorkspaceUI(
+      tester,
+      () => find.byType(NotesView).evaluate().isEmpty,
+      description: 'task section after leaving notes',
+    );
+    await settleWorkspace(tester, workspace);
+    await tester.tap(find.widgetWithText(ListTile, 'Заметки'));
+    await waitForWorkspaceUI(
+      tester,
+      () => find.byType(NotesView).evaluate().isNotEmpty,
+      description: 'notes section reopened',
+    );
+    await settleWorkspace(tester, workspace);
+    await tester.tap(find.widgetWithText(ListTile, 'План поездки'));
+    await waitForWorkspaceUI(
+      tester,
+      () =>
+          find.byType(NotesView).evaluate().isNotEmpty &&
+          tester.widget<NotesView>(find.byType(NotesView)).selectedId ==
+              firstNoteId &&
+          find.byType(quill.QuillEditor).evaluate().isNotEmpty,
+      description: 'original note restored after section navigation',
+    );
+    await settleWorkspace(tester, workspace);
     expect(
       tester
           .widget<quill.QuillEditor>(editorFinder)
@@ -188,6 +215,16 @@ void main() {
           .toJson()
           .first['attributes'],
       containsPair('size', 20.0),
+    );
+    expect(
+      tester
+          .widget<quill.QuillEditor>(editorFinder)
+          .controller
+          .document
+          .toDelta()
+          .toJson()
+          .first['attributes'],
+      containsPair('bold', true),
     );
     debugPrint('REOPENED size20 and bold preserved');
     expect(tester.takeException(), isNull);
