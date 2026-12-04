@@ -1,0 +1,54 @@
+# Local configuration; examples contain placeholders only.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Flutter / Dart generated state and build output.
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+**/android/local.properties
+**/android/key.properties
+**/flutter/ephemeral/
+
+# PHP dependencies and test caches.
+vendor/
+.phpunit.cache/
+.phpunit.result.cache
+
+# Private data and local runtime output.
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.log
+/backups/
+/exports/
+/server/storage/
+
+# Signing keys and packages; distribute builds separately.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+*.apk
+*.aab
+*.msix
+*.msixbundle
+
+# Editor and OS state.
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
