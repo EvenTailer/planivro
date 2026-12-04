@@ -10,7 +10,9 @@ server/    PHP API and MySQL migrations
 docs/      Architecture, API contract, and release documentation
 ```
 
-The application uses a feature-based architecture. Tasks, notes, search, and settings own their presentation and data code. Shared infrastructure lives in `app/lib/core`, and reusable interface components live in `app/lib/shared/ui`.
+The application uses a feature-based architecture. Authentication, tasks, notes, search, settings, and owner administration own their presentation and data code. Shared infrastructure lives in `app/lib/core`, and reusable interface components live in `app/lib/shared/ui`.
+
+The architecture supports multiple accounts with separate personal data and cross-device sync. Regular users access their own data; the server-enforced `owner` role can manage all accounts and their content, recovery, sessions, and system settings. Registration, sign-in, and these permissions are planned, not implemented yet.
 
 See [the architecture document](docs/architecture.md) for boundaries, dependency rules, and offline-first requirements.
 
@@ -26,7 +28,7 @@ Before generating the Flutter project, install the Flutter stable SDK and the pl
 
 The PHP API will also need PHP and Composer for local development and validation. Confirm the hosting environment's PHP version and extensions before choosing server dependencies.
 
-No SDK versions or application dependencies have been selected yet. Record and pin them when initializing the runnable projects. Commit application lockfiles (`pubspec.lock` and `composer.lock`) when they are generated.
+The initial development environment uses Flutter 3.50.1 stable and Dart 3.14.0. See [Windows and Android setup](docs/development.md) for toolchain versions and verification commands. Application dependencies have not been selected yet. Commit application lockfiles (`pubspec.lock` and `composer.lock`) when they are generated.
 
 ## Configuration and private data
 

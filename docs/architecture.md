@@ -4,7 +4,9 @@ Status: agreed direction; initial directory skeleton, not an implemented system.
 
 ## Scope
 
-Planivro is a personal Windows and Android application for tasks, weekly planning, notes, ideas, and scripts. It must support offline editing, later synchronization, reminders, and updates over the internet. The first release serves one owner across multiple devices.
+Planivro is a Windows and Android application for personal tasks, weekly planning, notes, ideas, and scripts. It must support registration, sign-in, multiple users, offline editing, later synchronization, reminders, and updates over the internet. Each account has separate personal data and can use multiple devices. The design is not limited to two accounts; capacity depends on hosting resources.
+
+Two initial roles are `user` and `owner`. The system owner has full application-level access to accounts, personal content, recovery, and system administration. Shared family or team workspaces are outside the initial scope.
 
 The repository contains one Flutter client, one modular PHP API, and documentation. The planned storage is SQLite on devices and MySQL on the existing hosting account.
 
@@ -15,6 +17,12 @@ app/
   lib/
     app/                         bootstrap, routing, themes, dependency wiring
     features/
+      auth/
+        presentation/            registration, sign-in, recovery, account switch
+        data/                    authentication repository, session lifecycle
+      administration/
+        presentation/            owner-only account, content, recovery controls
+        data/                    owner API access, explicit target-user context
       tasks/
         presentation/            task screens, components, controllers
         data/                    task repository, persistence mapping
@@ -31,6 +39,7 @@ app/
       database/                  SQLite connection, schema, migrations
       sync/                      durable outbox and synchronization protocol
       network/                   API transport and session handling
+      security/                  platform-secure credentials and local access
       notifications/             Android and Windows notification adapters
       updates/                   platform-specific update delivery
     shared/
@@ -50,6 +59,8 @@ The intended client libraries are Flutter, Riverpod, and SQLite through Drift. C
 - `core` and `shared/ui` do not import feature presentation. Shared UI components do not own persistence or synchronization.
 - Cross-feature access uses explicit data contracts or queries, not imports of another feature's widgets or controllers. Search can read task and note data without taking ownership of their writes.
 - `core/sync` coordinates transport and transactional application of changes. Entity mapping is supplied through explicit data handlers wired by `app`.
+- `auth` owns account and session lifecycle; network and sync consume the active session without importing sign-in widgets. `core/security` stores credentials through platform-secure APIs. UI role checks control navigation only; server authorization is mandatory.
+- `administration` uses explicit owner endpoints and target-user context. It does not sign in as another user or replace the owner's active personal account.
 - Database schema and migrations are coordinated centrally. Repositories own operations for their entities.
 - Add `domain/` inside a feature only when independent business rules justify it, such as recurrence rules. Do not add empty domain layers in advance.
 
@@ -65,15 +76,51 @@ UI -> controller -> repository -> local SQLite
 
 Screens observe local data. A local mutation and its outbox operation must be committed in one transaction. Saving must not depend on network availability.
 
-The server validates ownership and input. Record writes, conflict checks, and server change-log entries must be atomic. Repeated operation IDs must not create duplicates. Use an ordered, paginated server change feed with a cursor; do not rely on device timestamps for ordering.
+The server validates the authenticated account, current account status, authorization, and input. It derives the personal data scope from the authenticated session, not a client-supplied user ID. Record writes, conflict checks, and server change-log entries must be atomic. Repeated operation IDs must not create duplicates. Use an ordered, paginated server change feed with a cursor; do not rely on device timestamps for ordering. Outbox operations, idempotency keys, cursors, and server responses are bound to an account; another account's cursor or operation cannot grant access or acknowledge pending work.
 
 Incoming changes and the local cursor are committed together. Incoming data must not silently overwrite pending local edits. Record revisions detect conflicts; the initial safe policy preserves both versions of conflicting note text. Deletions use tombstones and a recovery policy for devices returning after change-log retention expires.
 
 Sync runs on launch, resume, local changes, connectivity recovery, and explicit retry. Background execution is subject to OS restrictions. Network failures leave local editing available and pending changes durable.
 
+The owner's normal sync feed contains their own personal data. Cross-user administration is online-only and separately authorized and audited; it does not automatically download every user's data into the owner's personal database. Owner edits and restores retain the target record's `user_id`, use normal revision/conflict rules, and enter that user's change feed atomically so their devices receive the change. Pending edits on those devices may conflict and must not be silently discarded.
+
+## Accounts, authentication, and access
+
+Registration creates a `user` account using an email address and password. Sign-in, initial device enrollment, email verification, password recovery, session refresh, and owner actions require connectivity. Implement email verification and recovery with a configured mail provider before enabling public registration; verify mail delivery on the hosting account. Email identity must have a documented normalization rule and a server-side uniqueness constraint. Public registration can be enabled or disabled by the owner.
+
+Use PHP's password hashing and verification APIs with a supported adaptive hashing algorithm selected and benchmarked for the host. Never store or expose plaintext passwords or provide password retrieval to the owner. Apply login, registration, and recovery rate limits; avoid responses that disclose whether a recovery email exists. Verification and reset tokens are random, expiring, single-use, stored as hashes, and excluded from logs.
+
+Start with revocable server-side sessions and opaque bearer tokens over HTTPS. Store token hashes and device/session metadata on the server, and credentials in platform-secure storage on the client. Define session expiry, refresh-token rotation with replay detection, logout, device revocation, and password-reset revocation before implementation. Do not put reusable owner credentials in the application binary. Sensitive owner operations require recent reauthentication; require MFA for owner access before public registration is enabled.
+
+| Capability | `user` | `owner` |
+| --- | --- | --- |
+| Personal tasks, notes, lists, search, sync, export, and trash restore | Own account only | Own account normally |
+| Read, edit, delete, export, and restore another account's content | Denied | Allowed through audited administration |
+| Create/invite, inspect, block/unblock accounts and initiate access recovery | Own profile/recovery only | All accounts |
+| Revoke device sessions | Own sessions | Any account's sessions |
+| Assign roles and control registration/system settings | Denied | Allowed |
+| Initiate and manage backups and system recovery | Denied | Allowed through protected recovery operations |
+| Read existing passwords, tokens, or signing secrets | Denied | Denied; reset/revoke instead |
+
+The role is stored and enforced by the server. Public registration always assigns `user`; client-provided roles, status changes, and privilege-bearing fields are rejected. Apply deny-by-default authorization to every API operation, including sync, search, exports, trash, and recovery. Centralize role and record-scope policy in `server/src/authorization`; do not rely on hidden controls or unguessable record IDs. A blocked account or revoked session cannot access the API, including its sync endpoints.
+
+Create the first owner through a protected server-side bootstrap/provisioning procedure, never by making the first public signup owner. No hardcoded personal email or special account ID belongs in authorization logic. Owner grants and revocations require current owner authorization and an audit record. Protect the last active owner from accidental blocking, deletion, or demotion. Document an out-of-band owner recovery procedure requiring hosting/server control so an account lockout does not permanently remove administration.
+
+Full access is application-level control. It does not grant OS, database-console, GitHub, or release-signing credentials through the app. Notify users that the system owner can access their content. HTTPS and storage/backup encryption are required protections, but end-to-end encryption that hides content from the server owner is incompatible with this agreed access model.
+
+## Offline identity and account isolation
+
+After a successful online sign-in, an enrolled device can work offline with that account's previously synchronized data and new local changes. Offline access is local access to existing data, not a fresh server authentication. A new installation cannot register or enroll a new account without a connection.
+
+Use a separate local database and sync state per account, with `user_id` retained for server-side scope validation. Isolate local search indexes, note history, drafts, attachments when added, notification IDs, and outboxes as well. Global UI preferences may remain device-wide. Account lists on a device must never expose other users' passwords or server-wide account directories.
+
+On logout or account switch, stop the old account's sync, detach database observers, clear rendered data, remove its active tokens, and reconcile notifications. In-flight responses carry the initiating account/session context and cannot be applied to the next account. Preserve unsent work in that account's protected local store rather than deleting it or submitting it as the next user. Reopening a signed-out account requires online sign-in; any future offline local unlock needs a separately designed device-security policy.
+
+Revocation, blocking, and role changes take effect immediately for subsequent server requests. A disconnected device cannot discover them until reconnecting, and remote controls cannot erase content that has already been copied. On reconnect, revalidate access before sync; retain pending data without uploading when access is denied and show an actionable sign-in/access state. Never allow offline owner administration based on a cached role.
+
 ## Data decisions to preserve
 
-- Generate stable IDs offline and associate server records with their owner.
+- Generate stable IDs offline and associate personal records with `user_id` (the data owner), independently of the `owner` system role. The actor performing an administrative change may be a different user.
 - Store planning dates separately from deadlines and reminder timestamps.
 - Distinguish date-only values from exact instants and timezone-aware schedules.
 - Store notes as Markdown with stable identity independent of title.
@@ -82,7 +129,7 @@ Sync runs on launch, resume, local changes, connectivity recovery, and explicit 
 - Store device-only preferences separately from synchronized user data.
 - Keep credentials in platform-secure storage, not normal settings or Git.
 
-The concrete schema and API contract will be designed before persistence and synchronization implementation. End-to-end encryption is not part of this baseline; decide whether it is required before implementing server content storage and sync.
+The concrete schema and API contract will be designed before persistence and synchronization implementation. Required server entities include users (identity, password hash, role, status), per-device sessions and refresh credentials, verification/reset token hashes, account-scoped personal records and sync state, and administrative audit events. Tokens and password hashes are server-only and never part of content synchronization.
 
 ## Server organization
 
@@ -90,7 +137,11 @@ The concrete schema and API contract will be designed before persistence and syn
 server/
   public/                        only web-accessible entry point
   src/
-    auth/                        account sessions and device access
+    auth/                        registration, verification, sign-in, recovery, sessions
+    users/                       account identity, profile, role, status persistence
+    authorization/               shared role and record-scope policies
+    administration/              owner account/content operations and recovery workflows
+    audit/                       protected administrative/security event recording
     tasks/                       task validation and persistence
     notes/                       note validation and persistence
     sync/                        operation handling and change feed
@@ -108,11 +159,26 @@ Updates use signed platform packages and persistent application identity. Keep u
 
 Backups and export are separate from sync. Verify restoration. Choose the supported Windows and Android versions, release signing, backup retention, and update distribution during platform setup.
 
+## Owner audit and recovery
+
+Record privileged access to another user's content, administrative mutations, role/status changes, session revocations, and backup/recovery operations. Record the authenticated actor, target user/resource, action, timestamp, request ID, and outcome. Keep content versions in dedicated history, not in general logs; never log passwords or bearer/reset tokens. Users cannot modify or view other users' audit records. Owner access is read-only for the application audit trail; it has no ordinary edit/delete endpoint. This is not a claim of tamper-proof storage against a hosting administrator.
+
+Distinguish account access recovery, restoration of a deleted record/version, and full system backup recovery. Password reset does not retrieve the old password or transfer data to another account. Record recovery is available only within documented history/backup retention; permanent data loss cannot be reversed without a surviving copy.
+
+Full backup recovery is an online maintenance operation controlled by the owner through a protected workflow or hosting procedure, not arbitrary database-file upload into normal sync. Take a pre-restore snapshot, retain recovery audit evidence outside the rollback scope, verify ownership and integrity, revoke restored sessions/reset tokens, and reconcile roles with the current authorized recovery operator. Increase a sync generation/epoch so devices from before the restore perform controlled reconciliation instead of silently replaying stale cursors or resurrecting records. Preserve their pending work for review and conflict handling. Test restoration independently of routine sync and document recovery when the owner cannot sign in.
+
 ## Documentation and verification
 
 - `docs/api/`: versioned API contract and synchronization examples.
 - `docs/release/`: signing, packaging, update, and recovery procedures.
-- `app/test/`: offline persistence, conflicts, sync retry, dates, and migrations as implemented.
-- `server/tests/`: authorization, idempotency, transactional writes, and change-feed pagination as implemented.
+- `app/test/`: offline persistence, conflicts, sync retry, dates, migrations, account switching with unsent work/in-flight responses, and account-specific search/notifications as implemented.
+- `server/tests/`: cross-account access denial, registration privilege escalation, blocked/revoked sessions, reset-token replay/expiry, owner permissions/audit, last-owner protection, idempotency scope, transactional writes, and change-feed pagination as implemented.
+- Recovery checks: owner edits/restores reach the correct user's devices; restoring a backup invalidates stale sessions/cursors and preserves pending offline work for reconciliation.
+
+## Security references
+
+- [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html): deny by default and validate permissions on every request.
+- [OWASP Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html): account recovery and single-use expiring tokens.
+- [PHP password hashing APIs](https://www.php.net/manual/en/faq.passwords.php): hash and verify passwords without plaintext storage.
 
 The initial skeleton adds no application logic, framework-generated platform projects, dependencies, or CI commands that cannot yet run.
