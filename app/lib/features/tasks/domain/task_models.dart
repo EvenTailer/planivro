@@ -1,0 +1,203 @@
+import 'package:uuid/uuid.dart';
+
+DateTime dateOnly(DateTime value) =>
+    DateTime(value.year, value.month, value.day);
+
+DateTime addCalendarDays(DateTime value, int days) =>
+    DateTime(value.year, value.month, value.day + days);
+
+DateTime weekStart(DateTime value) =>
+    addCalendarDays(dateOnly(value), 1 - value.weekday);
+
+String dateKey(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+DateTime? parseDate(String? value) =>
+    value == null ? null : dateOnly(DateTime.parse(value));
+
+enum TaskSchedule { unscheduled, day, week }
+
+enum RepeatFrequency { none, daily, weekly }
+
+class RecurrenceRule {
+  const RecurrenceRule({
+    this.frequency = RepeatFrequency.none,
+    this.weekdays = const {},
+    this.until,
+  });
+
+  final RepeatFrequency frequency;
+  final Set<int> weekdays;
+  final DateTime? until;
+
+  Map<String, Object?> toJson() => {
+    'frequency': frequency.name,
+    'weekdays': weekdays.toList()..sort(),
+    'until': until == null ? null : dateKey(until!),
+  };
+
+  factory RecurrenceRule.fromJson(Map<String, dynamic> json) => RecurrenceRule(
+    frequency: RepeatFrequency.values.byName(json['frequency'] as String),
+    weekdays: (json['weekdays'] as List).cast<int>().toSet(),
+    until: parseDate(json['until'] as String?),
+  );
+}
+
+class PlanivroTask {
+  PlanivroTask({
+    String? id,
+    required this.title,
+    this.listId,
+    this.schedule = TaskSchedule.unscheduled,
+    DateTime? plannedDate,
+    this.recurrence = const RecurrenceRule(),
+    this.completed = false,
+    this.noteId,
+    this.scheduledTime,
+    this.reminderAt,
+    DateTime? updatedAt,
+  }) : id = id ?? const Uuid().v4(),
+       plannedDate = plannedDate == null ? null : dateOnly(plannedDate),
+       updatedAt = updatedAt ?? DateTime.now();
+
+  final String id;
+  final String title;
+  final String? listId;
+  final TaskSchedule schedule;
+  final DateTime? plannedDate;
+  final RecurrenceRule recurrence;
+  final bool completed;
+  final String? noteId;
+  final String? scheduledTime;
+  final DateTime? reminderAt;
+  final DateTime updatedAt;
+
+  bool get repeats => recurrence.frequency != RepeatFrequency.none;
+
+  PlanivroTask copyWith({
+    String? title,
+    String? listId,
+    bool clearList = false,
+    TaskSchedule? schedule,
+    DateTime? plannedDate,
+    bool clearDate = false,
+    RecurrenceRule? recurrence,
+    bool? completed,
+    String? noteId,
+    bool clearNote = false,
+    String? scheduledTime,
+    bool clearTime = false,
+    DateTime? reminderAt,
+    bool clearReminder = false,
+    DateTime? updatedAt,
+  }) => PlanivroTask(
+    id: id,
+    title: title ?? this.title,
+    listId: clearList ? null : listId ?? this.listId,
+    schedule: schedule ?? this.schedule,
+    plannedDate: clearDate ? null : plannedDate ?? this.plannedDate,
+    recurrence: recurrence ?? this.recurrence,
+    completed: completed ?? this.completed,
+    noteId: clearNote ? null : noteId ?? this.noteId,
+    scheduledTime: clearTime ? null : scheduledTime ?? this.scheduledTime,
+    reminderAt: clearReminder ? null : reminderAt ?? this.reminderAt,
+    updatedAt: updatedAt ?? DateTime.now(),
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'listId': listId,
+    'schedule': schedule.name,
+    'plannedDate': plannedDate == null ? null : dateKey(plannedDate!),
+    'recurrence': recurrence.toJson(),
+    'completed': completed,
+    'noteId': noteId,
+    'scheduledTime': scheduledTime,
+    'reminderAt': reminderAt?.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+  };
+
+  factory PlanivroTask.fromJson(Map<String, dynamic> json) => PlanivroTask(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    listId: json['listId'] as String?,
+    schedule: TaskSchedule.values.byName(json['schedule'] as String),
+    plannedDate: parseDate(json['plannedDate'] as String?),
+    recurrence: RecurrenceRule.fromJson(
+      json['recurrence'] as Map<String, dynamic>,
+    ),
+    completed: json['completed'] as bool,
+    noteId: json['noteId'] as String?,
+    scheduledTime: json['scheduledTime'] as String?,
+    reminderAt: json['reminderAt'] == null
+        ? null
+        : DateTime.parse(json['reminderAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+  );
+}
+
+class TaskOccurrence {
+  const TaskOccurrence({
+    required this.task,
+    required this.date,
+    required this.completed,
+    required this.key,
+    this.originalDate,
+  });
+
+  final PlanivroTask task;
+  final DateTime? date;
+  final DateTime? originalDate;
+  final bool completed;
+  final String key;
+
+  bool get isWeekTask => task.schedule == TaskSchedule.week;
+}
+
+class OccurrenceOverride {
+  const OccurrenceOverride({
+    required this.taskId,
+    required this.originalDate,
+    this.completed,
+    this.movedDate,
+    this.hasMoved = false,
+  });
+
+  final String taskId;
+  final DateTime originalDate;
+  final bool? completed;
+  final DateTime? movedDate;
+  final bool hasMoved;
+
+  String get key => '$taskId@${dateKey(originalDate)}';
+
+  OccurrenceOverride copyWith({
+    bool? completed,
+    DateTime? movedDate,
+    bool? hasMoved,
+  }) => OccurrenceOverride(
+    taskId: taskId,
+    originalDate: originalDate,
+    completed: completed ?? this.completed,
+    movedDate: movedDate ?? this.movedDate,
+    hasMoved: hasMoved ?? this.hasMoved,
+  );
+
+  Map<String, Object?> toJson() => {
+    'taskId': taskId,
+    'originalDate': dateKey(originalDate),
+    'completed': completed,
+    'movedDate': movedDate == null ? null : dateKey(movedDate!),
+    'hasMoved': hasMoved,
+  };
+
+  factory OccurrenceOverride.fromJson(Map<String, dynamic> json) =>
+      OccurrenceOverride(
+        taskId: json['taskId'] as String,
+        originalDate: parseDate(json['originalDate'] as String)!,
+        completed: json['completed'] as bool?,
+        movedDate: parseDate(json['movedDate'] as String?),
+        hasMoved: json['hasMoved'] as bool,
+      );
+}

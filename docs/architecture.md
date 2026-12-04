@@ -1,6 +1,6 @@
 # Planivro architecture
 
-Status: agreed direction; initial directory skeleton, not an implemented system.
+Status: agreed direction; the first local Flutter implementation is in progress. Server authentication, owner authorization, and synchronization remain separate implementation stages.
 
 ## Scope
 
@@ -123,7 +123,8 @@ Revocation, blocking, and role changes take effect immediately for subsequent se
 - Generate stable IDs offline and associate personal records with `user_id` (the data owner), independently of the `owner` system role. The actor performing an administrative change may be a different user.
 - Store planning dates separately from deadlines and reminder timestamps.
 - Distinguish date-only values from exact instants and timezone-aware schedules.
-- Store notes as Markdown with stable identity independent of title.
+- Store rich-text notes as versioned Quill Delta JSON with stable identity independent of title. Maintain derived plain text for search/previews; it must not replace the formatted source. Markdown is an optional future export/import format, not the primary editor model after the owner's Word-like formatting requirement.
+- Represent unscheduled, day, and week-level planning explicitly. A week-level task is one item for that week, not seven daily duplicates. Generate recurring day occurrences only within a requested finite date window, with stable occurrence identities, independent completion/move exceptions, and an inclusive optional end date.
 - Represent task-note relationships explicitly.
 - Keep local database version, API protocol version, and application version separate.
 - Store device-only preferences separately from synchronized user data.
@@ -181,4 +182,4 @@ Full backup recovery is an online maintenance operation controlled by the owner 
 - [OWASP Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html): account recovery and single-use expiring tokens.
 - [PHP password hashing APIs](https://www.php.net/manual/en/faq.passwords.php): hash and verify passwords without plaintext storage.
 
-The initial skeleton adds no application logic, framework-generated platform projects, dependencies, or CI commands that cannot yet run.
+The native increment starts with a genuine local workspace, SQLite persistence, pending operation records, tasks, editable lists, rich-text notes, and a continuous seven-day board. It must not present local workspace selection as real registration or owner security. Production account enrollment and synchronization will connect through the boundaries above.

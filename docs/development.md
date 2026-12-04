@@ -99,17 +99,20 @@ adb devices -l
 
 An empty `adb devices` list means no Android device is connected. To run on a physical tablet, enable developer options and USB debugging, connect it, and approve the computer on the tablet. An emulator is optional and has not been configured in the initial setup.
 
-The repository currently contains a directory skeleton, not a runnable Flutter project. Validate SDK changes using a separate disposable project outside the repository:
+The native project is initialized in `app/`. Run application checks there:
 
 ```powershell
-flutter create --empty --platforms=windows,android --project-name planivro_env_check '<new-test-directory>'
-Set-Location '<new-test-directory>'
+Set-Location app
+flutter pub get
 flutter analyze
+flutter test
 flutter build windows --debug
 flutter build apk --debug --target-platform android-arm64
 ```
 
-Do not run `flutter create` over the repository skeleton until initializing the real application is explicitly part of the task. No PHP or Composer installation is included in this Flutter environment setup.
+For Android commands on this computer, set `$env:GRADLE_USER_HOME = Join-Path $env:LOCALAPPDATA 'Planivro/gradle'` in the invoking process so the scoped repository fallback above applies. Do not change the global Gradle configuration of other projects. No PHP or Composer installation is included in this Flutter environment setup.
+
+Some Windows installations cannot create plugin symlinks without Developer Mode. The repository helper `scripts/prepare-windows-plugin-links.ps1` can create local NTFS junctions for dependencies listed in `app/.flutter-plugins-dependencies`. Run it after a failed `flutter pub get`, then retry. It validates the Pub cache target paths and only writes inside the generated plugin folder. It does not enable Developer Mode or change Windows permissions.
 
 ## Initial verification results
 
@@ -119,4 +122,4 @@ Do not run `flutter create` over the repository skeleton until initializing the 
 - `flutter build apk --debug --target-platform android-arm64`: Android APK built successfully using the scoped Gradle configuration above.
 - No tablet was connected and no emulator was configured. Installation, launch, notifications, and device-specific behavior have not been tested on Android hardware.
 
-These checks validate the development toolchain, not Planivro features. The application's own platform projects have not been generated yet.
+These initial checks validate the development toolchain, not Planivro features. The application's own platform projects have since been generated. Application validation results belong in `docs/reviews/native-first-iteration.md` and must distinguish automated tests, native Windows inspection, Android builds, and tablet testing.
