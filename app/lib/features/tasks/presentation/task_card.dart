@@ -171,7 +171,9 @@ class TaskCard extends StatelessWidget {
                           task.schedule == TaskSchedule.week
                               ? 'На неделю'
                               : DateFormat(
-                                  'd MMM',
+                                  occurrence.date!.year == DateTime.now().year
+                                      ? 'd MMM'
+                                      : 'd MMM yyyy',
                                   'ru',
                                 ).format(occurrence.date!),
                           style: const TextStyle(

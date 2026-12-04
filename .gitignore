@@ -32,6 +32,7 @@ vendor/
 *.log
 /backups/
 /exports/
+/artifacts/
 /server/storage/
 
 # Signing keys and packages; distribute builds separately.

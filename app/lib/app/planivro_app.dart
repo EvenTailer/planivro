@@ -368,7 +368,12 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
               ),
               IconButton(
                 tooltip: 'Создать список',
-                onPressed: () => showListDialog(context, widget.workspace),
+                onPressed: () async {
+                  final id = await showListDialog(context, widget.workspace);
+                  if (id != null && mounted) {
+                    await _navigate('list', listId: id);
+                  }
+                },
                 icon: const Icon(Icons.add, size: 20),
               ),
             ],

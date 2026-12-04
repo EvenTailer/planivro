@@ -12,6 +12,7 @@ flutter analyze
 flutter test
 flutter run -d windows
 flutter build windows --debug
+flutter build windows --release
 flutter build apk --debug --target-platform android-arm64
 ```
 

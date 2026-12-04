@@ -330,6 +330,25 @@ class NotesViewState extends State<NotesView> {
           child: quill.QuillSimpleToolbar(
             controller: _editor!,
             config: const quill.QuillSimpleToolbarConfig(
+              buttonOptions: quill.QuillSimpleToolbarButtonOptions(
+                fontSize: quill.QuillToolbarFontSizeButtonOptions(
+                  items: {
+                    '10': '10',
+                    '12': '12',
+                    '14': '14',
+                    '16': '16',
+                    '18': '18',
+                    '20': '20',
+                    '22': '22',
+                    '24': '24',
+                    '28': '28',
+                    '32': '32',
+                    '40': '40',
+                    '48': '48',
+                    'Сбросить размер': '0',
+                  },
+                ),
+              ),
               showFontFamily: false,
               showFontSize: true,
               showBoldButton: true,

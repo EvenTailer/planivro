@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as localization;
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as ui;
+import 'package:material_ui/material_ui.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/core/database/workspace_controller.dart';
 import 'package:planivro/features/notes/presentation/notes_view.dart';
@@ -24,14 +25,14 @@ void main() {
       await tester.runAsync(() => workspace.saveNote(note));
       final key = GlobalKey<NotesViewState>();
       await tester.pumpWidget(
-        ui.MaterialApp(
+        MaterialApp(
           localizationsDelegates: const [
-            ui.GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            localization.GlobalWidgetsLocalizations.delegate,
+            cupertino.GlobalCupertinoLocalizations.delegate,
             quill.FlutterQuillLocalizations.delegate,
           ],
-          home: ui.Scaffold(
+          home: Scaffold(
             body: AnimatedBuilder(
               animation: workspace,
               builder: (_, _) => NotesView(

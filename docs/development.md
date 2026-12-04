@@ -123,3 +123,11 @@ Some Windows installations cannot create plugin symlinks without Developer Mode.
 - No tablet was connected and no emulator was configured. Installation, launch, notifications, and device-specific behavior have not been tested on Android hardware.
 
 These initial checks validate the development toolchain, not Planivro features. The application's own platform projects have since been generated. Application validation results belong in `docs/reviews/native-first-iteration.md` and must distinguish automated tests, native Windows inspection, Android builds, and tablet testing.
+
+## Windows Release build from a Unicode project path
+
+The 4 December 2026 Release build encountered an AOT toolchain error: `app.dill` existed, but the compiler attempted to read a corrupted Cyrillic project path. An ASCII NTFS junction to the same `app/` directory allowed AOT compilation. This is a path alias, not another checkout or a relocation; source files and output remain in the original project.
+
+For this local run the alias was `%TEMP%/planivro-build-20261204`. Its target was verified before reuse. `flutter build windows --release --no-pub` ran from the alias with process-scoped `CMAKE_BUILD_PARALLEL_LEVEL=2`. Missing generated `windows/flutter/ephemeral/cpp_client_wrapper` sources were copied from the installed SDK's `bin/cache/artifacts/engine/windows-x64/cpp_client_wrapper`; no SDK files, security settings or global Flutter configuration were changed. MSBuild emitted non-fatal MSB8029 warnings about the temporary alias.
+
+Generated CMake files can now refer to that alias. Recreate the verified alias or regenerate local build configuration before a later native build if the temporary link has disappeared. Do not clean or replace a running application's build directory to address this. The completed Release bundle is under `app/build/windows/x64/runner/Release`; keep its executable, DLLs and `data/` directory together. The existing Debug bundle was left untouched.

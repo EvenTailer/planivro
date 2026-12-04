@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/planivro_theme.dart';
@@ -27,6 +28,7 @@ class QuickTaskComposer extends StatefulWidget {
 class _QuickTaskComposerState extends State<QuickTaskComposer> {
   final _title = TextEditingController();
   final _focus = FocusNode();
+  final _optionsScroll = ScrollController();
   late TaskSchedule _schedule = widget.defaultSchedule;
   late DateTime _date = widget.date ?? widget.week;
   late String? _listId = widget.listId;
@@ -40,7 +42,12 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
     super.didUpdateWidget(oldWidget);
     // Moving to another week must not silently discard a drafted task.
     if (_title.text.isEmpty && oldWidget.week != widget.week) {
-      _date = widget.date ?? widget.week;
+      if (_schedule == TaskSchedule.week) {
+        _date = widget.week;
+      } else if (_schedule == TaskSchedule.day &&
+          weekStart(_date) == oldWidget.week) {
+        _date = addCalendarDays(widget.week, _date.weekday - 1);
+      }
     }
     if (_title.text.isEmpty &&
         oldWidget.defaultSchedule != widget.defaultSchedule) {
@@ -55,6 +62,7 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
   void dispose() {
     _title.dispose();
     _focus.dispose();
+    _optionsScroll.dispose();
     super.dispose();
   }
 
@@ -62,6 +70,7 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
     if (_saving) return;
     final title = _title.text.trim();
     if (title.isEmpty) {
+      setState(() => _error = 'Введите название задачи');
       _focus.requestFocus();
       return;
     }
@@ -82,20 +91,26 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
       );
       if (!mounted) return;
       _title.clear();
-      setState(() => _saving = false);
+      setState(() {
+        _saving = false;
+        _time = null;
+        _repeat = const RecurrenceRule();
+      });
       _focus.requestFocus();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Задача добавлена'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text('Задача добавлена · $_dateLabel'),
+          duration: const Duration(seconds: 2),
         ),
       );
-    } catch (error) {
-      if (mounted)
+    } catch (_) {
+      if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Не удалось добавить задачу. $error';
+          _error = 'Не удалось добавить задачу. Текст остался в строке — попробуйте ещё раз.';
         });
+        _focus.requestFocus();
+      }
     }
   }
 
@@ -135,8 +150,9 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
           firstDate: DateTime(2020),
           lastDate: DateTime(2100),
         );
-        if (selected != null && mounted)
+        if (selected != null && mounted) {
           _setSchedule(TaskSchedule.day, selected);
+        }
     }
   }
 
@@ -149,6 +165,7 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
       );
       return;
     }
+    _focus.unfocus();
     final parts = _time?.split(':');
     final result = await showTimePicker(
       context: context,
@@ -157,11 +174,12 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
           ? TimeOfDay.now()
           : TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])),
     );
-    if (result != null && mounted)
+    if (result != null && mounted) {
       setState(
         () => _time =
             '${result.hour.toString().padLeft(2, '0')}:${result.minute.toString().padLeft(2, '0')}',
       );
+    }
   }
 
   Future<void> _pickRepeat() async {
@@ -175,6 +193,7 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
       );
       return;
     }
+    _focus.unfocus();
     final result = await showDialog<RecurrenceRule>(
       context: context,
       builder: (_) => _RepeatDialog(start: _date, rule: _repeat),
@@ -182,9 +201,36 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
     if (result != null && mounted) setState(() => _repeat = result);
   }
 
+  Future<String?> _choose(String title, List<(String, String)> options) {
+    _focus.unfocus();
+    return showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(title),
+        children: options
+            .map(
+              (option) => SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, option.$1),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(option.$2),
+                  ),
+                ),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+
   String get _dateLabel => switch (_schedule) {
     TaskSchedule.unscheduled => 'Без даты',
-    TaskSchedule.day => DateFormat('d MMM', 'ru').format(_date),
+    TaskSchedule.day => DateFormat(
+      _date.year == DateTime.now().year ? 'd MMM' : 'd MMM yyyy',
+      'ru',
+    ).format(_date),
     TaskSchedule.week =>
       'На неделю с ${DateFormat('d MMM', 'ru').format(weekStart(_date))}',
   };
@@ -248,87 +294,109 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
               ),
             ],
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                PopupMenuButton<String>(
-                  enabled: !_saving,
-                  tooltip: 'Выбрать список задачи',
-                  onSelected: (id) =>
-                      setState(() => _listId = id.isEmpty ? null : id),
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(value: '', child: Text('Без списка')),
-                    ...widget.workspace.lists.map(
-                      (l) => PopupMenuItem(value: l.id, child: Text(l.name)),
-                    ),
-                  ],
-                  child: _option(
-                    Icons.list_alt_outlined,
-                    list?.name ?? 'Без списка',
-                  ),
-                ),
-                PopupMenuButton<String>(
-                  enabled: !_saving,
-                  tooltip: 'Выбрать дату задачи',
-                  onSelected: _dateAction,
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'none', child: Text('Без даты')),
-                    const PopupMenuItem(value: 'today', child: Text('Сегодня')),
-                    const PopupMenuItem(
-                      value: 'tomorrow',
-                      child: Text('Завтра'),
-                    ),
-                    PopupMenuItem(
-                      value: 'week',
-                      child: Text(
-                        'На выбранную неделю с ${DateFormat('d MMM', 'ru').format(widget.week)}',
+          ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              dragDevices: {
+                PointerDeviceKind.touch,
+                PointerDeviceKind.mouse,
+                PointerDeviceKind.trackpad,
+              },
+            ),
+            child: Scrollbar(
+              controller: _optionsScroll,
+              thumbVisibility: true,
+              scrollbarOrientation: ScrollbarOrientation.bottom,
+              child: SingleChildScrollView(
+                controller: _optionsScroll,
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Tooltip(
+                      message: 'Выбрать список задачи',
+                      child: TextButton(
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                final id = await _choose('Список задачи', [
+                                  ('', 'Без списка'),
+                                  ...widget.workspace.lists.map(
+                                    (l) => (l.id, l.name),
+                                  ),
+                                ]);
+                                if (id != null && mounted) {
+                                  setState(
+                                    () => _listId = id.isEmpty ? null : id,
+                                  );
+                                }
+                              },
+                        child: _option(
+                          Icons.list_alt_outlined,
+                          list?.name ?? 'Без списка',
+                        ),
                       ),
                     ),
-                    const PopupMenuItem(
-                      value: 'pick',
-                      child: Text('Выбрать день…'),
+                    Tooltip(
+                      message: 'Выбрать дату задачи',
+                      child: TextButton(
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                final action = await _choose('Когда сделать', [
+                                  ('none', 'Без даты'),
+                                  ('today', 'Сегодня'),
+                                  ('tomorrow', 'Завтра'),
+                                  (
+                                    'week',
+                                    'На выбранную неделю с ${DateFormat('d MMM', 'ru').format(widget.week)}',
+                                  ),
+                                  ('pick', 'Выбрать день…'),
+                                ]);
+                                if (action != null && mounted) {
+                                  await _dateAction(action);
+                                }
+                              },
+                        child: _option(
+                          Icons.calendar_today_outlined,
+                          _dateLabel,
+                          selected: _schedule != TaskSchedule.unscheduled,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _saving ? null : _pickTime,
+                      child: _option(Icons.schedule, _time ?? 'Время'),
+                    ),
+                    if (_time != null)
+                      IconButton(
+                        tooltip: 'Убрать время задачи',
+                        onPressed: _saving
+                            ? null
+                            : () => setState(() => _time = null),
+                        icon: const Icon(Icons.close, size: 16),
+                      ),
+                    Tooltip(
+                      message: 'Системные уведомления ещё не подключены',
+                      child: _option(
+                        Icons.notifications_none,
+                        'Напомнить · скоро',
+                        disabled: true,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _saving ? null : _pickRepeat,
+                      child: _option(
+                        Icons.repeat,
+                        _repeat.frequency == RepeatFrequency.none
+                            ? 'Повтор'
+                            : _repeat.frequency == RepeatFrequency.daily
+                            ? 'Каждый день'
+                            : 'По дням недели',
+                        selected: _repeat.frequency != RepeatFrequency.none,
+                      ),
                     ),
                   ],
-                  child: _option(
-                    Icons.calendar_today_outlined,
-                    _dateLabel,
-                    selected: _schedule != TaskSchedule.unscheduled,
-                  ),
                 ),
-                TextButton(
-                  onPressed: _saving ? null : _pickTime,
-                  child: _option(Icons.schedule, _time ?? 'Время'),
-                ),
-                if (_time != null)
-                  IconButton(
-                    tooltip: 'Убрать время задачи',
-                    onPressed: _saving
-                        ? null
-                        : () => setState(() => _time = null),
-                    icon: const Icon(Icons.close, size: 16),
-                  ),
-                Tooltip(
-                  message: 'Системные уведомления ещё не подключены',
-                  child: _option(
-                    Icons.notifications_none,
-                    'Напомнить · скоро',
-                    disabled: true,
-                  ),
-                ),
-                TextButton(
-                  onPressed: _saving ? null : _pickRepeat,
-                  child: _option(
-                    Icons.repeat,
-                    _repeat.frequency == RepeatFrequency.none
-                        ? 'Повтор'
-                        : _repeat.frequency == RepeatFrequency.daily
-                        ? 'Каждый день'
-                        : 'По дням недели',
-                    selected: _repeat.frequency != RepeatFrequency.none,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           if (_schedule == TaskSchedule.week)
@@ -392,7 +460,7 @@ class _RepeatDialog extends StatefulWidget {
 
 class _RepeatDialogState extends State<_RepeatDialog> {
   late RepeatFrequency _frequency = widget.rule.frequency;
-  late Set<int> _days = widget.rule.weekdays.isEmpty
+  late final Set<int> _days = widget.rule.weekdays.isEmpty
       ? {widget.start.weekday}
       : {...widget.rule.weekdays};
   late DateTime _until = widget.rule.until ?? addCalendarDays(widget.start, 30);
@@ -432,18 +500,21 @@ class _RepeatDialogState extends State<_RepeatDialog> {
                 runSpacing: 6,
                 children: List.generate(
                   7,
-                  (i) => FilterChip(
-                    label: Text(
-                      const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][i],
+                  (i) => SizedBox(
+                    width: 80,
+                    child: FilterChip(
+                      label: Text(
+                        const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][i],
+                      ),
+                      selected: _days.contains(i + 1),
+                      onSelected: (selected) => setState(() {
+                        if (selected) {
+                          _days.add(i + 1);
+                        } else {
+                          _days.remove(i + 1);
+                        }
+                      }),
                     ),
-                    selected: _days.contains(i + 1),
-                    onSelected: (selected) => setState(() {
-                      if (selected) {
-                        _days.add(i + 1);
-                      } else {
-                        _days.remove(i + 1);
-                      }
-                    }),
                   ),
                 ),
               ),

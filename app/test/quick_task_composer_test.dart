@@ -15,7 +15,7 @@ void main() {
       final workspace = (await tester.runAsync(
         () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
       ))!;
-      addTearDown(workspace.close);
+      addTearDown(() => tester.runAsync(workspace.close));
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('quick-task-title'));
@@ -25,9 +25,10 @@ void main() {
         findsOneWidget,
       );
       await tester.enterText(field, 'Продумать сценарий');
-      await tester.runAsync(
-        () => tester.testTextInput.receiveAction(TextInputAction.done),
-      );
+      await tester.runAsync(() async {
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await workspace.refresh();
+      });
       await tester.pumpAndSettle();
       expect(workspace.tasks, hasLength(1));
       expect(workspace.tasks.single.schedule, TaskSchedule.week);
@@ -49,7 +50,7 @@ void main() {
       final workspace = (await tester.runAsync(
         () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
       ))!;
-      addTearDown(workspace.close);
+      addTearDown(() => tester.runAsync(workspace.close));
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('quick-task-title'));
@@ -59,9 +60,9 @@ void main() {
           "CREATE TEMP TRIGGER fail_quick BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'test-write-error'); END",
         ),
       );
-      await tester.tap(find.byTooltip('Добавить задачу из строки'));
       await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await tester.tap(find.byTooltip('Добавить задачу из строки'));
+        await workspace.refresh();
       });
       await tester.pumpAndSettle();
       expect(workspace.tasks, isEmpty);
@@ -73,6 +74,20 @@ void main() {
         find.textContaining('Не удалось добавить задачу.'),
         findsOneWidget,
       );
+      expect(find.textContaining('test-write-error'), findsNothing);
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(() async {
+        await workspace.database.customStatement('DROP TRIGGER fail_quick');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await workspace.refresh();
+      });
+      await tester.pumpAndSettle();
+      expect(workspace.tasks, hasLength(1));
+      expect(workspace.tasks.single.title, 'Не потерять ввод');
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      expect(find.textContaining('Не удалось добавить задачу.'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

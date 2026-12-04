@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 
-Future<void> showListDialog(
+Future<String?> showListDialog(
   BuildContext context,
   WorkspaceController workspace, {
   TaskList? list,
-}) => showDialog<void>(
+}) => showDialog<String>(
   context: context,
   builder: (context) => _ListDialog(workspace: workspace, list: list),
 );
@@ -36,13 +36,19 @@ class _ListDialogState extends State<_ListDialog> {
     if (_saving) return;
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
+    final name = _name.text.trim();
     try {
       await widget.workspace.saveList(
         id: widget.list?.id,
-        name: _name.text.trim(),
+        name: name,
         color: widget.list?.color ?? 0xFF315CE7,
       );
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        final saved = widget.workspace.lists.firstWhere(
+          (list) => list.name == name,
+        );
+        Navigator.pop(context, saved.id);
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _saving = false);
@@ -60,6 +66,7 @@ class _ListDialogState extends State<_ListDialog> {
         key: _form,
         child: TextFormField(
           controller: _name,
+          enabled: !_saving,
           autofocus: true,
           maxLength: 80,
           decoration: const InputDecoration(
