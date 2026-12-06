@@ -46,7 +46,7 @@ void main() {
     await tester.tap(find.text('Поездка 2035').first);
     await settleWorkspace(tester, workspace);
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await openTaskModal(tester);
     await settleWorkspace(tester, workspace);
 
     await tester.enterText(
@@ -68,7 +68,7 @@ void main() {
     );
     await settleWorkspace(tester, workspace);
     expect(find.text('Купить дорожную сумку'), findsOneWidget);
-    await tester.tap(find.byType(FloatingActionButton));
+    await openTaskModal(tester);
     await settleWorkspace(tester, workspace);
     await tester.enterText(find.byType(TextField).last, 'Билеты на 2035');
     await settleWorkspace(tester, workspace);
@@ -101,7 +101,7 @@ void main() {
     );
     await settleWorkspace(tester, workspace);
     expect(find.text('Билеты на 2035'), findsOneWidget);
-    await tester.tap(find.text('Канбан'));
+    await tester.tap(find.byTooltip('Канбан'));
     await settleWorkspace(tester, workspace);
     observe('own list kanban');
     expect(
@@ -116,7 +116,7 @@ void main() {
     await tester.drag(find.byType(WeekBoard), const Offset(1800, 0));
     await settleWorkspace(tester, workspace);
     expect(find.text('Купить дорожную сумку').hitTestable(), findsOneWidget);
-    await tester.tap(find.text('Список'));
+    await tester.tap(find.byTooltip('Список'));
     await settleWorkspace(tester, workspace);
 
     await tester.tap(find.byTooltip('Действия со списком'));

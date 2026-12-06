@@ -12,7 +12,7 @@ final class TaskValidator
     {
         Values::fields($data, [
             'id', 'title', 'listId', 'schedule', 'plannedDate', 'recurrence',
-            'completed', 'priority', 'noteId', 'scheduledTime', 'reminderAt', 'updatedAt',
+            'completed', 'priority', 'noteId', 'scheduledTime', 'reminderAt', 'updatedAt', 'subtasks',
         ], ['id', 'title', 'schedule', 'recurrence', 'completed']);
         if (($data['id'] ?? null) !== $id || !is_bool($data['completed'])) {
             Values::invalid('Invalid task identity or completion state.');
@@ -56,7 +56,32 @@ final class TaskValidator
             'priority' => $priority,
             'noteId' => $data['noteId'] ?? null, 'scheduledTime' => $time,
             'reminderAt' => $reminder, 'updatedAt' => $data['updatedAt'] ?? null,
+            'subtasks' => $this->subtasks(array_key_exists('subtasks', $data) ? $data['subtasks'] : [],
+                $rule['frequency'] !== 'none'),
         ];
+    }
+
+    private function subtasks(mixed $values, bool $repeats): array
+    {
+        if (!is_array($values) || !array_is_list($values) || count($values) > 100) {
+            Values::invalid('A task supports up to 100 subtasks.');
+        }
+        $result = [];
+        $ids = [];
+        foreach ($values as $value) {
+            if (!is_array($value)) {
+                Values::invalid('Invalid subtask.');
+            }
+            Values::fields($value, ['id', 'title', 'completed'], ['id', 'title', 'completed']);
+            $id = Values::id($value['id']);
+            if (isset($ids[$id]) || !is_bool($value['completed'])) {
+                Values::invalid('Invalid or duplicate subtask identity or completion.');
+            }
+            $ids[$id] = true;
+            $result[] = ['id' => $id, 'title' => Values::text($value['title'], 300),
+                'completed' => $repeats ? false : $value['completed']];
+        }
+        return $result;
     }
 
     public function isRecurrenceDate(array $task, string $date): bool

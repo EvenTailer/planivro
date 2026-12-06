@@ -125,12 +125,13 @@ class _WeekListState extends State<WeekList> {
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
           ),
-          TextButton.icon(
-            key: ValueKey('add-weekly'),
-            onPressed: widget.onAddWeekly,
-            icon: Icon(Icons.add, size: 18),
-            label: Text('Добавить'),
-          ),
+          if (widget.onAddWeekly != null)
+            TextButton.icon(
+              key: ValueKey('add-weekly'),
+              onPressed: widget.onAddWeekly,
+              icon: Icon(Icons.add, size: 18),
+              label: Text('Добавить'),
+            ),
         ],
       ),
     ),
@@ -180,20 +181,36 @@ class _WeekListState extends State<WeekList> {
     return [
       SliverToBoxAdapter(
         key: ValueKey('week-list-${dateKey(day)}'),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                DateFormat('EEEE, d MMMM', 'ru').format(day),
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: 4),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
-            TextButton.icon(
-              onPressed: () => widget.onAdd(day),
-              icon: Icon(Icons.add, size: 18),
-              label: Text('Добавить'),
-            ),
-          ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  DateFormat('EEEE, d MMMM', 'ru').format(day),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    color: DateUtils.isSameDay(day, DateTime.now())
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => widget.onAdd(day),
+                icon: Icon(Icons.add, size: 18),
+                label: Text('Добавить'),
+              ),
+            ],
+          ),
         ),
       ),
       if (ordered.isEmpty)

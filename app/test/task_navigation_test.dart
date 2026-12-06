@@ -182,7 +182,7 @@ void main() {
       await tester.enterText(await calendarDateInput(tester), '15.06.2035');
       await tester.tap(find.text('Показать неделю'));
       await settle(tester);
-      await tester.tap(find.text('Список'));
+      await tester.tap(find.byTooltip('Список'));
       await settle(tester);
       update(() => show = false);
       await settle(tester);
@@ -258,7 +258,7 @@ void main() {
           ),
         );
         await settle(tester);
-        await tester.tap(find.text('Список'));
+        await tester.tap(find.byTooltip('Список'));
         await settle(tester);
         final created = PlanivroTask(
           id: 'week-list-created',

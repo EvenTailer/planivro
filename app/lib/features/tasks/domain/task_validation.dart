@@ -51,5 +51,9 @@ PlanivroTask validateTask(
     completed: task.repeats ? false : task.completed,
     clearTime: task.schedule != TaskSchedule.day,
     clearReminder: task.schedule != TaskSchedule.day,
+    subtasks: normalizeTaskSubtasks(
+      task.subtasks,
+      clearCompletion: task.repeats,
+    ),
   );
 }

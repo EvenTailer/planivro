@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/lists/domain/task_list.dart';
-import '../shared/ui/planivro_colors.dart';
+import '../shared/ui/planivro_theme_tokens.dart';
 
 class WorkspaceSidebar extends StatelessWidget {
   const WorkspaceSidebar({
@@ -36,7 +36,7 @@ class WorkspaceSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
+    color: Theme.of(context).colorScheme.surface,
     child: Container(
       decoration: BoxDecoration(
         border: Border(
@@ -49,20 +49,20 @@ class WorkspaceSidebar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(16, 18, 16, 20),
+            padding: EdgeInsets.fromLTRB(20, 24, 20, 28),
             child: Row(
               children: [
                 Container(
-                  width: 28,
-                  height: 28,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: PlanivroColors.blue,
-                    borderRadius: BorderRadius.circular(10),
+                    color: Theme.of(context).colorScheme.primary,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     Icons.view_week_rounded,
-                    color: Theme.of(context).colorScheme.surface,
-                    size: 18,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    size: 22,
                   ),
                 ),
                 SizedBox(width: 10),
@@ -72,33 +72,49 @@ class WorkspaceSidebar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -.7,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -.4,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          _navigation(context, 'all', 'Все задачи', Icons.checklist_outlined),
-          _navigation(context, 'today', 'Сегодня', Icons.wb_sunny_outlined),
-          _navigation(context, 'week', 'Неделя', Icons.view_week_outlined),
-          _navigation(context, 'notes', 'Заметки', Icons.description_outlined),
-          SizedBox(height: 16),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            child: Tooltip(
-              message: 'Создать список',
-              child: TextButton.icon(
-                onPressed: onCreateList,
-                icon: Icon(Icons.add, size: 20),
-                label: Text('Создать список'),
-                style: TextButton.styleFrom(
-                  alignment: Alignment.centerLeft,
-                  minimumSize: Size(44, 48),
-                ),
+            padding: const EdgeInsets.fromLTRB(28, 0, 24, 20),
+            child: Text(
+              accountStatus,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
+            ),
+          ),
+          _navigation(context, 'today', 'Сегодня', Icons.light_mode_outlined),
+          _navigation(context, 'week', 'Неделя', Icons.calendar_month_outlined),
+          _navigation(context, 'all', 'Все задачи', Icons.checklist_rounded),
+          _navigation(context, 'notes', 'Заметки', Icons.description_outlined),
+          SizedBox(height: 24),
+          Padding(
+            padding: EdgeInsets.only(left: 28, right: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Мои списки',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Создать список',
+                  onPressed: onCreateList,
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -121,11 +137,11 @@ class WorkspaceSidebar extends StatelessWidget {
                     padding: EdgeInsets.only(bottom: 4),
                     child: Material(
                       color: listId == list.id
-                          ? Theme.of(context).colorScheme.primaryContainer
+                          ? PlanivroThemeTokens.of(context).selection
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(10),
                       child: ListTile(
-                        contentPadding: EdgeInsets.only(left: 14, right: 0),
+                        contentPadding: EdgeInsets.only(left: 16, right: 0),
                         minLeadingWidth: 12,
                         leading: Container(
                           width: 7,
@@ -222,19 +238,26 @@ class WorkspaceSidebar extends StatelessWidget {
     String title,
     IconData icon,
   ) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
     child: Material(
       color: section == id
-          ? Theme.of(context).colorScheme.primaryContainer
+          ? Theme.of(context).brightness == Brightness.dark
+                ? Theme.of(context).colorScheme.primaryContainer
+                : Theme.of(context).colorScheme.primary
           : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: ListTile(
-        minTileHeight: 36,
+        minTileHeight: MediaQuery.sizeOf(context).width < 650 ? 44 : 40,
+        minLeadingWidth: 20,
+        horizontalTitleGap: 12,
+        contentPadding: EdgeInsets.symmetric(horizontal: 16),
         leading: Icon(
           icon,
           size: 18,
           color: section == id
-              ? Theme.of(context).colorScheme.primary
+              ? Theme.of(context).brightness == Brightness.dark
+                    ? Theme.of(context).colorScheme.onPrimaryContainer
+                    : Theme.of(context).colorScheme.onPrimary
               : Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         title: Text(
@@ -243,7 +266,9 @@ class WorkspaceSidebar extends StatelessWidget {
             fontSize: 14,
             fontWeight: section == id ? FontWeight.w600 : FontWeight.w400,
             color: section == id
-                ? Theme.of(context).colorScheme.primary
+                ? Theme.of(context).brightness == Brightness.dark
+                      ? Theme.of(context).colorScheme.onPrimaryContainer
+                      : Theme.of(context).colorScheme.onPrimary
                 : Theme.of(context).colorScheme.onSurface,
           ),
         ),

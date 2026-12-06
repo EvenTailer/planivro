@@ -1,3 +1,5 @@
+import 'support/creation_menu_harness.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -63,7 +65,7 @@ void main() {
           reason: 'Initial week must render without overflow',
         );
         expect(find.byType(FloatingActionButton), findsOneWidget);
-        expect(find.byTooltip('Добавить заметку'), findsOneWidget);
+        expect(globalCreateButton.hitTestable(), findsOneWidget);
 
         for (final label in ['Все задачи', 'Сегодня', 'Заметки', 'Неделя']) {
           debugPrint('QA navigation: $label at $size');
@@ -108,7 +110,7 @@ void main() {
             }
           }
         }
-        await tester.tap(find.byType(FloatingActionButton));
+        await createTaskFromMenu(tester);
         debugPrint('QA task composer opened at $size');
         await settleWorkspace(tester, workspace);
         await waitForWorkspaceUI(
@@ -125,7 +127,7 @@ void main() {
         );
         await tester.tap(find.text('Отмена'));
         await settleWorkspace(tester, workspace);
-        await tester.tap(find.byTooltip('Добавить заметку'));
+        await createNoteFromMenu(tester);
         debugPrint('QA note creation requested at $size');
         await settleWorkspace(tester, workspace);
         await waitForWorkspaceUI(

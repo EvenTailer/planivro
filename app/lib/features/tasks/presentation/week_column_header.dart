@@ -20,11 +20,7 @@ class WeekColumnHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final day = date;
     final today = day != null && DateUtils.isSameDay(day, DateTime.now());
-    final label = weekly
-        ? 'На неделю'
-        : day == null
-        ? 'Без даты'
-        : DateFormat('EEE, d MMM', 'ru').format(day);
+    final scheme = Theme.of(context).colorScheme;
     final key = weekly
         ? 'add-weekly'
         : day == null
@@ -35,52 +31,63 @@ class WeekColumnHeader extends StatelessWidget {
         : day == null
         ? 'Добавить задачу без даты'
         : 'Добавить на ${DateFormat('d MMMM', 'ru').format(day)}';
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 4, 0, 8),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
       child: Row(
         children: [
-          if (today)
-            Container(
-              width: 6,
-              height: 6,
-              margin: const EdgeInsets.only(right: 6),
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                shape: BoxShape.circle,
-              ),
-            ),
           Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: today ? scheme.primary : scheme.onSurface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  day == null
+                      ? (weekly ? 'На неделю' : 'Без даты')
+                      : DateFormat('EEEE', 'ru').format(day),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: today ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  day == null
+                      ? '$count'
+                      : DateFormat('d MMM', 'ru').format(day),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: today ? scheme.primary : scheme.onSurface,
+                  ),
+                ),
+                if (day != null)
+                  Text(
+                    'Задач: $count',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (onAdd != null)
+            IconButton.filled(
+              key: ValueKey(key),
+              tooltip: tooltip,
+              onPressed: onAdd,
+              style: IconButton.styleFrom(
+                minimumSize: const Size(36, 36),
+                maximumSize: const Size(44, 44),
+                padding: const EdgeInsets.all(8),
+                foregroundColor: scheme.onPrimary,
               ),
+              icon: const Icon(Icons.add_rounded, size: 22),
             ),
-          ),
-          Text(
-            '$count',
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            key: ValueKey(key),
-            tooltip: tooltip,
-            onPressed: onAdd,
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              minimumSize: const Size(32, 32),
-              padding: const EdgeInsets.all(6),
-            ),
-            icon: const Icon(Icons.add, size: 18),
-          ),
         ],
       ),
     );

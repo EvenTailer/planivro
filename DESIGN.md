@@ -1,0 +1,27 @@
+# Planivro — creative week
+
+## Product direction
+
+Personal planning and rich-text notes in Russian. The owner approved the colorful Creative Week HTML direction with cobalt cover, apricot, mint and lilac content surfaces. This document supersedes the earlier neutral-surface proposal. The Flutter implementation is the product; HTML is a historical visual reference.
+
+## Visual system
+
+Manrope with bundled Cyrillic font and OFL license. Shared Material controls and outlined icons. Four-pixel spacing rhythm, large cover typography, readable secondary text and rounded working surfaces. List identity chooses card color; priority uses a flag and label independently of time. Long titles truncate after four lines with the full title available through tooltip/editor.
+
+`appearance_catalog.dart`, `planivro_theme.dart` and `PlanivroThemeTokens` define the actual palette. The default Creative Week and ten illustrated appearances coordinate cover, columns, cards and readable ink in light/dark modes. Illustration assets are bundled locally. Art prompts and provenance are in `docs/reviews/theme-art-prompts-2026-12-06.md`.
+
+## Interaction
+
+- One bottom-right circular global plus, animated task/note choices on hover, focus or tap; Escape and outside click dismiss it. Reduced motion and the user motion setting are honored. Hide it while the keyboard occupies the editor.
+- A single Monday–Sunday board. Seven columns fit a wide desktop; narrow screens scroll readable columns and provide a named weekend shortcut. Phone starts with a full-width agenda and remembers explicit board selection.
+- Calendar opens direct date selection for any week. Previous/next/current week remain shortcuts. Filled day-plus controls open the task editor locked to that day.
+- The global task editor exposes date/week/no-date, importance, time, daily/weekly weekday recurrence, optional end date, list, note and subtasks. Existing unsent drafts survive navigation and failed writes. Week-level tasks are discoverable through the named “Без дня” list link; there is no second weekly kanban lane.
+- Status and importance filters are visible. A filter applies to data, not the existence of board day headers.
+- Notes default to a master list and document on desktop, local title/content search, named filters and sorting. On a phone, selection opens the document with a back path. Preserve Quill selection, formatting, autosave, retry and draft recovery.
+- Subtask state persists. Recurring checklist completion belongs to the original occurrence date, not the entire series.
+
+## Verification
+
+Inspect real Flutter output at 1440×900, 900×1100 and 390×844, light/dark, all illustrated appearances, large text and keyboard clearance. Review creation, day-plus, navigation, search/filter and save/retry flows. Independent review is separate from authorship; record evidence and limits without claiming customer acceptance.
+
+Skills used: Unslop by [Damir Sokolovsky](https://heydamir.design/unslop) (CC BY 4.0), Impeccable, UI/UX Pro Max and Imagegen.

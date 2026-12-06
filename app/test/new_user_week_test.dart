@@ -57,6 +57,9 @@ void main() {
     await tester.enterText(taskModalTitle, 'Уточнить план недели');
     await submitTaskModal(tester, workspace, 1);
     expect(workspace.tasks.single.title, 'Уточнить план недели');
+    // Weekly tasks open the agenda; switch back to the day board explicitly.
+    await tester.tap(find.byTooltip('Канбан'));
+    await settleWorkspace(tester, workspace);
     final saturday = addCalendarDays(weekStart(DateTime.now()), 5);
     final addToSaturday = find.byKey(ValueKey('add-${dateKey(saturday)}'));
     for (var index = 1; index <= 21; index++) {
@@ -84,9 +87,9 @@ void main() {
     );
     dumpScreen(tester, '21 Saturday tasks before scroll');
 
-    await tester.ensureVisible(find.text('Список').first);
+    await tester.ensureVisible(find.byTooltip('Список').first);
     await settleWorkspace(tester, workspace);
-    await tester.tap(find.text('Список').hitTestable().first);
+    await tester.tap(find.byTooltip('Список').hitTestable().first);
     await settleWorkspace(tester, workspace);
     dumpScreen(tester, 'list view');
     final search = find.widgetWithText(TextField, 'Найти задачу');

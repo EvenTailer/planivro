@@ -6,9 +6,9 @@ import 'package:flutter_quill/flutter_quill.dart' as quill;
 
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
-import 'note_formatting_toolbar.dart';
+import 'note_document_pane.dart';
 import '../domain/note_query.dart';
-import 'note_filters.dart';
+import 'notes_browser_controls.dart';
 import 'notes_list_pane.dart';
 
 class NotesView extends StatefulWidget {
@@ -19,12 +19,14 @@ class NotesView extends StatefulWidget {
     required this.onSelected,
     required this.onCreate,
     this.search = '',
+    this.keyboardVisible = false,
   });
   final WorkspaceController workspace;
   final String? selectedId;
   final ValueChanged<String?> onSelected;
   final VoidCallback onCreate;
   final String search;
+  final bool keyboardVisible;
   @override
   NotesViewState createState() => NotesViewState();
 }
@@ -34,6 +36,8 @@ class NotesViewState extends State<NotesView> {
   final _title = TextEditingController();
   final _editorFocus = FocusNode();
   final _editorScroll = ScrollController();
+  late final TextEditingController _search;
+  String? _automaticSelectionId;
   Timer? _debounce;
   PlanivroNote? _draft;
   PlanivroNote? _note;
@@ -47,6 +51,7 @@ class NotesViewState extends State<NotesView> {
   @override
   void initState() {
     super.initState();
+    _search = TextEditingController(text: widget.search);
     _load();
     _title.addListener(_changed);
   }
@@ -55,8 +60,15 @@ class NotesViewState extends State<NotesView> {
   void didUpdateWidget(NotesView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedId != widget.selectedId) {
+      _automaticSelectionId = null;
       _queueDraft();
       _load();
+    }
+    if (oldWidget.search != widget.search && _search.text != widget.search) {
+      _search.value = TextEditingValue(
+        text: widget.search,
+        selection: TextSelection.collapsed(offset: widget.search.length),
+      );
     }
   }
 
@@ -162,179 +174,113 @@ class NotesViewState extends State<NotesView> {
     _editor?.dispose();
     _editorFocus.dispose();
     _editorScroll.dispose();
+    _search.dispose();
     super.dispose();
+  }
+
+  void _selectFirstOnWide(List<PlanivroNote> notes) {
+    if (widget.selectedId != null || notes.isEmpty) return;
+    final id = notes.first.id;
+    if (_automaticSelectionId == id) return;
+    _automaticSelectionId = id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.selectedId == null) widget.onSelected(id);
+    });
+  }
+
+  Future<void> _deleteNote() async {
+    final noteId = _note?.id;
+    if (noteId == null) return;
+    if (!await flush() || !mounted) return;
+    final confirmed = await confirmDelete(
+      context,
+      title: 'Удалить заметку?',
+      message: 'Заметка будет удалена. Связанные задачи останутся.',
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await widget.workspace.deleteNote(noteId);
+      if (mounted) widget.onSelected(null);
+    } catch (error) {
+      if (mounted) showFailure(context, error);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final notes = _query.apply(widget.workspace.notes, search: widget.search);
     if (widget.workspace.notes.isEmpty) {
-      return EmptyState(
+      return const EmptyState(
         icon: Icons.edit_note_outlined,
         title: 'Место для ваших мыслей',
-        message: 'Запишите идею, начните сценарий или сохраните важное. Организуйте текст так, как удобно вам.',
-        action: FilledButton.icon(
-          onPressed: widget.onCreate,
-          icon: Icon(Icons.add),
-          label: Text('Добавить заметку'),
-        ),
+        message:
+            'Чтобы записать идею или начать сценарий, нажмите «+» '
+            'справа внизу и выберите «Заметка».',
       );
     }
-    return Column(
-      children: [
-        NoteFilters(
+    final notes = _query.apply(widget.workspace.notes, search: _search.text);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 760;
+        if (!narrow) _selectFirstOnWide(notes);
+        final controls = NotesBrowserControls(
+          search: _search,
           query: _query,
           resultCount: notes.length,
-          onChanged: (query) => setState(() => _query = query),
-        ),
-        SizedBox(height: 8),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final narrow = constraints.maxWidth < 700;
-              final list = NotesListPane(
+          onSearchChanged: () => setState(() {}),
+          onQueryChanged: (query) => setState(() => _query = query),
+        );
+        final list = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            controls,
+            Expanded(
+              child: NotesListPane(
                 notes: notes,
                 selectedId: widget.selectedId,
                 onSelected: _select,
-              );
-              if (narrow && _note == null) return list;
-              return Row(
-                children: [
-                  if (!narrow) SizedBox(width: 230, child: list),
-                  if (!narrow) VerticalDivider(width: 25),
-                  Expanded(
-                    child: _note == null
-                        ? EmptyState(
-                            icon: Icons.description_outlined,
-                            title: 'Выберите заметку',
-                            message: 'Ваши заметки находятся слева.',
-                          )
-                        : _document(narrow),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ],
+              ),
+            ),
+          ],
+        );
+        if (narrow && _note == null) return list;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!narrow)
+              SizedBox(
+                width: constraints.maxWidth < 1000 ? 264 : 288,
+                child: list,
+              ),
+            if (!narrow) const SizedBox(width: 24),
+            Expanded(
+              child: _note == null
+                  ? const EmptyState(
+                      icon: Icons.description_outlined,
+                      title: 'Выберите заметку',
+                      message: 'Найдите нужный текст в списке слева.',
+                    )
+                  : NoteDocumentPane(
+                      title: _title,
+                      editor: _editor,
+                      editorFocus: _editorFocus,
+                      editorScroll: _editorScroll,
+                      narrow: narrow,
+                      keyboardVisible: widget.keyboardVisible,
+                      saving: _pending > 0 || _draft != null,
+                      saveFailed: _saveError != null,
+                      loadError: _loadError,
+                      plainText: _note!.plainText,
+                      onBack: () => _select(null),
+                      onRetry: () {
+                        _lastSnapshot = '';
+                        _changed();
+                      },
+                      onDelete: _deleteNote,
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
-
-  Widget _document(bool narrow) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          if (narrow)
-            IconButton(
-              tooltip: 'Все заметки',
-              onPressed: () => _select(null),
-              icon: Icon(Icons.arrow_back),
-            ),
-          Expanded(
-            child: Text(
-              _saveError != null
-                  ? 'Не сохранено — повторите сохранение'
-                  : _pending > 0 || _draft != null
-                  ? 'Сохраняем…'
-                  : 'Сохранено на устройстве',
-              style: TextStyle(
-                fontSize: 12,
-                color: _saveError != null
-                    ? Colors.red
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          if (_saveError != null)
-            TextButton(
-              onPressed: () {
-                _lastSnapshot = '';
-                _changed();
-              },
-              child: Text('Повторить'),
-            ),
-          IconButton(
-            tooltip: 'Удалить заметку',
-            onPressed: () async {
-              if (!await flush()) return;
-              if (!mounted) return;
-              if (await confirmDelete(
-                context,
-                title: 'Удалить заметку?',
-                message: 'Заметка будет удалена. Связанные задачи останутся.',
-              )) {
-                try {
-                  await widget.workspace.deleteNote(_note!.id);
-                  widget.onSelected(null);
-                } catch (error) {
-                  if (mounted) showFailure(context, error);
-                }
-              }
-            },
-            icon: Icon(Icons.delete_outline),
-          ),
-        ],
-      ),
-      SizedBox(height: 8),
-      TextField(
-        controller: _title,
-        maxLines: 2,
-        minLines: 1,
-        style: TextStyle(
-          fontSize: 27,
-          fontWeight: FontWeight.w600,
-          height: 1.25,
-        ),
-        decoration: InputDecoration(
-          hintText: 'Без названия',
-          labelText: 'Название заметки',
-          floatingLabelBehavior: FloatingLabelBehavior.always,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          filled: false,
-          contentPadding: EdgeInsets.symmetric(vertical: 12),
-        ),
-      ),
-      if (_loadError != null)
-        Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_loadError!),
-                SizedBox(height: 16),
-                SelectableText(_note!.plainText),
-              ],
-            ),
-          ),
-        )
-      else ...[
-        NoteFormattingToolbar(controller: _editor!, editorFocus: _editorFocus),
-        SizedBox(height: 12),
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: quill.QuillEditor.basic(
-              controller: _editor!,
-              focusNode: _editorFocus,
-              scrollController: _editorScroll,
-              config: quill.QuillEditorConfig(
-                expands: true,
-                padding: EdgeInsets.all(24),
-                placeholder: 'Начните писать…',
-              ),
-            ),
-          ),
-        ),
-      ],
-    ],
-  );
 }

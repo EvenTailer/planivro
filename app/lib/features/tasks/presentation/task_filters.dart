@@ -55,15 +55,14 @@ class TaskFilters extends StatelessWidget {
             Semantics(
               label:
                   'Активных фильтров: ${query.activeFilters}. Задач: $resultCount',
-              child: IconButton(
+              child: FilledButton.tonalIcon(
                 key: const ValueKey('task-filters'),
-                tooltip: 'Фильтры задач',
-                constraints: const BoxConstraints.tightFor(
-                  width: 44,
-                  height: 44,
-                ),
-                padding: EdgeInsets.zero,
                 onPressed: () => _openFilters(context),
+                label: Text(
+                  query.activeFilters == 0
+                      ? 'Фильтры'
+                      : 'Фильтры · ${query.activeFilters}',
+                ),
                 icon: Icon(
                   Icons.tune,
                   size: 20,
@@ -81,7 +80,7 @@ class TaskFilters extends StatelessWidget {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            TextButton.icon(
+            FilledButton.tonalIcon(
               key: const ValueKey('task-filters'),
               onPressed: () => _openFilters(context),
               icon: const Icon(Icons.tune, size: 18),
@@ -91,6 +90,7 @@ class TaskFilters extends StatelessWidget {
                     : 'Фильтры · ${query.activeFilters}',
               ),
             ),
+            _statusMenu(),
             _sortMenu(),
             Text(
               'Задач: $resultCount',
@@ -132,6 +132,32 @@ class TaskFilters extends StatelessWidget {
               ],
             ),
           ),
+  );
+
+  Widget _statusMenu() => PopupMenuButton<TaskStatusFilter>(
+    tooltip: 'Состояние задач',
+    initialValue: query.status,
+    onSelected: (status) => onChanged(query.copyWith(status: status)),
+    itemBuilder: (_) => [
+      for (final status in TaskStatusFilter.values)
+        CheckedPopupMenuItem(
+          value: status,
+          checked: query.status == status,
+          child: Text(_statusLabels[status]!),
+        ),
+    ],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.checklist_rounded, size: 18),
+          const SizedBox(width: 8),
+          Text(_statusLabels[query.status]!),
+          const Icon(Icons.expand_more_rounded, size: 16),
+        ],
+      ),
+    ),
   );
 }
 

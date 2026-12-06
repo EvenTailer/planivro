@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
@@ -16,6 +17,9 @@ import 'package:planivro/features/auth/presentation/account_dialog.dart';
 
 import 'support/workspace_harness.dart';
 import 'support/auth_fakes.dart';
+import 'support/creation_menu_harness.dart';
+
+import 'package:planivro/shared/ui/appearance_catalog.dart';
 
 void main() {
   final output = Platform.environment['PLANIVRO_RENDER_DIR'];
@@ -40,6 +44,15 @@ void main() {
           }
           await fonts.load();
         }
+        final manrope = FontLoader('Manrope')
+          ..addFont(
+            Future.value(
+              ByteData.sublistView(
+                await File('assets/fonts/Manrope.ttf').readAsBytes(),
+              ),
+            ),
+          );
+        await manrope.load();
         final icons = FontLoader('MaterialIcons')
           ..addFont(
             Future.value(
@@ -69,10 +82,14 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
+        tester.view.resetViewInsets();
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
       });
       await tester.runAsync(() async {
         await workspace.saveList(name: 'Видео и творчество', color: 0xFF26745E);
         final list = workspace.lists.single;
+        await workspace.saveList(name: 'Для себя', color: 0xFF589779);
+        await workspace.saveList(name: 'Рабочие проекты', color: 0xFF9A7BBF);
         final monday = weekStart(DateTime.now());
         await workspace.saveTask(
           PlanivroTask(
@@ -90,12 +107,16 @@ void main() {
             schedule: TaskSchedule.day,
             plannedDate: monday,
             priority: TaskPriority.high,
+            subtasks: [
+              TaskSubtask(title: 'Найти живой пример'),
+              TaskSubtask(title: 'Написать первый абзац'),
+            ],
           ),
         );
         await workspace.saveTask(
           PlanivroTask(
-            title: 'Собрать визуальные референсы',
-            listId: list.id,
+            title: 'Прогулка без телефона',
+            listId: workspace.lists[1].id,
             schedule: TaskSchedule.day,
             plannedDate: addCalendarDays(monday, 1),
             priority: TaskPriority.low,
@@ -103,17 +124,30 @@ void main() {
         );
         await workspace.saveTask(
           PlanivroTask(
-            title: 'Записать пробный дубль',
-            listId: list.id,
+            title: 'Обсудить концепцию с заказчиком',
+            listId: workspace.lists[2].id,
             schedule: TaskSchedule.day,
             plannedDate: addCalendarDays(monday, 2),
             scheduledTime: '18:30',
           ),
         );
+        for (final offset in [5, 6]) {
+          await workspace.saveTask(
+            PlanivroTask(
+              title: offset == 5 ? 'Маленькое путешествие' : 'Время для себя',
+              listId: workspace.lists[1].id,
+              schedule: TaskSchedule.day,
+              plannedDate: addCalendarDays(monday, offset),
+            ),
+          );
+        }
       });
       tester.view.devicePixelRatio = 1;
       final boundaryKey = GlobalKey();
       Future<void> capture(String name) async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
         await tester.pump(const Duration(milliseconds: 200));
         final boundary =
             boundaryKey.currentContext!.findRenderObject()!
@@ -156,8 +190,33 @@ void main() {
         );
         await settleWorkspace(tester, workspace);
         await capture('planning-${size.width.toInt()}');
+        if (size.width == 1440) {
+          await settings.setTheme(ThemeMode.dark);
+          await tester.pumpAndSettle();
+          await capture('planning-dark-1440');
+          await tester.tap(globalCreateButton);
+          await tester.pumpAndSettle();
+          await capture('creation-menu-1440');
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('open-week-calendar')));
+          await tester.pumpAndSettle();
+          await capture('calendar-1440');
+          await tester.tap(find.text('Отмена'));
+          await tester.pumpAndSettle();
+          await settings.setTheme(ThemeMode.light);
+          await tester.pumpAndSettle();
+        }
+        if (size.width == 390) {
+          await tester.tap(find.byTooltip('Список'));
+          await settleWorkspace(tester, workspace);
+          await capture('planning-list-390');
+          await tester.tap(find.byTooltip('Канбан'));
+          await settleWorkspace(tester, workspace);
+          await capture('planning-board-390');
+        }
       }
-      await tester.tap(find.byKey(const ValueKey('add-task-floating')));
+      await createTaskFromMenu(tester);
       await waitForWorkspaceUI(
         tester,
         () => find.byType(Dialog).evaluate().isNotEmpty,
@@ -171,7 +230,21 @@ void main() {
         description: 'closed task modal after visual review',
       );
       tester.view.physicalSize = const Size(1440, 900);
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       await tester.pumpAndSettle();
+      await createTaskFromMenu(tester);
+      await waitForWorkspaceUI(
+        tester,
+        () => find.byType(Dialog).evaluate().isNotEmpty,
+      );
+      await capture('task-dialog-1440');
+      await tester.tap(find.byTooltip('Закрыть').first);
+      await settleWorkspace(tester, workspace);
+      await tester.tap(find.widgetWithText(ListTile, 'Сегодня'));
+      await settleWorkspace(tester, workspace);
+      await capture('today-1440');
+      await tester.tap(find.widgetWithText(ListTile, 'Неделя'));
+      await settleWorkspace(tester, workspace);
       final note = PlanivroNote(
         title: 'Маленькие привычки: начало',
         deltaJson: '[{"insert":"Открывающая сцена","attributes":{"bold":true}},{"insert":"\\nПоказать маленькое действие, с которого начинается день.\\n"}]',
@@ -182,6 +255,25 @@ void main() {
       await tester.tap(find.text(note.title).first);
       await settleWorkspace(tester, workspace);
       await capture('notes-1440');
+      tester.view.physicalSize = const Size(390, 844);
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await tester.pumpAndSettle();
+      await capture('notes-390');
+      final editor = find.byType(quill.QuillEditor);
+      await tester.tapAt(tester.getTopLeft(editor) + const Offset(12, 12));
+      await tester.pump();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pump(const Duration(milliseconds: 350));
+      await capture('notes-keyboard-390');
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      await tester.pump(const Duration(milliseconds: 350));
+      await capture('notes-keyboard-large-390');
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      tester.view.resetViewInsets();
+      tester.widget<quill.QuillEditor>(editor).focusNode.unfocus();
+      tester.view.physicalSize = const Size(1440, 900);
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      await tester.pumpAndSettle();
       await settings.setTheme(ThemeMode.dark);
       await tester.pumpAndSettle();
       await capture('notes-dark-1440');
@@ -192,6 +284,29 @@ void main() {
       await tester.pumpAndSettle();
       await settings.setTheme(ThemeMode.light);
       await tester.pumpAndSettle();
+      for (final appearance in appearances.where(
+        (item) => item.imageAsset != null,
+      )) {
+        await settings.setAppearance(appearance.id);
+        await tester.tap(find.widgetWithText(ListTile, 'Неделя'));
+        await settleWorkspace(tester, workspace);
+        await tester.runAsync(
+          () => precacheImage(
+            AssetImage(appearance.imageAsset!),
+            boundaryKey.currentContext!,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await capture('theme-${appearance.id}-1440');
+      }
+      await tester.tap(find.widgetWithText(ListTile, 'Настройки'));
+      await tester.pumpAndSettle();
+      await capture('theme-gallery-1440');
+      await tester.ensureVisible(find.text('Акварельные горы'));
+      await tester.pumpAndSettle();
+      await capture('theme-gallery-bottom-1440');
+      await tester.tap(find.byTooltip('Закрыть настройки'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Войти в аккаунт'));
       await waitForWorkspaceUI(
         tester,
@@ -200,6 +315,7 @@ void main() {
       );
       await capture('profile-1440');
       tester.view.physicalSize = const Size(390, 844);
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
       await tester.pumpAndSettle();
       await capture('profile-390');
     },

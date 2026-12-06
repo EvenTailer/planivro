@@ -12,6 +12,7 @@ class TaskDraft {
     this.scheduledTime,
     this.recurrence = const RecurrenceRule(),
     this.userEdited = true,
+    this.subtasks = const [],
   });
 
   final String title;
@@ -23,6 +24,7 @@ class TaskDraft {
   final String? scheduledTime;
   final RecurrenceRule recurrence;
   final bool userEdited;
+  final List<TaskSubtask> subtasks;
 
   TaskDraft copyWith({
     String? title,
@@ -37,6 +39,7 @@ class TaskDraft {
     bool clearTime = false,
     RecurrenceRule? recurrence,
     bool? userEdited,
+    List<TaskSubtask>? subtasks,
   }) => TaskDraft(
     title: title ?? this.title,
     schedule: schedule ?? this.schedule,
@@ -47,6 +50,7 @@ class TaskDraft {
     scheduledTime: clearTime ? null : scheduledTime ?? this.scheduledTime,
     recurrence: recurrence ?? this.recurrence,
     userEdited: userEdited ?? this.userEdited,
+    subtasks: subtasks ?? this.subtasks,
   );
 
   TaskDraft afterSubmission() => copyWith(
@@ -56,6 +60,7 @@ class TaskDraft {
     priority: TaskPriority.none,
     recurrence: const RecurrenceRule(),
     userEdited: false,
+    subtasks: const [],
   );
 
   PlanivroTask toTask() => PlanivroTask(
@@ -67,6 +72,7 @@ class TaskDraft {
     priority: priority,
     scheduledTime: scheduledTime,
     recurrence: recurrence,
+    subtasks: subtasks,
   );
 
   Map<String, Object?> toJson() => {
@@ -79,6 +85,7 @@ class TaskDraft {
     'scheduledTime': scheduledTime,
     'recurrence': recurrence.toJson(),
     'userEdited': userEdited,
+    'subtasks': subtasks.map((subtask) => subtask.toJson()).toList(),
   };
 
   factory TaskDraft.fromJson(Map<String, dynamic> json) => TaskDraft(
@@ -93,5 +100,6 @@ class TaskDraft {
       json['recurrence'] as Map<String, dynamic>,
     ),
     userEdited: json['userEdited'] as bool? ?? true,
+    subtasks: readTaskSubtasks(json['subtasks']),
   );
 }

@@ -43,7 +43,7 @@ void main() {
       );
       await tester.enterText(search, '');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Список'));
+      await tester.tap(find.byTooltip('Список'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextField, 'Найти задачу'),
@@ -70,7 +70,6 @@ void main() {
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
@@ -80,12 +79,17 @@ void main() {
       addTearDown(() => tester.runAsync(workspace.close));
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
-      final add = find.byKey(const ValueKey('add-task-floating'));
-      expect(tester.getRect(add).bottom, lessThanOrEqualTo(544));
-      expect(find.byTooltip('Добавить задачу').hitTestable(), findsOneWidget);
+      final add = find.byKey(const ValueKey('global-create-button'));
+      expect(tester.getRect(add).bottom, lessThanOrEqualTo(844));
+      expect(
+        find.byKey(const ValueKey('global-create-button')).hitTestable(),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await openTaskModal(tester);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('global-create-button')), findsNothing);
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
         tester

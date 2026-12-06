@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Planivro — Творческая неделя</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="screens.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Основная навигация">
+      <a class="brand" href="#week" data-view="week" aria-label="Planivro — моя неделя">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="currentColor"/><path d="M11 27V13h5v14m4 0V13h5v14m4-14v14" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>
+        Planivro<span class="brand-dot"></span>
+      </a>
+      <button class="workspace-picker" data-action="account"><span class="workspace-symbol">Л</span><span>Личное пространство<small>Ваши планы, ваш ритм</small></span><span data-icon="chevrons"></span></button>
+      <nav class="primary-nav">
+        <button data-view="today"><span data-icon="sun"></span>Сегодня<span class="nav-count" data-count="today">4</span></button>
+        <button data-view="week" class="active"><span data-icon="calendar"></span>Моя неделя<span class="nav-count" data-count="week">12</span></button>
+        <button data-view="all"><span data-icon="layers"></span>Все задачи</button>
+        <button data-view="notes"><span data-icon="note"></span>Заметки<span class="nav-count" data-count="notes">6</span></button>
+      </nav>
+      <div class="sidebar-section"><span>Мои списки</span><button class="icon-button" data-action="new-list" aria-label="Создать список"><span data-icon="plus"></span></button></div>
+      <nav class="project-nav" id="project-nav" aria-label="Мои списки"></nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span data-icon="flower"></span><p>Идеям — место.<br>Планам — движение.</p></div>
+        <button class="sidebar-setting" data-view="settings"><span data-icon="settings"></span>Настройки<span data-icon="arrow-up-right"></span></button>
+        <div class="prototype-label"><span></span>Интерактивная дизайн-концепция</div>
+      </div>
+    </aside>
+    <div class="sidebar-scrim" data-action="close-menu"></div>
+    <div class="workspace">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" data-action="menu" aria-label="Открыть меню"><span data-icon="menu"></span></button>
+        <div class="breadcrumb"><span class="breadcrumb-brand">Planivro</span><span class="breadcrumb-divider">/</span><span id="breadcrumb-current">Планирование</span></div>
+        <div class="topbar-actions">
+          <button class="icon-button mobile-search" data-action="mobile-search" aria-label="Открыть поиск"><span data-icon="search"></span></button>
+          <label class="search"><span data-icon="search"></span><input id="search" placeholder="Найти в своих планах" aria-label="Поиск задач и заметок"><kbd>⌘ K</kbd></label>
+          <button class="icon-button" data-action="theme" aria-label="Переключить светлую и тёмную тему" title="Переключить тему"><span data-icon="moon"></span></button>
+          <button class="profile-button" data-action="account" aria-label="Открыть профиль">Л</button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <nav class="bottom-nav" aria-label="Мобильная навигация">
+    <button data-view="today"><span data-icon="sun"></span>Сегодня</button>
+    <button data-view="week" class="active"><span data-icon="calendar"></span>Неделя</button>
+    <button class="mobile-add" data-action="add-task" aria-label="Добавить задачу"><span data-icon="plus"></span></button>
+    <button data-view="notes"><span data-icon="note"></span>Заметки</button>
+    <button data-view="settings"><span data-icon="settings"></span>Настройки</button>
+  </nav>
+  <dialog id="task-dialog" class="task-dialog" aria-labelledby="task-dialog-title">
+    <form id="task-form">
+      <div class="dialog-heading"><span class="dialog-symbol" data-icon="check-square"></span><button type="button" class="icon-button" data-action="close-task" aria-label="Закрыть форму задачи"><span data-icon="x"></span></button></div>
+      <h2 id="task-dialog-title">Новая задача</h2>
+      <p class="dialog-description">Освободите место в голове. Остальное — по желанию.</p>
+      <label class="field">Что нужно сделать<input id="task-title" name="title" placeholder="Например, собрать референсы" required maxlength="180"></label>
+      <div class="field-grid">
+        <label class="field">Когда<select id="task-day" name="day"><option value="-1">На неделю, без дня</option><option value="0">Понедельник, 7 декабря</option><option value="1">Вторник, 8 декабря</option><option value="2">Среда, 9 декабря</option><option value="3">Четверг, 10 декабря</option><option value="4">Пятница, 11 декабря</option><option value="5">Суббота, 12 декабря</option><option value="6">Воскресенье, 13 декабря</option><option value="-2">Без даты</option></select></label>
+        <label class="field">Приоритет<select id="task-priority" name="priority"><option value="none">Обычный</option><option value="high">Высокий</option><option value="medium">Средний</option><option value="low">Низкий</option></select></label>
+      </div>
+      <label class="field">Список<select id="task-project" name="project"></select></label>
+      <label class="field">Детали<textarea id="task-details" name="details" rows="3" placeholder="Ссылки, мысли и маленькие шаги"></textarea></label>
+      <div class="dialog-footer"><button type="button" class="button danger-quiet" id="delete-task" data-action="delete-task">Удалить</button><button type="button" class="button secondary" data-action="close-task">Отмена</button><button type="submit" class="button primary"><span data-icon="plus"></span><span id="task-submit-label">Добавить задачу</span></button></div>
+    </form>
+  </dialog>
+  <dialog id="list-dialog" class="small-dialog" aria-labelledby="list-dialog-title">
+    <form id="list-form"><div class="section-heading"><h2 id="list-dialog-title">Новый список</h2><button class="icon-button" type="button" data-action="close-list" aria-label="Закрыть"><span data-icon="x"></span></button></div>
+      <label class="field">Название<input name="name" required maxlength="70" placeholder="Например, большое путешествие"></label>
+      <label class="field">Цвет<select name="color"><option value="peach">Абрикос</option><option value="mint">Мята</option><option value="lilac">Лаванда</option><option value="blue">Кобальт</option></select></label>
+      <button class="button primary" type="submit">Создать список</button>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="icons.js"></script>
+  <script src="data.js"></script>
+  <script src="screens.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

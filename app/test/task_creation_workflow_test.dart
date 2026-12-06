@@ -88,7 +88,7 @@ void main() {
     'bottom round add creates a task today with Enter and reopens ready for input',
     (tester) async {
       final workspace = await mountWorkspace(tester, const Size(1440, 1000));
-      final add = find.byKey(const ValueKey('add-task-floating'));
+      final add = find.byKey(const ValueKey('global-create-button'));
       expect(tester.getRect(add).bottom, greaterThan(900));
       expect(find.byKey(const ValueKey('quick-task-composer')), findsNothing);
       await openTaskModal(tester);
@@ -116,7 +116,7 @@ void main() {
     (tester) async {
       final workspace = await mountWorkspace(tester, const Size(390, 844));
       expect(
-        find.byKey(const ValueKey('add-task-floating')).hitTestable(),
+        find.byKey(const ValueKey('global-create-button')).hitTestable(),
         findsOneWidget,
       );
       await openTaskModal(tester);

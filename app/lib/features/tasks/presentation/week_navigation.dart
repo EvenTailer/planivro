@@ -1,9 +1,9 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../shared/ui/planivro_colors.dart';
 import '../domain/calendar_bounds.dart';
 import '../domain/task_models.dart';
+import 'planning_cover.dart';
 
 class WeekNavigation extends StatelessWidget {
   const WeekNavigation({
@@ -20,7 +20,7 @@ class WeekNavigation extends StatelessWidget {
       initialDate: clampToSupportedDate(week),
       firstDate: firstSupportedDate,
       lastDate: lastSupportedDate,
-      helpText: 'Любая дата нужной недели',
+      helpText: 'Выберите любую дату нужной недели',
       confirmText: 'Показать неделю',
     );
     if (date != null) onChanged(weekStart(date));
@@ -29,97 +29,54 @@ class WeekNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final end = clampToSupportedDate(addCalendarDays(week, 6));
-    final compact = MediaQuery.sizeOf(context).width < 700;
-    final range = compact
-        ? '${DateFormat('d.M', 'ru').format(week)} — ${DateFormat('d.M.yyyy', 'ru').format(end)}'
-        : '${DateFormat('d MMM', 'ru').format(week)} — ${DateFormat('d MMM yyyy', 'ru').format(end)}';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Row(
-          children: [
-            IconButton.outlined(
-              tooltip: 'Предыдущая неделя',
-              onPressed: isSupportedDate(addCalendarDays(week, -7))
-                  ? () => onChanged(addCalendarDays(week, -7))
-                  : null,
-              style: _arrowStyle,
-              icon: const Icon(Icons.chevron_left_rounded, size: 20),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Tooltip(
-                message: 'Выбрать неделю',
-                child: OutlinedButton(
-                  onPressed: () => _choose(context),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.calendar_month_outlined,
-                        size: 18,
-                        color: PlanivroColors.blue,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          range,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          semanticsLabel:
-                              'Неделя с ${DateFormat('d MMMM yyyy', 'ru').format(week)}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            IconButton.outlined(
-              tooltip: 'Следующая неделя',
-              onPressed: isSupportedDate(addCalendarDays(week, 7))
-                  ? () => onChanged(addCalendarDays(week, 7))
-                  : null,
-              style: _arrowStyle,
-              icon: const Icon(Icons.chevron_right_rounded, size: 20),
-            ),
-            const SizedBox(width: 4),
-            IconButton(
+    final range =
+        '${DateFormat('d MMM', 'ru').format(week)} — '
+        '${DateFormat('d MMM yyyy', 'ru').format(end)}';
+    return PlanningCover(
+      title: 'Моя неделя',
+      subtitle: range,
+      controls: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Tooltip(
+            message: 'Выбрать неделю',
+            child: FilledButton.tonalIcon(
               key: const ValueKey('open-week-calendar'),
-              tooltip: 'Открыть календарь',
               onPressed: () => _choose(context),
-              icon: const Icon(
-                Icons.calendar_month_outlined,
-                color: PlanivroColors.blue,
-                size: 18,
-              ),
+              icon: const Icon(Icons.calendar_month_outlined, size: 20),
+              label: const Text('Календарь'),
             ),
-            if (!compact)
-              TextButton(
-                onPressed: () => onChanged(weekStart(DateTime.now())),
-                child: const Tooltip(
-                  message: 'Эта неделя',
-                  child: Text('Сегодня'),
-                ),
-              ),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: 'Предыдущая неделя',
+            onPressed: isSupportedDate(addCalendarDays(week, -7))
+                ? () => onChanged(addCalendarDays(week, -7))
+                : null,
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          IconButton(
+            tooltip: 'Следующая неделя',
+            onPressed: isSupportedDate(addCalendarDays(week, 7))
+                ? () => onChanged(addCalendarDays(week, 7))
+                : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+          Tooltip(
+            message: 'Эта неделя',
+            child: MediaQuery.sizeOf(context).width < 650
+                ? IconButton(
+                    onPressed: () => onChanged(weekStart(DateTime.now())),
+                    icon: const Icon(Icons.today_outlined),
+                  )
+                : TextButton(
+                    onPressed: () => onChanged(weekStart(DateTime.now())),
+                    child: const Text('Эта неделя'),
+                  ),
+          ),
+        ],
       ),
     );
   }
-
-  ButtonStyle get _arrowStyle => IconButton.styleFrom(
-    minimumSize: const Size(32, 32),
-    backgroundColor: Colors.transparent,
-    foregroundColor: PlanivroColors.blue,
-  );
 }

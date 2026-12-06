@@ -31,7 +31,7 @@ void main() {
             listId: workspace.lists.single.id,
             noteId: note.id,
             priority: TaskPriority.high,
-            schedule: TaskSchedule.week,
+            schedule: TaskSchedule.day,
             plannedDate: weekStart(DateTime.now()),
           );
           await workspace.saveTask(task);
@@ -52,7 +52,6 @@ void main() {
                       addCalendarDays(weekStart(DateTime.now()), 6),
                     ),
                     onAdd: (_) {},
-                    onAddWeekly: () {},
                     onOpenNote: (id) => openedNote = id,
                   ),
                 ),

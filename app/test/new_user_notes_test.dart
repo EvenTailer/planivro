@@ -1,3 +1,5 @@
+import 'support/creation_menu_harness.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
@@ -46,7 +48,7 @@ void main() {
     );
     await settleWorkspace(tester, workspace);
     inventory('NOTES');
-    await tester.tap(find.byTooltip('Добавить заметку'));
+    await createNoteFromMenu(tester);
     await waitForWorkspaceUI(
       tester,
       () =>
@@ -142,7 +144,7 @@ void main() {
       );
     }
     await flush();
-    await tester.tap(find.byTooltip('Добавить заметку'));
+    await createNoteFromMenu(tester);
     await waitForWorkspaceUI(
       tester,
       () =>

@@ -1,0 +1,170 @@
+import 'package:material_ui/material_ui.dart';
+
+class PlanivroAppearance {
+  const PlanivroAppearance(
+    this.id,
+    this.name,
+    this.description,
+    this.accent,
+    this.colors, {
+    this.imageAsset,
+  });
+
+  final String id;
+  final String name;
+  final String description;
+  final Color accent;
+  final List<Color> colors;
+  final String? imageAsset;
+
+  static PlanivroAppearance find(String id) =>
+      appearances.where((item) => item.id == id).firstOrNull ??
+      appearances.first;
+
+  static bool contains(String id) => appearances.any((item) => item.id == id);
+}
+
+const appearances = [
+  PlanivroAppearance(
+    'creative',
+    'Творческая неделя',
+    'Кобальт, абрикос и мягкая мята',
+    Color(0xFF3553D8),
+    [
+      Color(0xFFCE8052),
+      Color(0xFF589779),
+      Color(0xFF9A7BBF),
+      Color(0xFF4268C8),
+    ],
+  ),
+  PlanivroAppearance(
+    'sakura',
+    'Сад сакуры',
+    'Лепестки, чай и весенний свет',
+    Color(0xFF9B3D70),
+    [
+      Color(0xFFD277A1),
+      Color(0xFF759E92),
+      Color(0xFF9B83B9),
+      Color(0xFFBB826F),
+    ],
+    imageAsset: 'assets/themes/sakura.png',
+  ),
+  PlanivroAppearance(
+    'cozy_cat',
+    'Кот и тихое утро',
+    'Уютное окно и тёплые оттенки',
+    Color(0xFF805231),
+    [
+      Color(0xFFC18D59),
+      Color(0xFF8F9D73),
+      Color(0xFFB18B9C),
+      Color(0xFF6C91A4),
+    ],
+    imageAsset: 'assets/themes/cozy_cat.png',
+  ),
+  PlanivroAppearance(
+    'star_train',
+    'Звёздный экспресс',
+    'Ночное путешествие среди созвездий',
+    Color(0xFF4D4D9C),
+    [
+      Color(0xFF8683C9),
+      Color(0xFF5A9CA5),
+      Color(0xFFC38DA9),
+      Color(0xFFAD9D69),
+    ],
+    imageAsset: 'assets/themes/star_train.png',
+  ),
+  PlanivroAppearance(
+    'summer_coast',
+    'Лето у моря',
+    'Бирюза, песок и солнечные планы',
+    Color(0xFF176D7D),
+    [
+      Color(0xFF5FA4B2),
+      Color(0xFFD0A06F),
+      Color(0xFF88A77F),
+      Color(0xFFB7869B),
+    ],
+    imageAsset: 'assets/themes/summer_coast.png',
+  ),
+  PlanivroAppearance(
+    'forest_library',
+    'Лесная библиотека',
+    'Зелень, книги и немного волшебства',
+    Color(0xFF356748),
+    [
+      Color(0xFF6C9875),
+      Color(0xFFBC986B),
+      Color(0xFF8A8EB1),
+      Color(0xFFA77F7A),
+    ],
+    imageAsset: 'assets/themes/forest_library.png',
+  ),
+  PlanivroAppearance(
+    'lantern_city',
+    'Город фонариков',
+    'Вечерние огни и глубокие чернила',
+    Color(0xFF9B4B37),
+    [
+      Color(0xFFCF8864),
+      Color(0xFF7B82AD),
+      Color(0xFF6C9A97),
+      Color(0xFFAD809F),
+    ],
+    imageAsset: 'assets/themes/lantern_city.png',
+  ),
+  PlanivroAppearance(
+    'floating_islands',
+    'Острова в облаках',
+    'Лёгкое небо и простор для идей',
+    Color(0xFF496BA0),
+    [
+      Color(0xFF7AA2C9),
+      Color(0xFF8DAD88),
+      Color(0xFFBF95AE),
+      Color(0xFFC5A873),
+    ],
+    imageAsset: 'assets/themes/floating_islands.png',
+  ),
+  PlanivroAppearance(
+    'candy_garden',
+    'Конфетный сад',
+    'Весёлые оттенки и сказочный пейзаж',
+    Color(0xFF9C3D79),
+    [
+      Color(0xFFC878A8),
+      Color(0xFF7CA79A),
+      Color(0xFF9C8DCB),
+      Color(0xFFCD9D68),
+    ],
+    imageAsset: 'assets/themes/candy_garden.png',
+  ),
+  PlanivroAppearance(
+    'winter_cabin',
+    'Зимний домик',
+    'Снег снаружи, тёплый свет внутри',
+    Color(0xFF426B87),
+    [
+      Color(0xFF7D9DB3),
+      Color(0xFFBC936F),
+      Color(0xFF8E9F8D),
+      Color(0xFFA18DAD),
+    ],
+    imageAsset: 'assets/themes/winter_cabin.png',
+  ),
+  PlanivroAppearance(
+    'watercolor_mountains',
+    'Акварельные горы',
+    'Туман, горные линии и свежий воздух',
+    Color(0xFF526E75),
+    [
+      Color(0xFF7CA1A4),
+      Color(0xFFB29CA8),
+      Color(0xFFA6AA83),
+      Color(0xFF8F9AB5),
+    ],
+    imageAsset: 'assets/themes/watercolor_mountains.png',
+  ),
+];

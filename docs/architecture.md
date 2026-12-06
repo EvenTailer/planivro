@@ -201,3 +201,12 @@ Full backup recovery is an online maintenance operation controlled by the owner 
 - [PHP password hashing APIs](https://www.php.net/manual/en/faq.passwords.php): hash and verify passwords without plaintext storage.
 
 The native increment starts with a genuine local workspace, SQLite persistence, pending operation records, tasks, editable lists, rich-text notes, and a continuous seven-day board. It must not present local workspace selection as real registration or owner security. Production account enrollment and synchronization will connect through the boundaries above.
+
+
+## Creative Week UI and checklist persistence
+
+The shell owns the single global creation menu; task screens own contextual day creation only. `PlanivroThemeTokens` coordinates cover, column and card appearance; `SettingsController` persists versioned mode/appearance/motion settings after successful writes. Presentation widgets receive controllers and do not own SQL or transport.
+
+`TaskSubtask` is a domain value with stable ID, title and completion. Tasks and drafts contain optional checklist arrays. Old payloads default to an empty list without changing SQLite schema 2. Ordinary completion is task state; recurring completion is an optional `completedSubtaskIds` set on the exception identified by original occurrence date. Workspace/store transactions preserve outbox consistency, account isolation and unrelated move/completion exceptions. The server validates checklist IDs, titles and membership, and prunes removed checklist IDs transactionally when templates change.
+
+A fixed-day editor normalizes recovered weekly draft recurrence to include the selected weekday and an inclusive end date no earlier than that day; the remaining draft fields are retained.

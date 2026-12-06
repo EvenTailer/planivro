@@ -46,7 +46,7 @@ void main() {
     });
     await tester.pumpWidget(PlanivroApp(controller: workspace));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Список'));
+    await tester.tap(find.byTooltip('Список'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Sunday task 19'),
@@ -95,7 +95,7 @@ void main() {
       });
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Список'));
+      await tester.tap(find.byTooltip('Список'));
       await tester.pumpAndSettle();
       await openTaskModal(tester);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Неделя'));
@@ -143,16 +143,16 @@ void main() {
       );
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Канбан'));
+      await tester.pumpAndSettle();
       expect(tester.getSize(find.byType(WeekBoard)).height, greaterThan(350));
+      expect(find.text('План без дня').hitTestable(), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('show-weekly-tasks')));
+      await tester.pumpAndSettle();
       expect(find.text('План без дня').hitTestable(), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('board-weekly')).hitTestable(),
-        findsOneWidget,
-      );
-      await openTaskModal(
-        tester,
-        trigger: find.byKey(const ValueKey('add-weekly')),
-      );
+      await openTaskModal(tester);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Неделя'));
+      await tester.pumpAndSettle();
       expect(
         tester
             .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Неделя'))
@@ -160,8 +160,7 @@ void main() {
         isTrue,
       );
       await closeTaskModal(tester, workspace);
-      final board = find.byType(WeekBoard);
-      await tester.drag(board, const Offset(-200, 0));
+      await tester.tap(find.byTooltip('Канбан'));
       await tester.pumpAndSettle();
       final addMonday = find.byKey(ValueKey('add-${dateKey(monday)}'));
       await tester.ensureVisible(addMonday);
@@ -173,7 +172,7 @@ void main() {
     },
   );
 
-  testWidgets('dragging from day to week and back changes planning scope', (
+  testWidgets('dragging between days persists the selected date', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -210,9 +209,11 @@ void main() {
       await settleWorkspace(tester, workspace);
     }
 
-    await moveTo(find.byKey(const ValueKey('board-weekly')));
-    expect(workspace.tasks.single.schedule, TaskSchedule.week);
-    expect(workspace.tasks.single.plannedDate, monday);
+    await moveTo(
+      find.byKey(ValueKey('board-${dateKey(addCalendarDays(monday, 1))}')),
+    );
+    expect(workspace.tasks.single.schedule, TaskSchedule.day);
+    expect(workspace.tasks.single.plannedDate, addCalendarDays(monday, 1));
     await moveTo(find.byKey(ValueKey('board-${dateKey(monday)}')));
     expect(workspace.tasks.single.schedule, TaskSchedule.day);
     expect(workspace.tasks.single.plannedDate, monday);

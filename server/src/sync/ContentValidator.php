@@ -68,7 +68,7 @@ final class ContentValidator
 
     private function occurrence(string $userId, string $id, array $data): array
     {
-        Values::fields($data, ['taskId', 'originalDate', 'completed', 'movedDate', 'hasMoved'],
+        Values::fields($data, ['taskId', 'originalDate', 'completed', 'movedDate', 'hasMoved', 'completedSubtaskIds'],
             ['taskId', 'originalDate', 'hasMoved']);
         $taskId = Values::id($data['taskId']);
         $date = Values::date($data['originalDate']);
@@ -83,9 +83,23 @@ final class ContentValidator
         if (!$this->tasks->isRecurrenceDate($task, $date)) {
             Values::invalid('This date does not belong to the recurrence rule.');
         }
+        $completedSubtasks = array_key_exists('completedSubtaskIds', $data) ? $data['completedSubtaskIds'] : [];
+        if (!is_array($completedSubtasks) || !array_is_list($completedSubtasks)
+            || count($completedSubtasks) > 100 || count(array_unique($completedSubtasks, SORT_REGULAR)) !== count($completedSubtasks)) {
+            Values::invalid('Invalid subtask completion list.');
+        }
+        $subtaskIds = array_column($task['subtasks'] ?? [], 'id');
+        foreach ($completedSubtasks as $subtaskId) {
+            Values::id($subtaskId);
+            if (!in_array($subtaskId, $subtaskIds, true)) {
+                Values::invalid('A completed subtask does not belong to this task.');
+            }
+        }
+        sort($completedSubtasks);
         return [
             'taskId' => $taskId, 'originalDate' => $date, 'completed' => $data['completed'] ?? null,
             'movedDate' => $moved, 'hasMoved' => $data['hasMoved'],
+            'completedSubtaskIds' => $completedSubtasks,
         ];
     }
 

@@ -183,8 +183,9 @@ void main() {
           findsOneWidget,
         );
       }
-      for (final button
-          in find.widgetWithText(TextButton, 'Добавить').evaluate().toList()) {
+      final dayButtons = find.widgetWithText(FilledButton, 'Добавить');
+      expect(dayButtons, findsNWidgets(days.length));
+      for (final button in dayButtons.evaluate().toList()) {
         await tester.tap(find.byWidget(button.widget));
       }
       expect(added, days);

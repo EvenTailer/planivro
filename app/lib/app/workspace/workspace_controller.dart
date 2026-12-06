@@ -221,8 +221,57 @@ class WorkspaceController extends ChangeNotifier {
       noteIds: _notes.map((note) => note.id),
     );
     await store.saveTask(normalized);
+    final subtaskIds = normalized.subtasks.map((item) => item.id).toSet();
+    for (final current in _overrides.values.where(
+      (value) => value.taskId == task.id,
+    )) {
+      final retained = current.completedSubtaskIds.intersection(subtaskIds);
+      if (retained.length != current.completedSubtaskIds.length) {
+        await store.saveOverride(
+          current.copyWith(completedSubtaskIds: retained),
+        );
+      }
+    }
     return normalized;
   }
+
+  Future<void> toggleSubtask(TaskOccurrence occurrence, String subtaskId) =>
+      _commit(() async {
+        final task = _tasks
+            .where((value) => value.id == occurrence.task.id)
+            .firstOrNull;
+        if (task == null) throw StateError('Задача не найдена');
+        final subtask = task.subtasks
+            .where((item) => item.id == subtaskId)
+            .firstOrNull;
+        if (subtask == null) throw StateError('Подзадача не найдена');
+        if (!task.repeats) {
+          await _saveTask(
+            task.copyWith(
+              subtasks: [
+                for (final item in task.subtasks)
+                  item.id == subtaskId
+                      ? item.copyWith(completed: !item.completed)
+                      : item,
+              ],
+            ),
+          );
+          return;
+        }
+        final original = occurrence.originalDate;
+        if (original == null || !isRecurrenceDate(task, original)) {
+          throw StateError('Повторение изменено');
+        }
+        final key = '${task.id}@${dateKey(original)}';
+        final current =
+            _overrides[key] ??
+            OccurrenceOverride(taskId: task.id, originalDate: original);
+        final completed = {...current.completedSubtaskIds};
+        if (!completed.remove(subtaskId)) completed.add(subtaskId);
+        await store.saveOverride(
+          current.copyWith(completedSubtaskIds: completed),
+        );
+      });
 
   Future<void> deleteTask(String id) => _commit(() async {
     final task = _tasks.where((value) => value.id == id).firstOrNull;

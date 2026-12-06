@@ -1,3 +1,5 @@
+import 'support/creation_menu_harness.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
@@ -33,7 +35,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Открыть меню'));
       await tester.pumpAndSettle();
-      expect(find.text('Создать список').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Создать список').hitTestable(), findsOneWidget);
       await tester.tap(find.byTooltip('Создать список'));
       await tester.pumpAndSettle();
       final name = find.byWidgetPredicate(
@@ -69,7 +71,7 @@ void main() {
       });
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Добавить заметку'));
+      await createNoteFromMenu(tester);
       await settleWorkspace(tester, workspace);
       await waitForWorkspaceUI(
         tester,
@@ -88,14 +90,14 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('Жирный').hitTestable(), findsOneWidget);
-      await tester.tap(find.text('Жирный'));
+      expect(find.byTooltip('Жирный').hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('Жирный'));
       await tester.pump();
       final state = tester.state<NotesViewState>(find.byType(NotesView));
       expect(await pumpWorkspaceOperation(tester, state.flush), isTrue);
       expect(workspace.notes.single.deltaJson, contains('"bold":true'));
-      expect(find.text('Курсив').hitTestable(), findsOneWidget);
-      expect(find.text('Подчеркнуть').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Курсив').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Подчеркнуть').hitTestable(), findsOneWidget);
       expect(find.text('Название заметки'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

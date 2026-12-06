@@ -65,6 +65,7 @@ List<TaskOccurrence> expandOccurrences(
             originalDate: original,
             completed: exception?.completed ?? false,
             key: key,
+            completedSubtaskIds: exception?.completedSubtaskIds ?? const {},
           ),
         );
       }

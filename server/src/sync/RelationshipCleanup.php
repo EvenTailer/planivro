@@ -50,6 +50,14 @@ final class RelationshipCleanup
                 if ($deleted || !$this->tasks->isRecurrenceDate($data, $occurrence['data']['originalDate'])) {
                     $this->records->save($actorId, $userId, 'occurrence', $occurrence['id'],
                         $occurrence['revision'] + 1, true, $occurrence['data']);
+                } else {
+                    $completed = $occurrence['data']['completedSubtaskIds'] ?? [];
+                    $retained = array_values(array_intersect($completed, array_column($data['subtasks'] ?? [], 'id')));
+                    if ($retained !== $completed) {
+                        $occurrence['data']['completedSubtaskIds'] = $retained;
+                        $this->records->save($actorId, $userId, 'occurrence', $occurrence['id'],
+                            $occurrence['revision'] + 1, false, $occurrence['data']);
+                    }
                 }
             }
         } while (count($affected) === 100);

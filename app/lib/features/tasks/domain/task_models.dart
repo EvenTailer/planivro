@@ -1,5 +1,8 @@
 import 'package:uuid/uuid.dart';
 
+import 'task_subtask.dart';
+export 'task_subtask.dart';
+
 DateTime dateOnly(DateTime value) =>
     DateTime(value.year, value.month, value.day);
 
@@ -58,9 +61,11 @@ class PlanivroTask {
     this.noteId,
     this.scheduledTime,
     this.reminderAt,
+    List<TaskSubtask> subtasks = const [],
     DateTime? updatedAt,
   }) : id = id ?? const Uuid().v4(),
        plannedDate = plannedDate == null ? null : dateOnly(plannedDate),
+       subtasks = List.unmodifiable(subtasks),
        updatedAt = updatedAt ?? DateTime.now();
 
   final String id;
@@ -75,6 +80,7 @@ class PlanivroTask {
   final String? scheduledTime;
   final DateTime? reminderAt;
   final DateTime updatedAt;
+  final List<TaskSubtask> subtasks;
 
   bool get repeats => recurrence.frequency != RepeatFrequency.none;
 
@@ -95,6 +101,7 @@ class PlanivroTask {
     DateTime? reminderAt,
     bool clearReminder = false,
     DateTime? updatedAt,
+    List<TaskSubtask>? subtasks,
   }) => PlanivroTask(
     id: id,
     title: title ?? this.title,
@@ -108,6 +115,7 @@ class PlanivroTask {
     scheduledTime: clearTime ? null : scheduledTime ?? this.scheduledTime,
     reminderAt: clearReminder ? null : reminderAt ?? this.reminderAt,
     updatedAt: updatedAt ?? DateTime.now(),
+    subtasks: subtasks ?? this.subtasks,
   );
 
   Map<String, Object?> toJson() => {
@@ -123,6 +131,7 @@ class PlanivroTask {
     'scheduledTime': scheduledTime,
     'reminderAt': reminderAt?.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
+    'subtasks': subtasks.map((subtask) => subtask.toJson()).toList(),
   };
 
   factory PlanivroTask.fromJson(Map<String, dynamic> json) => PlanivroTask(
@@ -142,6 +151,7 @@ class PlanivroTask {
         ? null
         : DateTime.parse(json['reminderAt'] as String),
     updatedAt: DateTime.parse(json['updatedAt'] as String),
+    subtasks: readTaskSubtasks(json['subtasks']),
   );
 }
 
@@ -152,6 +162,7 @@ class TaskOccurrence {
     required this.completed,
     required this.key,
     this.originalDate,
+    this.completedSubtaskIds = const {},
   });
 
   final PlanivroTask task;
@@ -159,6 +170,17 @@ class TaskOccurrence {
   final DateTime? originalDate;
   final bool completed;
   final String key;
+  final Set<String> completedSubtaskIds;
+
+  List<TaskSubtask> get subtasks => !task.repeats
+      ? task.subtasks
+      : task.subtasks
+            .map(
+              (item) => item.copyWith(
+                completed: completedSubtaskIds.contains(item.id),
+              ),
+            )
+            .toList();
 
   bool get isWeekTask => task.schedule == TaskSchedule.week;
 }
@@ -170,6 +192,7 @@ class OccurrenceOverride {
     this.completed,
     this.movedDate,
     this.hasMoved = false,
+    this.completedSubtaskIds = const {},
   });
 
   final String taskId;
@@ -177,6 +200,7 @@ class OccurrenceOverride {
   final bool? completed;
   final DateTime? movedDate;
   final bool hasMoved;
+  final Set<String> completedSubtaskIds;
 
   String get key => '$taskId@${dateKey(originalDate)}';
 
@@ -184,12 +208,16 @@ class OccurrenceOverride {
     bool? completed,
     DateTime? movedDate,
     bool? hasMoved,
+    Set<String>? completedSubtaskIds,
   }) => OccurrenceOverride(
     taskId: taskId,
     originalDate: originalDate,
     completed: completed ?? this.completed,
     movedDate: movedDate ?? this.movedDate,
     hasMoved: hasMoved ?? this.hasMoved,
+    completedSubtaskIds: Set.unmodifiable(
+      completedSubtaskIds ?? this.completedSubtaskIds,
+    ),
   );
 
   Map<String, Object?> toJson() => {
@@ -198,6 +226,7 @@ class OccurrenceOverride {
     'completed': completed,
     'movedDate': movedDate == null ? null : dateKey(movedDate!),
     'hasMoved': hasMoved,
+    'completedSubtaskIds': completedSubtaskIds.toList()..sort(),
   };
 
   factory OccurrenceOverride.fromJson(Map<String, dynamic> json) =>
@@ -207,5 +236,8 @@ class OccurrenceOverride {
         completed: json['completed'] as bool?,
         movedDate: parseDate(json['movedDate'] as String?),
         hasMoved: json['hasMoved'] as bool,
+        completedSubtaskIds: (json['completedSubtaskIds'] as List? ?? const [])
+            .cast<String>()
+            .toSet(),
       );
 }

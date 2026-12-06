@@ -88,7 +88,7 @@ void main() {
       await settle(tester);
       expect(find.text('Дальняя дата'), findsOneWidget);
       expect(find.byKey(const ValueKey('board-unscheduled')), findsNothing);
-      await tester.tap(find.text('Канбан'));
+      await tester.tap(find.byTooltip('Канбан'));
       await settle(tester);
       final unscheduled = find.byKey(const ValueKey('board-unscheduled'));
       expect(unscheduled, findsOneWidget);
@@ -102,7 +102,7 @@ void main() {
       );
       await settle(tester);
       expect(tester.getTopLeft(unscheduled).dx, lessThan(before));
-      await tester.tap(find.text('Список'));
+      await tester.tap(find.byTooltip('Список'));
       await settle(tester);
       expect(find.text('Дальняя дата'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: errors.join('\n'));

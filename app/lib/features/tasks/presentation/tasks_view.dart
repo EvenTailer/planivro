@@ -6,13 +6,13 @@ import 'week_navigation.dart';
 
 import 'package:intl/intl.dart';
 
-import '../../../shared/ui/planivro_colors.dart';
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import 'task_card.dart';
 import 'task_dialog.dart';
 import '../domain/task_query.dart';
 import 'task_filters.dart';
+import 'planning_cover.dart';
 
 enum TasksViewMode { week, today, all }
 
@@ -59,6 +59,7 @@ class _TasksViewState extends State<TasksView> {
     super.didChangeDependencies();
     if (_restored) return;
     _restored = true;
+    if (MediaQuery.sizeOf(context).width < 650) _board = false;
     final saved = PageStorage.maybeOf(context)
         ?.readState(context, identifier: _storageId);
     if (saved is Map) {
@@ -83,7 +84,18 @@ class _TasksViewState extends State<TasksView> {
       _query = _query.copyWith(clearList: true);
       _remember();
     }
-    if (oldWidget.search != widget.search) _revealTaskId = null;
+    if (oldWidget.search != widget.search) {
+      _revealTaskId = null;
+      final matches = _filter(
+        widget.workspace.occurrences(_monday, addCalendarDays(_monday, 6)),
+      );
+      if (widget.search.trim().isNotEmpty &&
+          matches.isNotEmpty &&
+          matches.every((item) => item.isWeekTask)) {
+        _board = false;
+        _remember();
+      }
+    }
     if (widget.taskToReveal != null &&
         oldWidget.taskToReveal != widget.taskToReveal) {
       _reveal(widget.taskToReveal!);
@@ -97,6 +109,7 @@ class _TasksViewState extends State<TasksView> {
   }, identifier: _storageId);
   void _reveal(PlanivroTask task) {
     _revealTaskId = task.id;
+    if (task.schedule == TaskSchedule.week) _board = false;
     final occurrence = TaskOccurrence(
       task: task,
       date: task.plannedDate,
@@ -160,6 +173,7 @@ class _TasksViewState extends State<TasksView> {
     compact: compact,
     onChanged: (query) => setState(() {
       _query = query;
+      if (query.schedule == TaskSchedule.week) _board = false;
       _revealTaskId = null;
       _remember();
     }),
@@ -167,48 +181,22 @@ class _TasksViewState extends State<TasksView> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, bounds) {
-              final content = _planning
-                  ? _planningView(context)
-                  : _ordinaryView(context);
-              final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-              final minimumHeight =
-                  (_planning ? 480.0 : 240.0) * textScale.clamp(1.0, 2.0);
-              if (bounds.maxHeight < minimumHeight) {
-                return SingleChildScrollView(
-                  key: ValueKey(
-                    'planning-$_revealTaskId/${widget.search.trim()}',
-                  ),
-                  child: SizedBox(height: minimumHeight, child: content),
-                );
-              }
-              return content;
-            },
-          ),
-        ),
-        Positioned(
-          right: 20,
-          bottom: 20,
-          child: FloatingActionButton(
-            mini: true,
-            key: ValueKey('add-task-floating'),
-            heroTag: _storageId,
-            tooltip: 'Добавить задачу',
-            onPressed: _add,
-            shape: CircleBorder(),
-            backgroundColor: PlanivroColors.blue,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            focusElevation: 2,
-            highlightElevation: 2,
-            child: Icon(Icons.add, size: 22),
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final content = _planning
+            ? _planningView(context)
+            : _ordinaryView(context);
+        final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final minimumHeight =
+            (_planning ? 480.0 : 240.0) * textScale.clamp(1.0, 2.0);
+        if (bounds.maxHeight < minimumHeight) {
+          return SingleChildScrollView(
+            key: ValueKey('planning-$_revealTaskId/${widget.search.trim()}'),
+            child: SizedBox(height: minimumHeight, child: content),
+          );
+        }
+        return content;
+      },
     );
   }
 
@@ -255,7 +243,7 @@ class _TasksViewState extends State<TasksView> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  _viewSwitch(),
+                  _viewSwitch(compact: true),
                   _filters(items.length, compact: true),
                 ],
               );
@@ -264,7 +252,11 @@ class _TasksViewState extends State<TasksView> {
               spacing: 12,
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
-              children: [_viewSwitch(), _filters(items.length)],
+              children: [
+                _viewSwitch(),
+                _filters(items.length),
+                if (items.any((item) => item.isWeekTask)) _weeklyLink(items),
+              ],
             );
           },
         ),
@@ -281,7 +273,7 @@ class _TasksViewState extends State<TasksView> {
           ),
         SizedBox(height: 16),
         Expanded(
-          child: _hasConstraints && items.isEmpty
+          child: !_board && _hasConstraints && items.isEmpty
               ? EmptyState(
                   icon: Icons.search,
                   title: 'На этой неделе нет совпадений',
@@ -290,6 +282,9 @@ class _TasksViewState extends State<TasksView> {
                 )
               : _board
               ? WeekBoard(
+                  navigationLeading: items.any((item) => item.isWeekTask)
+                      ? _weeklyLink(items)
+                      : null,
                   workspace: widget.workspace,
                   week: _monday,
                   items: items,
@@ -300,8 +295,6 @@ class _TasksViewState extends State<TasksView> {
                         : TaskSchedule.day,
                   ),
                   includeUnscheduled: widget.mode == TasksViewMode.all,
-                  onAddWeekly: () =>
-                      _add(date: _monday, schedule: TaskSchedule.week),
                   query: widget.search,
                   revealTaskId: _revealTaskId,
                   onOpenNote: widget.onOpenNote,
@@ -312,8 +305,6 @@ class _TasksViewState extends State<TasksView> {
                   week: _monday,
                   items: items,
                   onAdd: (date) => _add(date: date),
-                  onAddWeekly: () =>
-                      _add(date: _monday, schedule: TaskSchedule.week),
                   query: widget.search,
                   filtering: _query.activeFilters > 0,
                   revealTaskId: _revealTaskId,
@@ -324,18 +315,28 @@ class _TasksViewState extends State<TasksView> {
     );
   }
 
-  Widget _viewSwitch() => SegmentedButton<bool>(
+  Widget _viewSwitch({bool compact = false}) => SegmentedButton<bool>(
+    style: compact
+        ? const ButtonStyle(
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 10),
+            ),
+            minimumSize: WidgetStatePropertyAll(Size(44, 44)),
+          )
+        : null,
     showSelectedIcon: false,
     segments: [
       ButtonSegment(
         value: true,
-        label: Text('Канбан'),
-        icon: Icon(Icons.view_week_outlined, size: 18),
+        label: compact ? null : const Text('Канбан'),
+        tooltip: 'Канбан',
+        icon: const Icon(Icons.view_week_outlined, size: 18),
       ),
       ButtonSegment(
         value: false,
-        label: Text('Список'),
-        icon: Icon(Icons.view_list_outlined, size: 18),
+        label: compact ? null : const Text('Список'),
+        tooltip: 'Список',
+        icon: const Icon(Icons.view_list_outlined, size: 18),
       ),
     ],
     selected: {_board},
@@ -343,6 +344,23 @@ class _TasksViewState extends State<TasksView> {
       _board = value.first;
       _remember();
     }),
+  );
+  Widget _weeklyLink(
+    List<TaskOccurrence> items, {
+    bool compact = false,
+  }) => Tooltip(
+    message: 'Задачи без дня',
+    child: TextButton.icon(
+      key: const ValueKey('show-weekly-tasks'),
+      onPressed: () => setState(() {
+        _board = false;
+        _remember();
+      }),
+      icon: const Icon(Icons.inbox_outlined, size: 18),
+      label: Text(
+        '${compact ? '' : 'Без дня · '}${items.where((item) => item.isWeekTask).length}',
+      ),
+    ),
   );
   Widget _ordinaryView(BuildContext context) {
     final today = _today;
@@ -367,7 +385,13 @@ class _TasksViewState extends State<TasksView> {
     final target = items.indexWhere((item) => item.task.id == _revealTaskId);
     if (target > 0) items.insert(0, items.removeAt(target));
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (widget.mode == TasksViewMode.today)
+          PlanningCover(
+            title: 'Сегодня',
+            subtitle: DateFormat('EEEE, d MMMM', 'ru').format(today),
+          ),
         Wrap(
           spacing: 12,
           runSpacing: 8,
@@ -395,18 +419,7 @@ class _TasksViewState extends State<TasksView> {
                       : 'Здесь пока нет задач',
                   message: _hasConstraints
                       ? 'Измените фильтры или поисковый запрос.'
-                      : 'Добавьте первую задачу. Дату, список и повторение можно выбрать при создании.',
-                  action: widget.search.isNotEmpty
-                      ? null
-                      : FilledButton.icon(
-                          onPressed: () => _add(
-                            date: widget.mode == TasksViewMode.today
-                                ? today
-                                : null,
-                          ),
-                          icon: Icon(Icons.add),
-                          label: Text('Добавить задачу'),
-                        ),
+                      : 'Нажмите плюс внизу справа. В форме можно выбрать дату, список, важность и повторение.',
                 )
               : ListView.separated(
                   key: ValueKey('tasks-$_revealTaskId'),

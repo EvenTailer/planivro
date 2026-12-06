@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'planivro_colors.dart';
-
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -25,16 +23,12 @@ class EmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: PlanivroColors.blue.withValues(alpha: .08),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Icon(icon, size: 28, color: PlanivroColors.blue),
+              Icon(
+                icon,
+                size: 40,
+                color: Theme.of(context).colorScheme.primary,
               ),
-              SizedBox(height: 20),
+              SizedBox(height: 24),
               Text(
                 title,
                 style: Theme.of(context).textTheme.titleLarge,

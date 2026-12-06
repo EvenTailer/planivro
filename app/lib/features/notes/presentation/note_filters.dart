@@ -10,10 +10,12 @@ class NoteFilters extends StatelessWidget {
     required this.query,
     required this.resultCount,
     required this.onChanged,
+    this.dense = false,
   });
   final NoteQuery query;
   final int resultCount;
   final ValueChanged<NoteQuery> onChanged;
+  final bool dense;
 
   Future<void> _period(BuildContext context) async {
     final range = await showDateRangePicker(
@@ -35,7 +37,7 @@ class NoteFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 700;
+    final compact = dense || MediaQuery.sizeOf(context).width < 700;
     return Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -58,12 +60,16 @@ class NoteFilters extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.tune, size: 18),
-                if (!compact) ...[
-                  const SizedBox(width: 8),
-                  Text(_contentLabel(query.content)),
-                  const Icon(Icons.expand_more, size: 16),
-                ],
+                Icon(
+                  Icons.filter_list_rounded,
+                  size: 18,
+                  color: query.content == NoteContentFilter.all
+                      ? null
+                      : Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(compact ? 'Фильтры' : _contentLabel(query.content)),
+                if (!compact) ...[const Icon(Icons.expand_more, size: 16)],
               ],
             ),
           ),
@@ -85,7 +91,7 @@ class NoteFilters extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.sort, size: 18),
+                const Icon(Icons.sort_rounded, size: 18),
                 if (!compact) ...[
                   const SizedBox(width: 8),
                   Text(_sortLabel(query.sort)),
@@ -100,7 +106,7 @@ class NoteFilters extends StatelessWidget {
             tooltip: 'Период изменения',
             onPressed: () => _period(context),
             icon: Icon(
-              Icons.date_range,
+              Icons.date_range_outlined,
               size: 20,
               color: query.hasFilters
                   ? Theme.of(context).colorScheme.primary
@@ -110,7 +116,7 @@ class NoteFilters extends StatelessWidget {
         else
           TextButton.icon(
             onPressed: () => _period(context),
-            icon: const Icon(Icons.date_range, size: 18),
+            icon: const Icon(Icons.date_range_outlined, size: 18),
             label: Text(_periodLabel),
           ),
         Text(

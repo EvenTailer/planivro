@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/workspace/workspace_controller.dart';
 
 import 'workspace_harness.dart';
+import 'creation_menu_harness.dart';
 
 Finder get taskModalTitle => find.byKey(const ValueKey('task-dialog-title'));
 
@@ -11,7 +12,11 @@ Future<void> openTaskModal(WidgetTester tester, {Finder? trigger}) async {
     await tester.ensureVisible(trigger);
     await tester.pumpAndSettle();
   }
-  await tester.tap(trigger ?? find.byKey(const ValueKey('add-task-floating')));
+  if (trigger == null) {
+    await createTaskFromMenu(tester);
+  } else {
+    await tester.tap(trigger);
+  }
   await waitForWorkspaceUI(
     tester,
     () => taskModalTitle.evaluate().isNotEmpty,

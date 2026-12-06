@@ -7,6 +7,7 @@ import '../../../shared/ui/empty_state.dart';
 import '../../../shared/ui/planivro_colors.dart';
 import 'task_priority_ui.dart';
 import 'task_schedule_fields.dart';
+import 'task_subtasks_editor.dart';
 
 Future<PlanivroTask?> showTaskDialog(
   BuildContext context,
@@ -16,6 +17,7 @@ Future<PlanivroTask?> showTaskDialog(
   TaskSchedule? schedule,
   String? listId,
   bool fixedDay = false,
+  bool focusSubtask = false,
 }) => showDialog<PlanivroTask>(
   context: context,
   barrierDismissible: false,
@@ -26,6 +28,7 @@ Future<PlanivroTask?> showTaskDialog(
     schedule: schedule,
     listId: listId,
     fixedDay: fixedDay,
+    focusSubtask: focusSubtask,
   ),
 );
 
@@ -37,6 +40,7 @@ class _TaskDialog extends StatefulWidget {
     this.schedule,
     this.listId,
     this.fixedDay = false,
+    this.focusSubtask = false,
   });
   final WorkspaceController workspace;
   final PlanivroTask? task;
@@ -44,6 +48,7 @@ class _TaskDialog extends StatefulWidget {
   final TaskSchedule? schedule;
   final String? listId;
   final bool fixedDay;
+  final bool focusSubtask;
   @override
   State<_TaskDialog> createState() => _TaskDialogState();
 }
@@ -73,6 +78,7 @@ class _TaskDialogState extends State<_TaskDialog> {
             scheduledTime: task.scheduledTime,
             priority: task.priority,
             recurrence: task.recurrence,
+            subtasks: task.subtasks,
           )
         : existing != null && (existing.userEdited || existing.title.isNotEmpty)
         ? existing
@@ -84,10 +90,13 @@ class _TaskDialogState extends State<_TaskDialog> {
             listId: widget.listId,
             userEdited: false,
           );
-    if (task == null && widget.fixedDay && widget.date != null) {
+    _draft = _forSelectedDay(_draft);
+    if (widget.focusSubtask) {
       _draft = _draft.copyWith(
-        schedule: TaskSchedule.day,
-        plannedDate: widget.date,
+        subtasks: [
+          ..._draft.subtasks,
+          TaskSubtask(title: ''),
+        ],
       );
     }
     _title = TextEditingController(text: _draft.title);
@@ -95,9 +104,30 @@ class _TaskDialogState extends State<_TaskDialog> {
 
   void _change(TaskDraft draft) {
     if (!mounted || _saving) return;
-    draft = draft.copyWith(title: _title.text);
+    draft = _forSelectedDay(draft.copyWith(title: _title.text));
     setState(() => _draft = draft.copyWith(userEdited: true));
     if (_creating) unawaited(_persist(_draft));
+  }
+
+  TaskDraft _forSelectedDay(TaskDraft draft) {
+    final selected = widget.date;
+    if (!widget.fixedDay || selected == null) return draft;
+    final day = dateOnly(selected);
+    final rule = draft.recurrence;
+    // A day-column action must include that day, even when resuming a draft.
+    return draft.copyWith(
+      schedule: TaskSchedule.day,
+      plannedDate: day,
+      recurrence: RecurrenceRule(
+        frequency: rule.frequency,
+        weekdays: rule.frequency == RepeatFrequency.weekly
+            ? {...rule.weekdays, day.weekday}
+            : rule.weekdays,
+        until: rule.until != null && rule.until!.isBefore(day)
+            ? day
+            : rule.until,
+      ),
+    );
   }
 
   Future<void> _persist(TaskDraft draft) async {
@@ -162,6 +192,7 @@ class _TaskDialogState extends State<_TaskDialog> {
           recurrence: _draft.recurrence,
           scheduledTime: _draft.scheduledTime,
           clearTime: _draft.scheduledTime == null,
+          subtasks: _draft.subtasks,
           clearReminder:
               _draft.schedule != TaskSchedule.day ||
               _draft.recurrence.frequency != RepeatFrequency.none,
@@ -222,7 +253,7 @@ class _TaskDialogState extends State<_TaskDialog> {
                   controller: _title,
                   focusNode: _titleFocus,
                   enabled: !_saving,
-                  autofocus: true,
+                  autofocus: !widget.focusSubtask,
                   maxLength: 300,
                   buildCounter: (
                     _, {
@@ -320,6 +351,15 @@ class _TaskDialogState extends State<_TaskDialog> {
                           ),
                   ),
                 ],
+                const SizedBox(height: 20),
+                TaskSubtasksEditor(
+                  subtasks: _draft.subtasks,
+                  allowCompletion:
+                      _draft.recurrence.frequency == RepeatFrequency.none,
+                  onChanged: _saving
+                      ? null
+                      : (items) => _change(_draft.copyWith(subtasks: items)),
+                ),
                 if (widget.task?.repeats ?? false)
                   Padding(
                     padding: EdgeInsets.only(top: 12),
