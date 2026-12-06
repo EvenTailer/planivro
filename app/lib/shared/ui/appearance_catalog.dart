@@ -167,4 +167,43 @@ const appearances = [
     ],
     imageAsset: 'assets/themes/watercolor_mountains.png',
   ),
+  PlanivroAppearance(
+    'naruto_dawn',
+    'Naruto · Рассвет Конохи',
+    'Тёплый янтарь, чернила и путь ниндзя',
+    Color(0xFF994513),
+    [
+      Color(0xFFE49A44),
+      Color(0xFF679A8B),
+      Color(0xFF8B83A8),
+      Color(0xFF6586A6),
+    ],
+    imageAsset: 'assets/themes/naruto_dawn.png',
+  ),
+  PlanivroAppearance(
+    'anime_tide',
+    'Аниме · Навстречу океану',
+    'Морской ветер, коралл и большие планы',
+    Color(0xFF176C7B),
+    [
+      Color(0xFF59A4AA),
+      Color(0xFFC6826D),
+      Color(0xFF8A93BA),
+      Color(0xFF88A280),
+    ],
+    imageAsset: 'assets/themes/anime_tide.png',
+  ),
+  PlanivroAppearance(
+    'glass_tide',
+    'Глубина стекла',
+    'Преломления, прохладный свет и прозрачные слои',
+    Color(0xFF315F8D),
+    [
+      Color(0xFF7A9EBC),
+      Color(0xFF92AEA9),
+      Color(0xFF9D9BBA),
+      Color(0xFFB89B85),
+    ],
+    imageAsset: 'assets/themes/glass_tide.png',
+  ),
 ];

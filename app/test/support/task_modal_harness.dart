@@ -4,11 +4,13 @@ import 'package:planivro/app/workspace/workspace_controller.dart';
 
 import 'workspace_harness.dart';
 import 'creation_menu_harness.dart';
+import 'board_navigation_harness.dart';
 
 Finder get taskModalTitle => find.byKey(const ValueKey('task-dialog-title'));
 
 Future<void> openTaskModal(WidgetTester tester, {Finder? trigger}) async {
   if (trigger != null) {
+    if (trigger.evaluate().isEmpty) await showBoardStart(tester);
     await tester.ensureVisible(trigger);
     await tester.pumpAndSettle();
   }

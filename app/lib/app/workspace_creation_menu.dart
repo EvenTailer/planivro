@@ -20,11 +20,10 @@ class WorkspaceCreationMenu extends StatefulWidget {
 class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
   final _focus = FocusNode(debugLabel: 'Workspace creation menu');
   bool _hovered = false;
-  bool _focused = false;
   bool _pinned = false;
   bool _dismissed = false;
 
-  bool get _expanded => !_dismissed && (_hovered || _focused || _pinned);
+  bool get _expanded => !_dismissed && (_hovered || _pinned);
 
   void _dismiss() => setState(() {
     _pinned = false;
@@ -49,7 +48,7 @@ class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
         PlanivroThemeTokens.of(context).motionEnabled &&
         !MediaQuery.disableAnimationsOf(context);
     final duration = animate
-        ? const Duration(milliseconds: 180)
+        ? const Duration(milliseconds: 240)
         : Duration.zero;
     return TapRegion(
       onTapOutside: (_) {
@@ -57,10 +56,6 @@ class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
       },
       child: Focus(
         focusNode: _focus,
-        onFocusChange: (focused) => setState(() {
-          _focused = focused;
-          if (focused) _dismissed = false;
-        }),
         onKeyEvent: (_, event) {
           if (event is KeyDownEvent &&
               event.logicalKey == LogicalKeyboardKey.escape) {
@@ -87,14 +82,18 @@ class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
                     duration: duration,
                     switchInCurve: Curves.easeOutCubic,
                     switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0, .08),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
+                    transitionBuilder: (child, animation) => AnimatedBuilder(
+                      animation: animation,
+                      child: RepaintBoundary(child: child),
+                      builder: (context, child) => Opacity(
+                        opacity: animation.value,
+                        child: Transform.translate(
+                          offset: Offset(
+                            0,
+                            (12 * (1 - animation.value)).roundToDouble(),
+                          ),
+                          child: child,
+                        ),
                       ),
                     ),
                     child: _expanded
@@ -184,13 +183,24 @@ class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
       key: ValueKey(key),
       minTileHeight: 48,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      leading: Icon(
-        icon,
-        size: 22,
-        color: Theme.of(context).colorScheme.primary,
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
+        ),
       ),
       horizontalTitleGap: 10,
-      title: Text(title, style: const TextStyle(fontSize: 14)),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      ),
       onTap: () => _create(action),
     ),
   );

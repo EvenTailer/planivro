@@ -23,6 +23,7 @@ class TaskChecklist extends StatefulWidget {
 
 class _TaskChecklistState extends State<TaskChecklist> {
   bool _expanded = false;
+  bool _collapsed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +38,18 @@ class _TaskChecklistState extends State<TaskChecklist> {
           Divider(color: widget.ink.withValues(alpha: .18)),
           Row(
             children: [
-              Icon(Icons.checklist_rounded, size: 16, color: widget.ink),
+              IconButton(
+                key: const ValueKey('toggle-subtasks'),
+                tooltip: _collapsed ? 'Показать подзадачи' : 'Скрыть подзадачи',
+                onPressed: () => setState(() => _collapsed = !_collapsed),
+                icon: Icon(
+                  _collapsed
+                      ? Icons.checklist_rounded
+                      : Icons.expand_less_rounded,
+                  size: 18,
+                  color: widget.ink,
+                ),
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Tooltip(
@@ -60,46 +72,47 @@ class _TaskChecklistState extends State<TaskChecklist> {
               ),
             ],
           ),
-          if (widget.seriesOnly)
+          if (!_collapsed && widget.seriesOnly)
             Text(
               'Отметки доступны в «Сегодня» и «Неделя»',
               style: TextStyle(fontSize: 12, color: widget.ink),
             ),
-          for (final item in shown)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Checkbox(
-                    value: item.completed,
-                    semanticLabel:
-                        '${item.completed ? 'Вернуть подзадачу' : 'Выполнить подзадачу'}: ${item.title}',
-                    onChanged: widget.seriesOnly
-                        ? null
-                        : (_) => widget.onToggle(item),
-                    activeColor: widget.ink,
+          if (!_collapsed)
+            for (final item in shown)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Checkbox(
+                      value: item.completed,
+                      semanticLabel:
+                          '${item.completed ? 'Вернуть подзадачу' : 'Выполнить подзадачу'}: ${item.title}',
+                      onChanged: widget.seriesOnly
+                          ? null
+                          : (_) => widget.onToggle(item),
+                      activeColor: widget.ink,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 10, bottom: 8),
-                    child: Text(
-                      item.title,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: widget.ink,
-                        decoration: item.completed
-                            ? TextDecoration.lineThrough
-                            : null,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10, bottom: 8),
+                      child: Text(
+                        item.title,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: widget.ink,
+                          decoration: item.completed
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          if (items.length > 3)
+                ],
+              ),
+          if (!_collapsed && items.length > 3)
             TextButton(
               style: TextButton.styleFrom(foregroundColor: widget.ink),
               onPressed: () => setState(() => _expanded = !_expanded),

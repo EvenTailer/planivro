@@ -15,6 +15,7 @@ class WorkspaceHeader extends StatelessWidget {
     this.onToggleTheme,
     this.onProfile,
     this.themeBusy = false,
+    this.sidebarVisible = false,
   });
   final String title;
   final bool desktop;
@@ -26,6 +27,7 @@ class WorkspaceHeader extends StatelessWidget {
   final VoidCallback? onToggleTheme;
   final VoidCallback? onProfile;
   final bool themeBusy;
+  final bool sidebarVisible;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -46,12 +48,21 @@ class WorkspaceHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (!desktop)
-                IconButton(
-                  tooltip: 'Открыть меню',
-                  onPressed: onMenu,
-                  icon: const Icon(Icons.menu_rounded, size: 20),
+              IconButton(
+                key: const ValueKey('toggle-sidebar'),
+                tooltip: desktop
+                    ? (sidebarVisible ? 'Скрыть меню' : 'Показать меню')
+                    : 'Открыть меню',
+                onPressed: onMenu,
+                icon: Icon(
+                  desktop
+                      ? (sidebarVisible
+                            ? Icons.menu_open_rounded
+                            : Icons.menu_rounded)
+                      : Icons.menu_rounded,
+                  size: 20,
                 ),
+              ),
               Expanded(
                 child: Text(
                   title,

@@ -32,7 +32,7 @@ void main() {
             noteId: note.id,
             priority: TaskPriority.high,
             schedule: TaskSchedule.day,
-            plannedDate: weekStart(DateTime.now()),
+            plannedDate: dateOnly(DateTime.now()),
           );
           await workspace.saveTask(task);
         });

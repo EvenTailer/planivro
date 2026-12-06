@@ -119,7 +119,7 @@ Future<void> showSettingsDialog(
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Базовое оформление и десять иллюстрированных тем',
+                      'Базовое оформление и тринадцать иллюстрированных тем',
                       style: TextStyle(
                         fontSize: 13,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,

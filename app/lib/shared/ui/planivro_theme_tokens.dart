@@ -14,6 +14,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     required this.selectionInk,
     this.imageAsset,
     this.motionEnabled = true,
+    this.glass = false,
   });
 
   final Color cover;
@@ -25,6 +26,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
   final Color selectionInk;
   final String? imageAsset;
   final bool motionEnabled;
+  final bool glass;
 
   Color cardSurface(int index) =>
       cardSurfaces[index.abs() % cardSurfaces.length];
@@ -97,6 +99,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
       cardInks: List.unmodifiable(inks),
       selection: scheme.primaryContainer,
       selectionInk: scheme.onPrimaryContainer,
+      glass: appearance.id == 'glass_tide',
       imageAsset: appearance.imageAsset,
       motionEnabled: motionEnabled,
     );
@@ -113,6 +116,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     Color? selectionInk,
     String? imageAsset,
     bool? motionEnabled,
+    bool? glass,
   }) => PlanivroThemeTokens(
     cover: cover ?? this.cover,
     coverInk: coverInk ?? this.coverInk,
@@ -123,6 +127,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     selectionInk: selectionInk ?? this.selectionInk,
     imageAsset: imageAsset ?? this.imageAsset,
     motionEnabled: motionEnabled ?? this.motionEnabled,
+    glass: glass ?? this.glass,
   );
 
   @override
@@ -148,6 +153,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
       selectionInk: Color.lerp(selectionInk, other.selectionInk, t)!,
       imageAsset: t < .5 ? imageAsset : other.imageAsset,
       motionEnabled: other.motionEnabled,
+      glass: t < .5 ? glass : other.glass,
     );
   }
 }

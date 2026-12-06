@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/lists/domain/task_list.dart';
 import '../shared/ui/planivro_theme_tokens.dart';
+import '../shared/ui/planivro_brand.dart';
 
 class WorkspaceSidebar extends StatelessWidget {
   const WorkspaceSidebar({
@@ -50,36 +51,7 @@ class WorkspaceSidebar extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(20, 24, 20, 28),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.view_week_rounded,
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    size: 22,
-                  ),
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Planivro',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -.4,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            child: const PlanivroBrand(),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(28, 0, 24, 20),

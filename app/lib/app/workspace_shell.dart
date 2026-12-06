@@ -53,6 +53,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   String _search = '';
   PlanivroTask? _taskToReveal;
   bool _creatingNote = false;
+  bool _sidebarVisible = true;
   final _scaffold = GlobalKey<ScaffoldState>();
   final _notesKey = GlobalKey<NotesViewState>();
   final _searchController = TextEditingController();
@@ -227,7 +228,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             key: _scaffold,
             floatingActionButton: keyboardVisible
                 ? null
-                : WorkspaceCreationMenu(onTask: _addTask, onNote: _addNote),
+                : WorkspaceCreationMenu(
+                    key: ValueKey('creation-$_section/$_listId'),
+                    onTask: _addTask,
+                    onNote: _addNote,
+                  ),
             floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
             backgroundColor: Theme.of(context)
                 .colorScheme
@@ -238,7 +243,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             body: SafeArea(
               child: Row(
                 children: [
-                  if (desktop) SizedBox(width: 240, child: _sidebar()),
+                  if (desktop && _sidebarVisible)
+                    SizedBox(width: 240, child: _sidebar()),
                   Expanded(
                     child: Column(
                       children: [
@@ -246,7 +252,16 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                           title: _title,
                           desktop: desktop,
                           compact: compact,
-                          onMenu: () => _scaffold.currentState!.openDrawer(),
+                          sidebarVisible: desktop && _sidebarVisible,
+                          onMenu: () {
+                            if (desktop) {
+                              setState(
+                                () => _sidebarVisible = !_sidebarVisible,
+                              );
+                            } else {
+                              _scaffold.currentState!.openDrawer();
+                            }
+                          },
                           onToggleTheme: _toggleTheme,
                           themeBusy: _settings.saving,
                           onProfile: widget.onProfile == null

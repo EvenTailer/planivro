@@ -8,6 +8,7 @@ import 'package:planivro/features/tasks/presentation/week_board.dart';
 import 'package:planivro/features/tasks/presentation/week_list.dart';
 
 import 'support/workspace_harness.dart';
+import 'support/board_navigation_harness.dart';
 
 void main() {
   test('both themes keep essential text and primary actions readable', () {
@@ -85,6 +86,7 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, 'Неделя'));
       await settleWorkspace(tester, workspace);
       expect(find.byType(WeekBoard), findsOneWidget);
+      await showBoardStart(tester);
       expect(title.hitTestable(), findsOneWidget);
 
       tester.view.physicalSize = const Size(1440, 900);

@@ -69,33 +69,39 @@ void main() {
     settings.dispose();
   });
 
-  test('all ten illustrated palettes keep card text and cover readable', () {
-    double contrast(Color a, Color b) {
-      final x = a.computeLuminance();
-      final y = b.computeLuminance();
-      return x > y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
-    }
+  test(
+    'all thirteen illustrated palettes keep card text and cover readable',
+    () {
+      double contrast(Color a, Color b) {
+        final x = a.computeLuminance();
+        final y = b.computeLuminance();
+        return x > y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
+      }
 
-    expect(appearances.where((item) => item.imageAsset != null), hasLength(10));
-    for (final appearance in appearances) {
-      for (final dark in [false, true]) {
-        final theme = planivroTheme(dark: dark, appearanceId: appearance.id);
-        final tokens = theme.extension<PlanivroThemeTokens>()!;
-        expect(
-          contrast(tokens.cover, tokens.coverInk),
-          greaterThanOrEqualTo(4.5),
-          reason: appearance.id,
-        );
-        for (var index = 0; index < tokens.cardSurfaces.length; index++) {
+      expect(
+        appearances.where((item) => item.imageAsset != null),
+        hasLength(13),
+      );
+      for (final appearance in appearances) {
+        for (final dark in [false, true]) {
+          final theme = planivroTheme(dark: dark, appearanceId: appearance.id);
+          final tokens = theme.extension<PlanivroThemeTokens>()!;
           expect(
-            contrast(tokens.cardSurface(index), tokens.cardInk(index)),
+            contrast(tokens.cover, tokens.coverInk),
             greaterThanOrEqualTo(4.5),
-            reason: '${appearance.id} / $dark / $index',
+            reason: appearance.id,
           );
+          for (var index = 0; index < tokens.cardSurfaces.length; index++) {
+            expect(
+              contrast(tokens.cardSurface(index), tokens.cardInk(index)),
+              greaterThanOrEqualTo(4.5),
+              reason: '${appearance.id} / $dark / $index',
+            );
+          }
         }
       }
-    }
-  });
+    },
+  );
 
   testWidgets(
     'one circular creation button opens actions by tap and keyboard',

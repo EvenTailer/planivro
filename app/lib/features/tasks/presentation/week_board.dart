@@ -7,6 +7,7 @@ import '../../../shared/ui/planivro_theme_tokens.dart';
 import '../domain/calendar_bounds.dart';
 import 'task_card.dart';
 import 'week_column_header.dart';
+import 'board_backdrop.dart';
 
 class WeekBoard extends StatefulWidget {
   const WeekBoard({
@@ -41,6 +42,28 @@ class _WeekBoardState extends State<WeekBoard> {
   final _revealKey = GlobalKey();
   String? _revealOccurrenceKey;
   String? _lastRequest;
+  String? _positionedWeek;
+
+  void _positionToday(List<DateTime?> days, double width, double viewport) {
+    final identity = dateKey(widget.week);
+    if (_positionedWeek == identity) return;
+    _positionedWeek = identity;
+    final today = dateOnly(DateTime.now());
+    final index = days.indexWhere(
+      (day) => day != null && DateUtils.isSameDay(day, today),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_horizontal.hasClients || _positionedWeek != identity) {
+        return;
+      }
+      final offset = index < 0
+          ? 0.0
+          : index * (width + 12) - (viewport - width) / 2;
+      _horizontal.jumpTo(
+        offset.clamp(0.0, _horizontal.position.maxScrollExtent),
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -115,13 +138,9 @@ class _WeekBoardState extends State<WeekBoard> {
     ];
     return LayoutBuilder(
       builder: (context, bounds) {
-        final minimum = bounds.maxWidth >= 1000
-            ? 144.0
-            : bounds.maxWidth < 500
+        final width = bounds.maxWidth < 500
             ? (bounds.maxWidth - 24).clamp(240.0, 360.0)
-            : 216.0;
-        final width = ((bounds.maxWidth - (days.length - 1) * 12) / days.length)
-            .clamp(minimum, double.infinity);
+            : 320.0;
         final overflow =
             width * days.length + (days.length - 1) * 12 > bounds.maxWidth + 1;
         int columnOf(TaskOccurrence item) {
@@ -146,7 +165,11 @@ class _WeekBoardState extends State<WeekBoard> {
             : '${widget.week}/$search/${target.key}/${widget.revealTaskId}';
         _revealOccurrenceKey = target?.key;
         if (request != null && request != _lastRequest) {
+          _positionedWeek = dateKey(widget.week);
           _reveal(target!, columnOf(target), width);
+        }
+        if (target == null && search.isEmpty) {
+          _positionToday(days, width, bounds.maxWidth);
         }
         _lastRequest = request;
         final board = Listener(
@@ -253,7 +276,7 @@ class _WeekBoardState extends State<WeekBoard> {
                   ],
                 ),
               ),
-            Expanded(child: board),
+            Expanded(child: BoardBackdrop(child: board)),
           ],
         );
       },
@@ -283,8 +306,17 @@ class _WeekBoardState extends State<WeekBoard> {
       decoration: BoxDecoration(
         color: candidates.isNotEmpty
             ? Theme.of(context).colorScheme.primaryContainer
-            : PlanivroThemeTokens.of(context).columnSurface,
+            : PlanivroThemeTokens.of(context).columnSurface.withValues(
+                alpha: PlanivroThemeTokens.of(context).imageAsset == null
+                    ? 1
+                    : PlanivroThemeTokens.of(context).glass
+                    ? .62
+                    : .86,
+              ),
         borderRadius: BorderRadius.circular(16),
+        border: PlanivroThemeTokens.of(context).glass
+            ? Border.all(color: Colors.white.withValues(alpha: .35))
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

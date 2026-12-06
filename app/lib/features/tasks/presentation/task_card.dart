@@ -42,7 +42,9 @@ class TaskCard extends StatelessWidget {
     final compact = MediaQuery.sizeOf(context).width < 650;
     return Material(
       key: ValueKey('task-card-${task.id}'),
-      color: tokens.cardSurface(index),
+      color: tokens
+          .cardSurface(index)
+          .withValues(alpha: tokens.glass ? .88 : 1),
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

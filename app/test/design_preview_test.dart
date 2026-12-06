@@ -18,6 +18,7 @@ import 'package:planivro/features/auth/presentation/account_dialog.dart';
 import 'support/workspace_harness.dart';
 import 'support/auth_fakes.dart';
 import 'support/creation_menu_harness.dart';
+import 'support/board_navigation_harness.dart';
 
 import 'package:planivro/shared/ui/appearance_catalog.dart';
 
@@ -189,6 +190,8 @@ void main() {
           ),
         );
         await settleWorkspace(tester, workspace);
+        await capture('planning-today-${size.width.toInt()}');
+        await showBoardStart(tester);
         await capture('planning-${size.width.toInt()}');
         if (size.width == 1440) {
           await settings.setTheme(ThemeMode.dark);
@@ -302,11 +305,25 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, 'Настройки'));
       await tester.pumpAndSettle();
       await capture('theme-gallery-1440');
-      await tester.ensureVisible(find.text('Акварельные горы'));
+      await tester.ensureVisible(find.text('Глубина стекла'));
       await tester.pumpAndSettle();
       await capture('theme-gallery-bottom-1440');
       await tester.tap(find.byTooltip('Закрыть настройки'));
       await tester.pumpAndSettle();
+      await settings.setAppearance('glass_tide');
+      await settings.setTheme(ThemeMode.dark);
+      await tester.pumpAndSettle();
+      await showBoardStart(tester);
+      await capture('glass-dark-1440');
+      await tester.tap(find.byTooltip('Скрыть меню'));
+      await tester.pumpAndSettle();
+      await capture('sidebar-hidden-1440');
+      await tester.tap(find.byTooltip('Показать меню'));
+      await tester.pumpAndSettle();
+      await showBoardStart(tester);
+      await tester.tap(find.byTooltip('Скрыть подзадачи').first);
+      await tester.pumpAndSettle();
+      await capture('subtasks-collapsed-1440');
       await tester.tap(find.text('Войти в аккаунт'));
       await waitForWorkspaceUI(
         tester,

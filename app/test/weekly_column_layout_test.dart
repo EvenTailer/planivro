@@ -7,6 +7,7 @@ import 'package:planivro/features/tasks/presentation/week_board.dart';
 
 import 'support/task_modal_harness.dart';
 import 'support/workspace_harness.dart';
+import 'support/board_navigation_harness.dart';
 
 void main() {
   testWidgets('filtering a scrolled weekly list reveals the matching day', (
@@ -162,6 +163,7 @@ void main() {
       await closeTaskModal(tester, workspace);
       await tester.tap(find.byTooltip('Канбан'));
       await tester.pumpAndSettle();
+      await showBoardStart(tester);
       final addMonday = find.byKey(ValueKey('add-${dateKey(monday)}'));
       await tester.ensureVisible(addMonday);
       await openTaskModal(tester, trigger: addMonday);
@@ -198,6 +200,7 @@ void main() {
     );
     await tester.pumpWidget(PlanivroApp(controller: workspace));
     await tester.pumpAndSettle();
+    await showBoardStart(tester);
     Future<void> moveTo(Finder destination) async {
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Перераспределить')),
