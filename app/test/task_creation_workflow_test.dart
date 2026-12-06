@@ -35,7 +35,7 @@ void main() {
   }
 
   testWidgets(
-    'automatic cross-week reveal keeps day creation and manual week defaults',
+    'day creation keeps its column while general creation defaults to today',
     (tester) async {
       final workspace = await mountWorkspace(tester, const Size(1440, 1000));
       final futureDay = DateTime(2035, 6, 13);
@@ -78,14 +78,14 @@ void main() {
       final third = workspace.tasks.singleWhere(
         (task) => task.title == 'Задача после ручного выбора недели',
       );
-      expect(third.schedule, TaskSchedule.week);
-      expect(third.plannedDate, addCalendarDays(weekStart(futureDay), 7));
+      expect(third.schedule, TaskSchedule.day);
+      expect(third.plannedDate, dateOnly(DateTime.now()));
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'bottom round add creates one weekly task with Enter and reopens ready for input',
+    'bottom round add creates a task today with Enter and reopens ready for input',
     (tester) async {
       final workspace = await mountWorkspace(tester, const Size(1440, 1000));
       final add = find.byKey(const ValueKey('add-task-floating'));
@@ -94,8 +94,8 @@ void main() {
       await openTaskModal(tester);
       await enterTaskModalTitle(tester, workspace, 'Продумать сценарий');
       await submitTaskModal(tester, workspace, 1);
-      expect(workspace.tasks.single.schedule, TaskSchedule.week);
-      expect(workspace.tasks.single.plannedDate, weekStart(DateTime.now()));
+      expect(workspace.tasks.single.schedule, TaskSchedule.day);
+      expect(workspace.tasks.single.plannedDate, dateOnly(DateTime.now()));
       await openTaskModal(tester);
       expect(
         tester.widget<TextFormField>(taskModalTitle).controller!.text,

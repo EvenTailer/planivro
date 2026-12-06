@@ -69,7 +69,7 @@ void main() {
       });
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Добавить заметку'));
+      await tester.tap(find.byTooltip('Добавить заметку'));
       await settleWorkspace(tester, workspace);
       await waitForWorkspaceUI(
         tester,

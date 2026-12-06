@@ -13,16 +13,18 @@ class TaskScheduleFields extends StatelessWidget {
     super.key,
     required this.draft,
     required this.onChanged,
+    this.fixedDay = false,
   });
 
   final TaskDraft draft;
   final ValueChanged<TaskDraft>? onChanged;
+  final bool fixedDay;
   DateTime get _date => draft.plannedDate ?? dateOnly(DateTime.now());
 
   void _schedule(TaskSchedule schedule, DateTime date) {
     final old = draft.recurrence;
     final rule = schedule != TaskSchedule.day
-        ? const RecurrenceRule()
+        ? RecurrenceRule()
         : old.until != null && old.until!.isBefore(date)
         ? RecurrenceRule(
             frequency: old.frequency,
@@ -88,53 +90,56 @@ class TaskScheduleFields extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
-        'Когда сделать',
-        style: TextStyle(fontWeight: FontWeight.w600),
-      ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final item in const [
-            (TaskSchedule.unscheduled, 'Без даты'),
-            (TaskSchedule.day, 'День'),
-            (TaskSchedule.week, 'Неделя'),
-          ])
-            Tooltip(
-              message: item.$1 == TaskSchedule.day
-                  ? 'В определённый день'
-                  : item.$1 == TaskSchedule.week
-                  ? 'На всю неделю'
-                  : 'Без даты',
-              child: ChoiceChip(
-                label: Text(item.$2),
-                showCheckmark: false,
-                selectedColor: PlanivroColors.blueSoft,
-                side: BorderSide(
-                  color: draft.schedule == item.$1
-                      ? PlanivroColors.blue
-                      : PlanivroColors.border,
+      Text('Когда сделать', style: TextStyle(fontWeight: FontWeight.w600)),
+      SizedBox(height: 8),
+      if (!fixedDay)
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final item in [
+              (TaskSchedule.unscheduled, 'Без даты'),
+              (TaskSchedule.day, 'День'),
+              (TaskSchedule.week, 'Неделя'),
+            ])
+              Tooltip(
+                message: item.$1 == TaskSchedule.day
+                    ? 'В определённый день'
+                    : item.$1 == TaskSchedule.week
+                    ? 'На всю неделю'
+                    : 'Без даты',
+                child: ChoiceChip(
+                  label: Text(item.$2),
+                  showCheckmark: false,
+                  selectedColor: Theme.of(context).colorScheme.primaryContainer,
+                  side: BorderSide(
+                    color: draft.schedule == item.$1
+                        ? PlanivroColors.blue
+                        : Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  selected: draft.schedule == item.$1,
+                  onSelected: onChanged == null
+                      ? null
+                      : (_) => _schedule(item.$1, _date),
                 ),
-                selected: draft.schedule == item.$1,
-                onSelected: onChanged == null
-                    ? null
-                    : (_) => _schedule(item.$1, _date),
               ),
-            ),
-        ],
-      ),
-      const SizedBox(height: 12),
+          ],
+        ),
+      if (!fixedDay) SizedBox(height: 12),
       Wrap(
         spacing: 8,
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (draft.schedule != TaskSchedule.unscheduled)
+          if (fixedDay)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(DateFormat('EEEE, d MMMM', 'ru').format(_date)),
+            )
+          else if (draft.schedule != TaskSchedule.unscheduled)
             OutlinedButton.icon(
               onPressed: onChanged == null ? null : () => _pickDate(context),
-              icon: const Icon(Icons.calendar_today_outlined, size: 18),
+              icon: Icon(Icons.calendar_today_outlined, size: 18),
               label: Text(
                 draft.schedule == TaskSchedule.week
                     ? 'Неделя с ${DateFormat('d MMM yyyy', 'ru').format(weekStart(_date))}'
@@ -145,7 +150,7 @@ class TaskScheduleFields extends StatelessWidget {
             onPressed: onChanged == null || draft.schedule != TaskSchedule.day
                 ? null
                 : () => _pickTime(context),
-            icon: const Icon(Icons.schedule, size: 18),
+            icon: Icon(Icons.schedule, size: 18),
             label: Text(draft.scheduledTime ?? 'Время'),
           ),
           if (draft.scheduledTime != null)
@@ -154,13 +159,13 @@ class TaskScheduleFields extends StatelessWidget {
               onPressed: onChanged == null
                   ? null
                   : () => onChanged!(draft.copyWith(clearTime: true)),
-              icon: const Icon(Icons.close, size: 18),
+              icon: Icon(Icons.close, size: 18),
             ),
           OutlinedButton.icon(
             onPressed: onChanged == null || draft.schedule != TaskSchedule.day
                 ? null
                 : () => _pickRepeat(context),
-            icon: const Icon(Icons.repeat, size: 18),
+            icon: Icon(Icons.repeat, size: 18),
             label: Text(switch (draft.recurrence.frequency) {
               RepeatFrequency.none => 'Повтор',
               RepeatFrequency.daily => 'Каждый день',
@@ -169,7 +174,7 @@ class TaskScheduleFields extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 8),
+      SizedBox(height: 8),
       Text(
         draft.schedule == TaskSchedule.week
             ? 'Одна задача на неделю, без привязки к дню'
@@ -178,7 +183,10 @@ class TaskScheduleFields extends StatelessWidget {
             : draft.recurrence.until != null
             ? 'Повторять до ${DateFormat('d MMM yyyy', 'ru').format(draft.recurrence.until!)} включительно'
             : 'Выберите время и повторение, если нужно',
-        style: const TextStyle(fontSize: 12, color: PlanivroColors.muted),
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     ],
   );

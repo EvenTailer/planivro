@@ -45,7 +45,7 @@ class WeekNavigation extends StatelessWidget {
                   ? () => onChanged(addCalendarDays(week, -7))
                   : null,
               style: _arrowStyle,
-              icon: const Icon(Icons.chevron_left_rounded, size: 26),
+              icon: const Icon(Icons.chevron_left_rounded, size: 20),
             ),
             const SizedBox(width: 4),
             Expanded(
@@ -90,18 +90,27 @@ class WeekNavigation extends StatelessWidget {
                   ? () => onChanged(addCalendarDays(week, 7))
                   : null,
               style: _arrowStyle,
-              icon: const Icon(Icons.chevron_right_rounded, size: 26),
+              icon: const Icon(Icons.chevron_right_rounded, size: 20),
             ),
             const SizedBox(width: 4),
             IconButton(
-              tooltip: 'Эта неделя',
-              onPressed: () => onChanged(weekStart(DateTime.now())),
+              key: const ValueKey('open-week-calendar'),
+              tooltip: 'Открыть календарь',
+              onPressed: () => _choose(context),
               icon: const Icon(
-                Icons.today_outlined,
+                Icons.calendar_month_outlined,
                 color: PlanivroColors.blue,
-                size: 21,
+                size: 18,
               ),
             ),
+            if (!compact)
+              TextButton(
+                onPressed: () => onChanged(weekStart(DateTime.now())),
+                child: const Tooltip(
+                  message: 'Эта неделя',
+                  child: Text('Сегодня'),
+                ),
+              ),
           ],
         ),
       ),
@@ -109,8 +118,8 @@ class WeekNavigation extends StatelessWidget {
   }
 
   ButtonStyle get _arrowStyle => IconButton.styleFrom(
-    minimumSize: const Size(48, 48),
-    backgroundColor: Colors.white,
+    minimumSize: const Size(32, 32),
+    backgroundColor: Colors.transparent,
     foregroundColor: PlanivroColors.blue,
   );
 }

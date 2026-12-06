@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 
-import '../../../shared/ui/planivro_colors.dart';
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import 'note_formatting_toolbar.dart';
@@ -43,7 +42,7 @@ class NotesViewState extends State<NotesView> {
   int _pending = 0;
   String _lastSnapshot = '';
   Future<void> _tail = Future.value();
-  NoteQuery _query = const NoteQuery();
+  NoteQuery _query = NoteQuery();
 
   @override
   void initState() {
@@ -75,7 +74,7 @@ class NotesViewState extends State<NotesView> {
     try {
       _editor = quill.QuillController(
         document: quill.Document.fromJson(jsonDecode(_note!.deltaJson) as List),
-        selection: const TextSelection.collapsed(offset: 0),
+        selection: TextSelection.collapsed(offset: 0),
       );
       _lastSnapshot = '${_title.text}|${_note!.deltaJson}';
       _editor!.addListener(_changed);
@@ -99,7 +98,7 @@ class NotesViewState extends State<NotesView> {
     _note = draft;
     _draft = draft;
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 600), () {
+    _debounce = Timer(Duration(milliseconds: 600), () {
       _queueDraft();
       if (mounted) setState(() {});
     });
@@ -176,8 +175,8 @@ class NotesViewState extends State<NotesView> {
         message: 'Запишите идею, начните сценарий или сохраните важное. Организуйте текст так, как удобно вам.',
         action: FilledButton.icon(
           onPressed: widget.onCreate,
-          icon: const Icon(Icons.add),
-          label: const Text('Добавить заметку'),
+          icon: Icon(Icons.add),
+          label: Text('Добавить заметку'),
         ),
       );
     }
@@ -188,7 +187,7 @@ class NotesViewState extends State<NotesView> {
           resultCount: notes.length,
           onChanged: (query) => setState(() => _query = query),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -202,10 +201,10 @@ class NotesViewState extends State<NotesView> {
               return Row(
                 children: [
                   if (!narrow) SizedBox(width: 230, child: list),
-                  if (!narrow) const VerticalDivider(width: 25),
+                  if (!narrow) VerticalDivider(width: 25),
                   Expanded(
                     child: _note == null
-                        ? const EmptyState(
+                        ? EmptyState(
                             icon: Icons.description_outlined,
                             title: 'Выберите заметку',
                             message: 'Ваши заметки находятся слева.',
@@ -230,7 +229,7 @@ class NotesViewState extends State<NotesView> {
             IconButton(
               tooltip: 'Все заметки',
               onPressed: () => _select(null),
-              icon: const Icon(Icons.arrow_back),
+              icon: Icon(Icons.arrow_back),
             ),
           Expanded(
             child: Text(
@@ -241,7 +240,9 @@ class NotesViewState extends State<NotesView> {
                   : 'Сохранено на устройстве',
               style: TextStyle(
                 fontSize: 12,
-                color: _saveError != null ? Colors.red : PlanivroColors.muted,
+                color: _saveError != null
+                    ? Colors.red
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -251,7 +252,7 @@ class NotesViewState extends State<NotesView> {
                 _lastSnapshot = '';
                 _changed();
               },
-              child: const Text('Повторить'),
+              child: Text('Повторить'),
             ),
           IconButton(
             tooltip: 'Удалить заметку',
@@ -271,21 +272,21 @@ class NotesViewState extends State<NotesView> {
                 }
               }
             },
-            icon: const Icon(Icons.delete_outline),
+            icon: Icon(Icons.delete_outline),
           ),
         ],
       ),
-      const SizedBox(height: 8),
+      SizedBox(height: 8),
       TextField(
         controller: _title,
         maxLines: 2,
         minLines: 1,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 27,
           fontWeight: FontWeight.w600,
           height: 1.25,
         ),
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           hintText: 'Без названия',
           labelText: 'Название заметки',
           floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -303,7 +304,7 @@ class NotesViewState extends State<NotesView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(_loadError!),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 SelectableText(_note!.plainText),
               ],
             ),
@@ -311,19 +312,21 @@ class NotesViewState extends State<NotesView> {
         )
       else ...[
         NoteFormattingToolbar(controller: _editor!, editorFocus: _editorFocus),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         Expanded(
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: PlanivroColors.border),
+              color: Theme.of(context).colorScheme.surface,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: quill.QuillEditor.basic(
               controller: _editor!,
               focusNode: _editorFocus,
               scrollController: _editorScroll,
-              config: const quill.QuillEditorConfig(
+              config: quill.QuillEditorConfig(
                 expands: true,
                 padding: EdgeInsets.all(24),
                 placeholder: 'Начните писать…',

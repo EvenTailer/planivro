@@ -53,6 +53,9 @@ void main() {
       find.byType(TextField).last,
       'Купить дорожную сумку',
     );
+    await settleWorkspace(tester, workspace);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Без даты'));
+    await settleWorkspace(tester, workspace);
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, 'Добавить задачу').last,
     );

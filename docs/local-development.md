@@ -81,6 +81,12 @@ not ordinary preferences. The Windows plugin encrypts its files with AES-GCM and
 stores the encryption key in Windows Credential Manager. Android uses its native
 secure cipher/Keystore implementation, with application backup disabled.
 
+Settings provides persistent light/dark/system appearance and account access.
+After owner sign-in, Management opens users and audit events. Local owner login
+and authenticator setup instructions are in `LOCAL-OWNER-ACCOUNT.txt` beside the
+private development configuration. This file contains development credentials;
+it stays outside the repository. Owner access still requires password and MFA.
+
 Local database IDs are UUID namespaces derived from server URL plus server account
 ID. They are intentionally distinct from server user IDs. Each account gets its
 own SQLite file, drafts and outbox; signing out preserves pending work. Original

@@ -98,6 +98,8 @@ void main() {
       await tester.tap(find.text('Список'));
       await tester.pumpAndSettle();
       await openTaskModal(tester);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Неделя'));
+      await settleWorkspace(tester, workspace);
       await enterTaskModalTitle(tester, workspace, 'Я новая недельная задача');
       await submitTaskModal(tester, workspace, 21);
       expect(
@@ -164,12 +166,9 @@ void main() {
       final addMonday = find.byKey(ValueKey('add-${dateKey(monday)}'));
       await tester.ensureVisible(addMonday);
       await openTaskModal(tester, trigger: addMonday);
-      expect(
-        tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'День'))
-            .selected,
-        isTrue,
-      );
+      expect(find.widgetWithText(ChoiceChip, 'День'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'Неделя'), findsNothing);
+      expect(find.textContaining('Когда сделать'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -205,9 +204,7 @@ void main() {
         tester.getCenter(find.text('Перераспределить')),
       );
       await tester.pump(const Duration(milliseconds: 300));
-      await gesture.moveTo(
-        tester.getTopLeft(destination) + const Offset(80, 120),
-      );
+      await gesture.moveTo(tester.getCenter(destination));
       await tester.pump(const Duration(milliseconds: 200));
       await gesture.up();
       await settleWorkspace(tester, workspace);

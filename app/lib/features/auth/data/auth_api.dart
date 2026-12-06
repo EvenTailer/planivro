@@ -13,9 +13,10 @@ class AuthApi {
     Map<String, Object?> body = const {},
     String? token,
     String method = 'POST',
+    bool owner = false,
   }) => transport.send(
     server,
-    'auth/$action',
+    '${owner ? "owner" : "auth"}/$action',
     method: method,
     body: body,
     token: token,

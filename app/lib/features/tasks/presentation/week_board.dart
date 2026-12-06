@@ -3,7 +3,6 @@ import 'package:flutter/gestures.dart';
 
 import 'week_column_header.dart';
 
-import '../../../shared/ui/planivro_colors.dart';
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import '../domain/calendar_bounds.dart';
@@ -96,9 +95,10 @@ class _WeekBoardState extends State<WeekBoard> {
   @override
   Widget build(BuildContext context) {
     final items = widget.items;
-    final withUnscheduled = widget.includeUnscheduled;
-    final withWeekly =
-        widget.onAddWeekly != null || items.any((item) => item.isWeekTask);
+    final withUnscheduled =
+        widget.includeUnscheduled &&
+        items.any((item) => item.task.schedule == TaskSchedule.unscheduled);
+    final withWeekly = items.any((item) => item.isWeekTask);
     final days = <DateTime?>[
       if (withWeekly) null,
       if (withUnscheduled) null,
@@ -108,7 +108,7 @@ class _WeekBoardState extends State<WeekBoard> {
     return LayoutBuilder(
       builder: (context, bounds) {
         final width = ((bounds.maxWidth - (count - 1) * 12) / count).clamp(
-          200.0,
+          216.0,
           double.infinity,
         );
         final query = widget.query.trim();
@@ -193,9 +193,9 @@ class _WeekBoardState extends State<WeekBoard> {
               child: ListView.separated(
                 controller: _horizontal,
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(bottom: 20),
+                padding: EdgeInsets.only(bottom: 20),
                 itemCount: count,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                separatorBuilder: (_, _) => SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   final date = days[index];
                   final weekly = withWeekly && index == 0;
@@ -236,12 +236,38 @@ class _WeekBoardState extends State<WeekBoard> {
         );
         return Column(
           children: [
+            if (!withWeekly && widget.onAddWeekly != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: DragTarget<TaskOccurrence>(
+                  key: const ValueKey('board-weekly'),
+                  onWillAcceptWithDetails: (details) =>
+                      !details.data.task.repeats,
+                  onAcceptWithDetails: (details) =>
+                      _move(details.data, null, true),
+                  builder: (context, candidates, _) => TextButton.icon(
+                    key: const ValueKey('add-weekly'),
+                    onPressed: widget.onAddWeekly,
+                    style: TextButton.styleFrom(
+                      backgroundColor: candidates.isEmpty
+                          ? Colors.transparent
+                          : Theme.of(context).colorScheme.primaryContainer,
+                    ),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('На неделю'),
+                  ),
+                ),
+              ),
+
             if (width * count + (count - 1) * 12 > bounds.maxWidth + 1)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 8),
                 child: Text(
                   'Остальные дни — прокрутите доску в сторону',
-                  style: TextStyle(fontSize: 12, color: PlanivroColors.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             Expanded(child: board),
@@ -249,6 +275,30 @@ class _WeekBoardState extends State<WeekBoard> {
         );
       },
     );
+  }
+
+  Future<void> _move(TaskOccurrence item, DateTime? date, bool weekly) async {
+    try {
+      final task = item.task;
+      if (weekly) {
+        await widget.workspace.saveTask(
+          task.copyWith(
+            schedule: TaskSchedule.week,
+            plannedDate: widget.week,
+            clearTime: true,
+            clearReminder: true,
+          ),
+        );
+      } else if (task.schedule == TaskSchedule.week && date != null) {
+        await widget.workspace.saveTask(
+          task.copyWith(schedule: TaskSchedule.day, plannedDate: date),
+        );
+      } else {
+        await widget.workspace.moveOccurrence(item, date);
+      }
+    } catch (error) {
+      if (mounted) showFailure(context, error);
+    }
   }
 
   Widget _boardColumn(
@@ -260,37 +310,15 @@ class _WeekBoardState extends State<WeekBoard> {
     onWillAcceptWithDetails: (details) => weekly
         ? !details.data.task.repeats
         : date != null || !details.data.task.repeats,
-    onAcceptWithDetails: (details) async {
-      try {
-        final task = details.data.task;
-        if (weekly) {
-          await widget.workspace.saveTask(
-            task.copyWith(
-              schedule: TaskSchedule.week,
-              plannedDate: widget.week,
-              clearTime: true,
-              clearReminder: true,
-            ),
-          );
-        } else if (task.schedule == TaskSchedule.week && date != null) {
-          await widget.workspace.saveTask(
-            task.copyWith(schedule: TaskSchedule.day, plannedDate: date),
-          );
-        } else {
-          await widget.workspace.moveOccurrence(details.data, date);
-        }
-      } catch (error) {
-        if (context.mounted) showFailure(context, error);
-      }
-    },
+    onAcceptWithDetails: (details) => _move(details.data, date, weekly),
     builder: (context, candidates, rejected) => AnimatedContainer(
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
-          : const Duration(milliseconds: 160),
+          : Duration(milliseconds: 160),
       decoration: BoxDecoration(
         color: candidates.isNotEmpty
-            ? PlanivroColors.blueSoft
-            : const Color(0xFFF0F1EE),
+            ? Theme.of(context).colorScheme.primaryContainer
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -302,7 +330,7 @@ class _WeekBoardState extends State<WeekBoard> {
             count: items.length,
             onAdd: weekly ? widget.onAddWeekly : () => widget.onAdd(date),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Expanded(
             child: ListView.separated(
               controller: _columns.putIfAbsent(
@@ -313,9 +341,9 @@ class _WeekBoardState extends State<WeekBoard> {
                     : '${date.weekday}',
                 ScrollController.new,
               ),
-              padding: const EdgeInsets.fromLTRB(4, 2, 4, 88),
+              padding: EdgeInsets.fromLTRB(4, 2, 4, 88),
               itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              separatorBuilder: (_, _) => SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final card = KeyedSubtree(
                   key: items[index].key == _revealOccurrenceKey
@@ -325,7 +353,7 @@ class _WeekBoardState extends State<WeekBoard> {
                 );
                 return LongPressDraggable<TaskOccurrence>(
                   data: items[index],
-                  delay: const Duration(milliseconds: 220),
+                  delay: Duration(milliseconds: 220),
                   feedback: Material(
                     color: Colors.transparent,
                     elevation: 6,

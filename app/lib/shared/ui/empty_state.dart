@@ -19,9 +19,9 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(32),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: BoxConstraints(maxWidth: 420),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -34,22 +34,22 @@ class EmptyState extends StatelessWidget {
                 ),
                 child: Icon(icon, size: 28, color: PlanivroColors.blue),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
               Text(
                 title,
                 style: Theme.of(context).textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 message,
-                style: const TextStyle(
-                  color: PlanivroColors.muted,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.6,
                 ),
                 textAlign: TextAlign.center,
               ),
-              if (action != null) ...[const SizedBox(height: 24), action!],
+              if (action != null) ...[SizedBox(height: 24), action!],
             ],
           ),
         ),
@@ -71,11 +71,11 @@ Future<bool> confirmDelete(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Отмена'),
+            child: Text('Отмена'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Удалить'),
+            child: Text('Удалить'),
           ),
         ],
       ),

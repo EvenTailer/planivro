@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/planivro_app.dart';
 import 'app/planivro_theme.dart';
+import 'features/settings/presentation/settings_controller.dart';
+import 'features/settings/data/native_theme_settings_store.dart';
+import 'features/administration/presentation/administration_dialog.dart';
 import 'app/workspace/account_workspace_controller.dart';
 import 'app/workspace/workspace_factory.dart';
 import 'core/network/json_api.dart';
@@ -30,6 +33,7 @@ class _PlanivroBootstrap extends StatefulWidget {
 }
 
 class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
+  late final _settings = SettingsController(store: NativeThemeSettingsStore());
   late final _transport = NativeJsonApi();
   late final _account = AccountController(
     api: AuthApi(_transport),
@@ -47,13 +51,17 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
           : '${widget.databasePath}.$id.sqlite',
     ),
   );
-  late Future<void> _initialization = _workspaces.initialize();
+  late Future<void> _initialization = Future.wait([
+    _workspaces.initialize(),
+    _settings.load(),
+  ]).then((_) {});
 
   @override
   void dispose() {
     _workspaces.dispose();
     _account.dispose();
     _transport.close();
+    _settings.dispose();
     super.dispose();
   }
 
@@ -61,7 +69,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
   Widget build(BuildContext context) => FutureBuilder<void>(
     future: _initialization,
     builder: (context, snapshot) => AnimatedBuilder(
-      animation: _workspaces,
+      animation: Listenable.merge([_workspaces, _account, _settings]),
       builder: (context, _) {
         final workspace = _workspaces.workspace;
         final blocked =
@@ -83,6 +91,13 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
                     child: PlanivroApp(
                       key: ValueKey(workspace),
                       controller: workspace,
+                      settings: _settings,
+                      onAdministration:
+                          _account.isAuthenticated &&
+                              _account.user?.role == 'owner'
+                          ? (adminContext) =>
+                                showAdministrationDialog(adminContext, _account)
+                          : null,
                       onWorkspaceFlushChanged: _workspaces.setFlushHandler,
                       accountLabel: _account.requiresMfaEnrollment
                           ? 'Завершить вход'

@@ -13,6 +13,78 @@ import 'support/auth_fakes.dart';
 class _RealHttpOverrides extends HttpOverrides {}
 
 void main() {
+  final ownerFile = Platform.environment['PLANIVRO_LIVE_OWNER_FILE'];
+  final php = Platform.environment['PLANIVRO_PHP_BINARY'];
+  test(
+    'local owner MFA can read administration while an ordinary user is denied',
+    () async {
+      final credentials = jsonDecode(
+        await File(ownerFile!).readAsString(),
+      ) as Map<String, dynamic>;
+      final code = await Process.run(php!, [
+        '-r',
+        r'require $argv[1]; $a=json_decode(file_get_contents($argv[2]),true); echo \Planivro\Auth\Totp::code($a["ownerTotpSecret"],time());',
+        File('../server/bootstrap.php').absolute.path,
+        ownerFile,
+      ]);
+      expect(code.exitCode, 0);
+      final transport = NativeJsonApi(
+        client: _RealHttpOverrides().createHttpClient(null),
+      );
+      final owner = AccountController(
+        api: AuthApi(transport),
+        vault: FakeAccountVault(),
+        initialServerUrl: 'http://127.0.0.1:18765/v1',
+      );
+      final ordinary = AccountController(
+        api: AuthApi(transport),
+        vault: FakeAccountVault(),
+        initialServerUrl: 'http://127.0.0.1:18765/v1',
+      );
+      try {
+        await owner.initialize();
+        await owner.login(
+          credentials['ownerEmail'] as String,
+          credentials['ownerPassword'] as String,
+          totp: '${code.stdout}'.trim(),
+        );
+        expect(owner.user!.role, 'owner');
+        final users = await owner.authenticated(
+          'users?limit=25',
+          method: 'GET',
+          owner: true,
+        );
+        expect(users['users'] as List, isNotEmpty);
+        final audit = await owner.authenticated(
+          'audit?limit=50',
+          method: 'GET',
+          owner: true,
+        );
+        expect(audit['events'] as List, isNotEmpty);
+        final user =
+            (credentials['users'] as List).first as Map<String, dynamic>;
+        await ordinary.initialize();
+        await ordinary.login(
+          user['email'] as String,
+          user['password'] as String,
+        );
+        await expectLater(
+          ordinary.authenticated('users', method: 'GET', owner: true),
+          throwsA(
+            isA<ApiFailure>().having((error) => error.status, 'status', 403),
+          ),
+        );
+        expect(ordinary.isAuthenticated, isTrue);
+      } finally {
+        await owner.logout();
+        await ordinary.logout();
+        owner.dispose();
+        ordinary.dispose();
+        transport.close();
+      }
+    },
+    skip: ownerFile == null || php == null,
+  );
   final privateFile = Platform.environment['PLANIVRO_LIVE_ACCOUNTS_FILE'];
   test(
     'native HTTP accounts isolate local work and revoke real server sessions',

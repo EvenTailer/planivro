@@ -40,6 +40,31 @@ Profile access stays at the bottom of navigation. Credentials are entered in a
 dedicated dialog; connection details live in collapsed settings when configured.
 Identity changes block interaction until the previous editor has safely flushed.
 
+## Compact interface revision
+
+Desktop controls use compact density: 32px action targets, 16–20px icons, 36px
+navigation rows and a 40px floating add button. Touch layouts retain larger hit
+areas. The account entry is a plain navigation row; settings have their own entry.
+Board headers use short dates without oversized date badges or filled add circles.
+Empty weekly/undated columns are hidden; a compact weekly add/drop target preserves
+planning without allocating an empty full-height panel. Columns have transparent
+backgrounds and horizontal scrolling.
+
+Adding from a day column fixes that day in the task dialog and removes the
+day/week/undated selector. General creation defaults to today. Explicit unfinished
+drafts retain their contents; column creation applies the selected column date.
+Priorities use a compact labeled menu. Technical placeholders for unavailable
+reminders and persistent-draft explanations are removed from the creation form.
+
+Light, dark and system themes persist locally. Surfaces, text, borders and editor
+controls use semantic theme colors. Priority colors have separate dark variants.
+The editor toolbar scrolls horizontally instead of wrapping into a tall block.
+
+Interaction references: [TickTick section-specific Kanban add](https://help.ticktick.com/articles/7055782353376903168)
+and [Todoist Quick Add](https://www.todoist.com/help/todoist/features/use-task-quick-add-in-todoist-va4Lhpzz).
+These inform context-specific defaults and progressive disclosure; the application
+keeps its own Flutter components and Planivro identity.
+
 The design workflow applies the installed Unslop skill by Damir Sokolovsky
 ([source](https://heydamir.design/unslop), CC BY 4.0), adapted to the existing Flutter
 components and this user's explicit request for a brighter working interface.

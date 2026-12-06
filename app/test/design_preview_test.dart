@@ -1,4 +1,8 @@
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:planivro/features/settings/presentation/settings_controller.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -51,6 +55,7 @@ void main() {
       final workspace = (await tester.runAsync(
         () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
+      final settings = SettingsController();
       final account = authController(
         FakeAuthTransport((_) => authLoginResponse()),
         FakeAccountVault(),
@@ -60,6 +65,8 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.runAsync(workspace.close);
         account.dispose();
+        settings.dispose();
+        debugDefaultTargetPlatformOverride = null;
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
@@ -128,12 +135,16 @@ void main() {
         const Size(900, 1100),
         const Size(390, 844),
       ]) {
+        debugDefaultTargetPlatformOverride = size.width >= 650
+            ? TargetPlatform.windows
+            : TargetPlatform.android;
         tester.view.physicalSize = size;
         await tester.pumpWidget(
           RepaintBoundary(
             key: boundaryKey,
             child: PlanivroApp(
               controller: workspace,
+              settings: settings,
               accountLabel: 'Войти в аккаунт',
               onProfile: (context, flush) => showAccountDialog(
                 context,
@@ -171,6 +182,16 @@ void main() {
       await tester.tap(find.text(note.title).first);
       await settleWorkspace(tester, workspace);
       await capture('notes-1440');
+      await settings.setTheme(ThemeMode.dark);
+      await tester.pumpAndSettle();
+      await capture('notes-dark-1440');
+      await tester.tap(find.widgetWithText(ListTile, 'Настройки'));
+      await tester.pumpAndSettle();
+      await capture('settings-dark-1440');
+      await tester.tap(find.byTooltip('Закрыть настройки'));
+      await tester.pumpAndSettle();
+      await settings.setTheme(ThemeMode.light);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Войти в аккаунт'));
       await waitForWorkspaceUI(
         tester,

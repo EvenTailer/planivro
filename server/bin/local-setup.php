@@ -80,4 +80,10 @@ foreach ($accounts['users'] as $account) {
 $instructions .= "Существующее локальное пространство приложения сохранено отдельно.\n"
     . "Данные для отдельной проверки владельца и MFA находятся в local-accounts.json рядом с этим файлом.\n";
 file_put_contents(dirname($file) . '/LOCAL-TEST-ACCOUNTS.txt', $instructions);
+file_put_contents(dirname($file) . '/LOCAL-OWNER-ACCOUNT.txt',
+    "Planivro: local development owner only\nAPI: http://127.0.0.1:18765/v1\n\n"
+    . "Email: {$accounts['ownerEmail']}\nPassword: {$accounts['ownerPassword']}\n"
+    . "Authenticator secret (TOTP, 6 digits, 30 seconds): {$accounts['ownerTotpSecret']}\n\n"
+    . "Add this secret to your authenticator, then enter its current code when signing in.\n"
+    . "Open Settings / Management after sign-in. Never commit or share this file.\n");
 echo "Local development accounts and confirmed owner MFA are ready. No production accounts were changed.\n";

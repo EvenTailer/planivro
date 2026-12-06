@@ -62,13 +62,16 @@ void main() {
       );
       expect(
         tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Высокий'))
-            .selected,
-        isTrue,
+            .widget<PopupMenuButton<TaskPriority>>(
+              find.byKey(const ValueKey('task-priority-picker')),
+            )
+            .initialValue,
+        TaskPriority.high,
       );
-      await tester.runAsync(
-        () => tester.tap(find.widgetWithText(ChoiceChip, 'Низкий')),
-      );
+      await tester.tap(find.byKey(const ValueKey('task-priority-picker')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Низкий').last);
+      await tester.pumpAndSettle();
       await tester.runAsync(
         () => tester.enterText(title, 'Уточнённый сценарий'),
       );
@@ -141,7 +144,11 @@ void main() {
       find.byType(TextFormField).first,
       'Изменённая задача',
     );
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Средний'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('task-priority-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Средний').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Сохранить'));
     await waitForWorkspaceUI(
       tester,

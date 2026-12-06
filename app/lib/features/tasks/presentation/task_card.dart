@@ -31,20 +31,20 @@ class TaskCard extends StatelessWidget {
         .firstOrNull;
     return Material(
       key: ValueKey('task-card-${task.id}'),
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: task.priority == TaskPriority.none
-              ? PlanivroColors.border
-              : priorityColor(task.priority).withValues(alpha: .4),
+              ? Theme.of(context).colorScheme.outlineVariant
+              : priorityColor(task.priority, context).withValues(alpha: .4),
         ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => showTaskDialog(context, workspace, task: task),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+          padding: EdgeInsets.fromLTRB(4, 6, 4, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -55,18 +55,20 @@ class TaskCard extends StatelessWidget {
                     width: 48,
                     height: 48,
                     child: seriesOnly
-                        ? const Tooltip(
+                        ? Tooltip(
                             message: 'Серия. Отмечайте повторы в «Сегодня» или «Неделя».',
                             child: Icon(
                               Icons.repeat,
                               size: 20,
-                              color: PlanivroColors.muted,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           )
                         : Checkbox(
                             activeColor: task.priority == TaskPriority.none
                                 ? PlanivroColors.blue
-                                : priorityColor(task.priority),
+                                : priorityColor(task.priority, context),
                             value: occurrence.completed,
                             semanticLabel: occurrence.completed
                                 ? 'Вернуть в работу: ${task.title}'
@@ -84,7 +86,7 @@ class TaskCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 12, bottom: 10),
+                      padding: EdgeInsets.only(top: 12, bottom: 10),
                       child: Tooltip(
                         message: task.title,
                         child: Text(
@@ -96,8 +98,8 @@ class TaskCard extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                             height: 1.45,
                             color: occurrence.completed
-                                ? PlanivroColors.muted
-                                : PlanivroColors.ink,
+                                ? Theme.of(context).colorScheme.onSurfaceVariant
+                                : Theme.of(context).colorScheme.onSurface,
                             decoration: occurrence.completed
                                 ? TextDecoration.lineThrough
                                 : null,
@@ -108,16 +110,16 @@ class TaskCard extends StatelessWidget {
                   ),
                   PopupMenuButton<String>(
                     tooltip: 'Действия с задачей',
-                    icon: const Icon(Icons.more_horiz, size: 20),
-                    constraints: const BoxConstraints(minWidth: 210),
+                    icon: Icon(Icons.more_horiz, size: 20),
+                    constraints: BoxConstraints(minWidth: 210),
                     onSelected: (action) => _action(context, action),
                     itemBuilder: (_) => [
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'edit',
                         child: Text('Изменить задачу'),
                       ),
                       if (!seriesOnly && task.schedule == TaskSchedule.week)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'assign',
                           child: Text('Назначить день…'),
                         ),
@@ -131,7 +133,7 @@ class TaskCard extends StatelessWidget {
                           ),
                         ),
                       if (task.noteId != null && onOpenNote != null)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'note',
                           child: Text('Открыть заметку'),
                         ),
@@ -141,7 +143,7 @@ class TaskCard extends StatelessWidget {
                           task.recurrence.frequency == RepeatFrequency.none
                               ? 'Удалить задачу'
                               : 'Удалить всю серию',
-                          style: const TextStyle(color: Colors.red),
+                          style: TextStyle(color: Colors.red),
                         ),
                       ),
                     ],
@@ -155,7 +157,7 @@ class TaskCard extends StatelessWidget {
                   task.noteId != null ||
                   (showDate && occurrence.date != null))
                 Padding(
-                  padding: const EdgeInsets.only(left: 16, right: 12),
+                  padding: EdgeInsets.only(left: 16, right: 12),
                   child: Wrap(
                     spacing: 10,
                     runSpacing: 6,
@@ -170,7 +172,7 @@ class TaskCard extends StatelessWidget {
                                 child: Icon(
                                   Icons.flag,
                                   size: 13,
-                                  color: priorityColor(task.priority),
+                                  color: priorityColor(task.priority, context),
                                 ),
                               ),
                               TextSpan(
@@ -180,7 +182,7 @@ class TaskCard extends StatelessWidget {
                           ),
                           style: TextStyle(
                             fontSize: 12,
-                            color: priorityColor(task.priority),
+                            color: priorityColor(task.priority, context),
                           ),
                         ),
                       if (list != null)
@@ -195,7 +197,7 @@ class TaskCard extends StatelessWidget {
                                 shape: BoxShape.circle,
                               ),
                             ),
-                            const SizedBox(width: 6),
+                            SizedBox(width: 6),
                             Flexible(
                               child: Tooltip(
                                 message: list.name,
@@ -203,9 +205,11 @@ class TaskCard extends StatelessWidget {
                                   list.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: PlanivroColors.muted,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                                 ),
                               ),
@@ -222,32 +226,38 @@ class TaskCard extends StatelessWidget {
                                       : 'd MMM yyyy',
                                   'ru',
                                 ).format(occurrence.date!),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: PlanivroColors.muted,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       if (task.recurrence.frequency != RepeatFrequency.none)
-                        const Tooltip(
+                        Tooltip(
                           message: 'Повторяющаяся задача',
                           child: Icon(
                             Icons.repeat,
                             size: 15,
-                            color: PlanivroColors.muted,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       if (seriesOnly)
-                        const Text(
+                        Text(
                           'Серия · повторы в плане по дням',
                           style: TextStyle(
                             fontSize: 12,
-                            color: PlanivroColors.muted,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       if (task.scheduledTime != null)
                         Text(
                           task.scheduledTime!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: PlanivroColors.blue,
                           ),
@@ -257,18 +267,13 @@ class TaskCard extends StatelessWidget {
                           height: 44,
                           child: TextButton.icon(
                             onPressed: () => onOpenNote!(task.noteId!),
-                            icon: const Icon(
-                              Icons.description_outlined,
-                              size: 16,
-                            ),
-                            label: const Text(
+                            icon: Icon(Icons.description_outlined, size: 16),
+                            label: Text(
                               'Заметка',
                               style: TextStyle(fontSize: 12),
                             ),
                             style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
+                              padding: EdgeInsets.symmetric(horizontal: 6),
                             ),
                           ),
                         ),

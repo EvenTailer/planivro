@@ -15,11 +15,13 @@ import '../features/tasks/presentation/task_dialog.dart';
 import '../features/tasks/presentation/tasks_view.dart';
 import '../features/notes/presentation/notes_view.dart';
 import '../shared/ui/empty_state.dart';
-import '../shared/ui/planivro_colors.dart';
 import 'planivro_theme.dart';
+import '../features/settings/presentation/settings_controller.dart';
+import '../features/settings/presentation/settings_dialog.dart';
 import 'workspace_sidebar.dart';
+import 'workspace_header.dart';
 
-const _applicationVersion = String.fromEnvironment(
+final _applicationVersion = String.fromEnvironment(
   'FLUTTER_BUILD_NAME',
   defaultValue: 'development',
 );
@@ -29,6 +31,8 @@ class PlanivroApp extends StatelessWidget {
     super.key,
     required this.controller,
     this.onProfile,
+    this.settings,
+    this.onAdministration,
     this.onWorkspaceFlushChanged,
     this.accountLabel = 'Профиль',
     this.accountStatus = 'Локальное пространство',
@@ -37,27 +41,36 @@ class PlanivroApp extends StatelessWidget {
   final Future<void> Function(BuildContext, Future<bool> Function())? onProfile;
   final void Function(WorkspaceController, Future<bool> Function()?)?
   onWorkspaceFlushChanged;
+  final SettingsController? settings;
+  final Future<void> Function(BuildContext)? onAdministration;
   final String accountLabel;
   final String accountStatus;
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Planivro',
-    debugShowCheckedModeBanner: false,
-    theme: planivroTheme(),
-    locale: const Locale('ru'),
-    supportedLocales: const [Locale('ru'), Locale('en')],
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      localization.GlobalWidgetsLocalizations.delegate,
-      cupertino.GlobalCupertinoLocalizations.delegate,
-      FlutterQuillLocalizations.delegate,
-    ],
-    home: _WorkspaceShell(
-      workspace: controller,
-      onProfile: onProfile,
-      onWorkspaceFlushChanged: onWorkspaceFlushChanged,
-      accountLabel: accountLabel,
-      accountStatus: accountStatus,
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: settings ?? controller,
+    builder: (context, _) => MaterialApp(
+      title: 'Planivro',
+      debugShowCheckedModeBanner: false,
+      theme: planivroTheme(),
+      darkTheme: planivroTheme(dark: true),
+      themeMode: settings?.mode ?? ThemeMode.system,
+      locale: Locale('ru'),
+      supportedLocales: [Locale('ru'), Locale('en')],
+      localizationsDelegates: [
+        GlobalMaterialLocalizations.delegate,
+        localization.GlobalWidgetsLocalizations.delegate,
+        cupertino.GlobalCupertinoLocalizations.delegate,
+        FlutterQuillLocalizations.delegate,
+      ],
+      home: _WorkspaceShell(
+        workspace: controller,
+        onProfile: onProfile,
+        settings: settings,
+        onAdministration: onAdministration,
+        onWorkspaceFlushChanged: onWorkspaceFlushChanged,
+        accountLabel: accountLabel,
+        accountStatus: accountStatus,
+      ),
     ),
   );
 }
@@ -66,6 +79,8 @@ class _WorkspaceShell extends StatefulWidget {
   const _WorkspaceShell({
     required this.workspace,
     this.onProfile,
+    this.settings,
+    this.onAdministration,
     this.onWorkspaceFlushChanged,
     required this.accountLabel,
     required this.accountStatus,
@@ -74,6 +89,8 @@ class _WorkspaceShell extends StatefulWidget {
   final Future<void> Function(BuildContext, Future<bool> Function())? onProfile;
   final void Function(WorkspaceController, Future<bool> Function()?)?
   onWorkspaceFlushChanged;
+  final SettingsController? settings;
+  final Future<void> Function(BuildContext)? onAdministration;
   final String accountLabel;
   final String accountStatus;
   @override
@@ -81,6 +98,7 @@ class _WorkspaceShell extends StatefulWidget {
 }
 
 class _WorkspaceShellState extends State<_WorkspaceShell> {
+  late final _settings = widget.settings ?? SettingsController();
   String _section = 'week';
   String? _listId;
   String? _noteId;
@@ -156,8 +174,8 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
       context,
       widget.workspace,
       listId: _listId,
-      date: _section == 'today' ? DateTime.now() : null,
-      schedule: _section == 'week' ? TaskSchedule.week : null,
+      date: DateTime.now(),
+      schedule: TaskSchedule.day,
     );
     if (task != null && mounted) _showCreatedTask(task);
   }
@@ -223,6 +241,11 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
     }
   }
 
+  Future<void> _openAdministration() async {
+    if (!await _flushWorkspace() || !mounted) return;
+    await widget.onAdministration?.call(context);
+  }
+
   String get _title => switch (_section) {
     'week' => 'Моя неделя',
     'today' => 'Сегодня',
@@ -235,98 +258,60 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
   @override
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: {
-      const SingleActivator(LogicalKeyboardKey.keyN, control: true): _addTask,
-      const SingleActivator(
-        LogicalKeyboardKey.keyN,
-        control: true,
-        shift: true,
-      ): _addNote,
+      SingleActivator(LogicalKeyboardKey.keyN, control: true): _addTask,
+      SingleActivator(LogicalKeyboardKey.keyN, control: true, shift: true):
+          _addNote,
     },
     child: AnimatedBuilder(
       animation: widget.workspace,
       builder: (context, _) => LayoutBuilder(
         builder: (context, constraints) {
-          final desktop = constraints.maxWidth >= 1040;
+          final desktop =
+              constraints.maxWidth >= 900 &&
+              MediaQuery.viewInsetsOf(context).bottom == 0;
           final compact = constraints.maxWidth < 650;
           final selectedList = _selectedList;
           final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
           final showSearch = !keyboardVisible || _searchFocus.hasFocus;
           return Scaffold(
             key: _scaffold,
-            backgroundColor: PlanivroColors.canvas,
+            backgroundColor: Theme.of(context)
+                .colorScheme
+                .surfaceContainerLowest,
             drawer: desktop
                 ? null
                 : Drawer(width: 280, child: SafeArea(child: _sidebar())),
             body: SafeArea(
               child: Row(
                 children: [
-                  if (desktop) SizedBox(width: 232, child: _sidebar()),
+                  if (desktop) SizedBox(width: 224, child: _sidebar()),
                   Expanded(
                     child: Column(
                       children: [
-                        Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            border: Border(
-                              bottom: BorderSide(color: PlanivroColors.border),
-                            ),
-                          ),
-                          padding: EdgeInsets.fromLTRB(
-                            compact ? 12 : 26,
-                            17,
-                            compact ? 12 : 26,
-                            17,
-                          ),
-                          child: Column(
-                            children: [
-                              Row(
-                                children: [
-                                  if (!desktop)
-                                    IconButton(
-                                      tooltip: 'Открыть меню',
-                                      onPressed: () =>
-                                          _scaffold.currentState!.openDrawer(),
-                                      icon: const Icon(Icons.menu),
-                                    ),
-                                  Expanded(
-                                    child: Text(
-                                      _title,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -.6,
-                                      ),
-                                    ),
-                                  ),
-                                  if (!compact && !keyboardVisible)
-                                    ..._creationButtons(),
-                                ],
-                              ),
-                              if (compact && !keyboardVisible) ...[
-                                const SizedBox(height: 12),
-                                Row(children: _creationButtons(expand: true)),
-                              ],
-                              if (selectedList != null &&
-                                  MediaQuery.viewInsetsOf(context).bottom == 0)
-                                ListActions(
-                                  onRename: () => showListDialog(
-                                    context,
-                                    widget.workspace,
-                                    list: selectedList,
-                                  ),
-                                  onDelete: () => _deleteList(selectedList),
+                        WorkspaceHeader(
+                          title: _title,
+                          desktop: desktop,
+                          compact: compact,
+                          onMenu: () => _scaffold.currentState!.openDrawer(),
+                          onAddNote: keyboardVisible ? null : _addNote,
+                          onRenameList: selectedList == null
+                              ? null
+                              : () => showListDialog(
+                                  context,
+                                  widget.workspace,
+                                  list: selectedList,
                                 ),
-                            ],
-                          ),
+                          onDeleteList: selectedList == null
+                              ? null
+                              : () => _deleteList(selectedList),
                         ),
                         if (showSearch)
                           Padding(
                             padding: EdgeInsets.fromLTRB(
                               compact ? 16 : 28,
-                              18,
+                              12,
                               compact ? 16 : 28,
-                              16,
+                              12,
                             ),
                             child: TextField(
                               controller: _searchController,
@@ -337,7 +322,7 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
                                 hintText: _section == 'notes'
                                     ? 'Найти заметку'
                                     : 'Найти задачу',
-                                prefixIcon: const Icon(Icons.search, size: 21),
+                                prefixIcon: Icon(Icons.search, size: 21),
                                 suffixIcon: _search.isEmpty
                                     ? null
                                     : IconButton(
@@ -346,11 +331,11 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
                                           _searchController.clear();
                                           setState(() => _search = '');
                                         },
-                                        icon: const Icon(Icons.close, size: 18),
+                                        icon: Icon(Icons.close, size: 18),
                                       ),
-                                contentPadding: const EdgeInsets.symmetric(
+                                contentPadding: EdgeInsets.symmetric(
                                   horizontal: 16,
-                                  vertical: 13,
+                                  vertical: 9,
                                 ),
                               ),
                             ),
@@ -400,15 +385,6 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
       ),
     ),
   );
-  List<Widget> _creationButtons({bool expand = false}) {
-    final note = OutlinedButton.icon(
-      onPressed: _addNote,
-      icon: const Icon(Icons.note_add_outlined, size: 19),
-      label: const Text('Добавить заметку'),
-    );
-    return [if (expand) Expanded(child: note) else note];
-  }
-
   TaskList? get _selectedList =>
       widget.workspace.lists.where((list) => list.id == _listId).firstOrNull;
 
@@ -439,12 +415,25 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
     onProfile: widget.onProfile == null
         ? null
         : () => widget.onProfile!(context, _flushWorkspace),
+    onSettings: () => showSettingsDialog(
+      context,
+      _settings,
+      onProfile: widget.onProfile == null
+          ? null
+          : () => widget.onProfile!(context, _flushWorkspace),
+      onAdministration: widget.onAdministration == null
+          ? null
+          : _openAdministration,
+    ),
+    onAdministration: widget.onAdministration == null
+        ? null
+        : _openAdministration,
     onAbout: () => showAboutDialog(
       context: context,
       applicationName: 'Planivro',
       applicationVersion: '$_applicationVersion · ранняя версия',
       children: [
-        const Text(
+        Text(
           'Задачи и заметки работают без интернета. Вход и профиль доступны при подключении к серверу. Данные пока хранятся на устройстве; синхронизация и обновления через интернет ещё не подключены.',
         ),
       ],

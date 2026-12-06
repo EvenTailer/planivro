@@ -63,14 +63,13 @@ void main() {
           reason: 'Initial week must render without overflow',
         );
         expect(find.byType(FloatingActionButton), findsOneWidget);
-        expect(
-          find.widgetWithText(OutlinedButton, 'Добавить заметку'),
-          findsOneWidget,
-        );
+        expect(find.byTooltip('Добавить заметку'), findsOneWidget);
 
         for (final label in ['Все задачи', 'Сегодня', 'Заметки', 'Неделя']) {
           debugPrint('QA navigation: $label at $size');
-          await tester.tap(find.byTooltip('Открыть меню'));
+          if (find.byTooltip('Открыть меню').evaluate().isNotEmpty) {
+            await tester.tap(find.byTooltip('Открыть меню'));
+          }
           await settleWorkspace(tester, workspace);
           await tester.tap(find.widgetWithText(ListTile, label));
           await settleWorkspace(tester, workspace);
@@ -126,9 +125,7 @@ void main() {
         );
         await tester.tap(find.text('Отмена'));
         await settleWorkspace(tester, workspace);
-        await tester.tap(
-          find.widgetWithText(OutlinedButton, 'Добавить заметку'),
-        );
+        await tester.tap(find.byTooltip('Добавить заметку'));
         debugPrint('QA note creation requested at $size');
         await settleWorkspace(tester, workspace);
         await waitForWorkspaceUI(

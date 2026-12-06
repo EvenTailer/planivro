@@ -46,7 +46,7 @@ void main() {
     );
     await settleWorkspace(tester, workspace);
     inventory('NOTES');
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Добавить заметку'));
+    await tester.tap(find.byTooltip('Добавить заметку'));
     await waitForWorkspaceUI(
       tester,
       () =>
@@ -142,7 +142,7 @@ void main() {
       );
     }
     await flush();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Добавить заметку'));
+    await tester.tap(find.byTooltip('Добавить заметку'));
     await waitForWorkspaceUI(
       tester,
       () =>

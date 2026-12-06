@@ -7,6 +7,10 @@ import 'workspace_harness.dart';
 Finder get taskModalTitle => find.byKey(const ValueKey('task-dialog-title'));
 
 Future<void> openTaskModal(WidgetTester tester, {Finder? trigger}) async {
+  if (trigger != null) {
+    await tester.ensureVisible(trigger);
+    await tester.pumpAndSettle();
+  }
   await tester.tap(trigger ?? find.byKey(const ValueKey('add-task-floating')));
   await waitForWorkspaceUI(
     tester,

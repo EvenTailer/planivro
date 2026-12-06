@@ -271,6 +271,7 @@ class AccountController extends ChangeNotifier {
     String method = 'POST',
     Map<String, Object?> body = const {},
     bool refreshBeforeRequest = true,
+    bool owner = false,
   }) async {
     var current = session;
     final endpoint = _endpoint();
@@ -296,6 +297,7 @@ class AccountController extends ChangeNotifier {
         method: method,
         body: body,
         token: current.accessToken,
+        owner: owner,
       );
       _check(epoch);
       return result;
@@ -328,6 +330,7 @@ class AccountController extends ChangeNotifier {
           method: method,
           body: body,
           token: refreshed.accessToken,
+          owner: owner,
         );
         _check(epoch);
         return result;

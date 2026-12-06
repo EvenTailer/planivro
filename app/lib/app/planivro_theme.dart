@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter/foundation.dart';
+
 import '../shared/ui/planivro_colors.dart';
 
-ThemeData planivroTheme() {
-  final scheme =
+ThemeData planivroTheme({bool dark = false}) {
+  final desktop = defaultTargetPlatform == TargetPlatform.windows;
+  var scheme =
       ColorScheme.fromSeed(
         seedColor: PlanivroColors.blue,
         brightness: Brightness.light,
@@ -12,96 +15,113 @@ ThemeData planivroTheme() {
         primary: PlanivroColors.blue,
         onPrimary: Colors.white,
         primaryContainer: PlanivroColors.blueSoft,
-        onPrimaryContainer: const Color(0xFF2449C6),
-        secondary: const Color(0xFF526079),
+        onPrimaryContainer: Color(0xFF2449C6),
+        secondary: Color(0xFF526079),
         onSecondary: Colors.white,
-        secondaryContainer: const Color(0xFFEEF0ED),
+        secondaryContainer: Color(0xFFEEF0ED),
         onSecondaryContainer: PlanivroColors.ink,
-        tertiary: const Color(0xFF526079),
-        tertiaryContainer: const Color(0xFFE8EDF5),
+        tertiary: Color(0xFF526079),
+        tertiaryContainer: Color(0xFFE8EDF5),
         onTertiaryContainer: PlanivroColors.ink,
         surfaceContainerLowest: Colors.white,
-        surfaceContainerLow: const Color(0xFFF7F7F5),
-        surfaceContainer: const Color(0xFFF0F1EE),
-        surfaceContainerHigh: const Color(0xFFECEEE9),
-        surfaceContainerHighest: const Color(0xFFE1E5E1),
+        surfaceContainerLow: Color(0xFFF7F7F5),
+        surfaceContainer: Color(0xFFF0F1EE),
+        surfaceContainerHigh: Color(0xFFECEEE9),
+        surfaceContainerHighest: Color(0xFFE1E5E1),
       );
+  if (dark) {
+    scheme =
+        ColorScheme.fromSeed(
+          seedColor: PlanivroColors.blue,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: Color(0xFF93ADFF),
+          onPrimary: Color(0xFF152345),
+          primaryContainer: Color(0xFF28385C),
+          onPrimaryContainer: Color(0xFFDCE5FF),
+          surface: Color(0xFF202228),
+          surfaceContainerLowest: Color(0xFF17191F),
+          surfaceContainerLow: Color(0xFF1C1E25),
+          outlineVariant: Color(0xFF353943),
+          onSurface: Color(0xFFE4E7EF),
+          onSurfaceVariant: Color(0xFFA1A9B9),
+        );
+  }
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: PlanivroColors.canvas,
+    canvasColor: scheme.surface,
+    cardColor: scheme.surface,
+    iconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 18),
+    scaffoldBackgroundColor: scheme.surfaceContainerLowest,
     fontFamily: 'Segoe UI',
-    visualDensity: VisualDensity.standard,
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+    visualDensity: desktop ? VisualDensity.compact : VisualDensity.standard,
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: PlanivroColors.blue,
       foregroundColor: Colors.white,
       elevation: 4,
       shape: CircleBorder(),
     ),
-    textTheme: const TextTheme(
+    textTheme: TextTheme(
       headlineMedium: TextStyle(
-        fontSize: 28,
+        fontSize: 24,
         height: 1.2,
         fontWeight: FontWeight.w600,
-        color: PlanivroColors.ink,
+        color: scheme.onSurface,
       ),
       titleLarge: TextStyle(
-        fontSize: 21,
+        fontSize: 18,
         fontWeight: FontWeight.w600,
-        color: PlanivroColors.ink,
+        color: scheme.onSurface,
       ),
       titleMedium: TextStyle(
-        fontSize: 16,
+        fontSize: 14,
         fontWeight: FontWeight.w600,
-        color: PlanivroColors.ink,
+        color: scheme.onSurface,
       ),
-      bodyLarge: TextStyle(
-        fontSize: 16,
-        height: 1.5,
-        color: PlanivroColors.ink,
-      ),
+      bodyLarge: TextStyle(fontSize: 14, height: 1.5, color: scheme.onSurface),
       bodyMedium: TextStyle(
         fontSize: 14,
         height: 1.45,
-        color: PlanivroColors.ink,
+        color: scheme.onSurface,
       ),
       bodySmall: TextStyle(
         fontSize: 12,
         height: 1.4,
-        color: PlanivroColors.muted,
+        color: scheme.onSurfaceVariant,
       ),
     ),
-    dividerColor: PlanivroColors.border,
-    dividerTheme: const DividerThemeData(
-      color: PlanivroColors.border,
-      thickness: 1,
-    ),
+    dividerColor: scheme.outlineVariant,
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      fillColor: scheme.surface,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: desktop ? 10 : 12,
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: PlanivroColors.border),
+        borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: PlanivroColors.border),
+        borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: PlanivroColors.blue, width: 1.5),
+        borderSide: BorderSide(color: PlanivroColors.blue, width: 1.5),
       ),
-      labelStyle: const TextStyle(color: PlanivroColors.muted),
+      labelStyle: TextStyle(color: scheme.onSurfaceVariant),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 48),
+        minimumSize: Size(desktop ? 32 : 44, desktop ? 32 : 44),
         backgroundColor: PlanivroColors.blue,
         foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
+        padding: EdgeInsets.symmetric(horizontal: 18),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        textStyle: const TextStyle(
+        textStyle: TextStyle(
           fontFamily: 'Segoe UI',
           fontSize: 14,
           fontWeight: FontWeight.w600,
@@ -110,26 +130,32 @@ ThemeData planivroTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        foregroundColor: PlanivroColors.ink,
-        backgroundColor: Colors.white,
-        side: const BorderSide(color: PlanivroColors.border),
+        minimumSize: Size(desktop ? 32 : 44, desktop ? 32 : 44),
+        foregroundColor: scheme.onSurface,
+        backgroundColor: scheme.surface,
+        side: BorderSide(color: scheme.outlineVariant),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: 16),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        foregroundColor: PlanivroColors.muted,
+        minimumSize: Size(desktop ? 32 : 44, desktop ? 32 : 44),
+        foregroundColor: scheme.onSurfaceVariant,
       ),
     ),
     checkboxTheme: CheckboxThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      titleTextStyle: TextStyle(
+        fontFamily: 'Segoe UI',
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        color: scheme.onSurface,
+      ),
+      backgroundColor: scheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

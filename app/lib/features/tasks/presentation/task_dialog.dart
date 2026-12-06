@@ -15,6 +15,7 @@ Future<PlanivroTask?> showTaskDialog(
   DateTime? date,
   TaskSchedule? schedule,
   String? listId,
+  bool fixedDay = false,
 }) => showDialog<PlanivroTask>(
   context: context,
   barrierDismissible: false,
@@ -24,6 +25,7 @@ Future<PlanivroTask?> showTaskDialog(
     date: date,
     schedule: schedule,
     listId: listId,
+    fixedDay: fixedDay,
   ),
 );
 
@@ -34,12 +36,14 @@ class _TaskDialog extends StatefulWidget {
     this.date,
     this.schedule,
     this.listId,
+    this.fixedDay = false,
   });
   final WorkspaceController workspace;
   final PlanivroTask? task;
   final DateTime? date;
   final TaskSchedule? schedule;
   final String? listId;
+  final bool fixedDay;
   @override
   State<_TaskDialog> createState() => _TaskDialogState();
 }
@@ -75,18 +79,23 @@ class _TaskDialogState extends State<_TaskDialog> {
         : TaskDraft(
             schedule:
                 widget.schedule ??
-                (widget.date == null
-                    ? TaskSchedule.unscheduled
-                    : TaskSchedule.day),
+                (widget.date == null ? TaskSchedule.day : TaskSchedule.day),
             plannedDate: widget.date ?? dateOnly(DateTime.now()),
             listId: widget.listId,
             userEdited: false,
           );
+    if (task == null && widget.fixedDay && widget.date != null) {
+      _draft = _draft.copyWith(
+        schedule: TaskSchedule.day,
+        plannedDate: widget.date,
+      );
+    }
     _title = TextEditingController(text: _draft.title);
   }
 
   void _change(TaskDraft draft) {
     if (!mounted || _saving) return;
+    draft = draft.copyWith(title: _title.text);
     setState(() => _draft = draft.copyWith(userEdited: true));
     if (_creating) unawaited(_persist(_draft));
   }
@@ -186,35 +195,21 @@ class _TaskDialogState extends State<_TaskDialog> {
       if (!didPop) unawaited(_close());
     },
     child: AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       title: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: PlanivroColors.blueSoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.task_alt_rounded,
-              color: PlanivroColors.blue,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Text(_creating ? 'Добавить задачу' : 'Изменить задачу'),
           ),
           IconButton(
             tooltip: 'Закрыть',
             onPressed: _saving ? null : _close,
-            icon: const Icon(Icons.close, size: 20),
+            icon: Icon(Icons.close, size: 20),
           ),
         ],
       ),
       content: SizedBox(
-        width: 560,
+        width: 440,
         child: SingleChildScrollView(
           child: Form(
             key: _form,
@@ -223,23 +218,29 @@ class _TaskDialogState extends State<_TaskDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextFormField(
-                  key: const ValueKey('task-dialog-title'),
+                  key: ValueKey('task-dialog-title'),
                   controller: _title,
                   focusNode: _titleFocus,
                   enabled: !_saving,
                   autofocus: true,
                   maxLength: 300,
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
                   minLines: 1,
                   maxLines: 3,
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _save(),
                   textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(
-                    fontSize: 19,
+                  style: TextStyle(
+                    fontSize: 16,
                     height: 1.4,
                     fontWeight: FontWeight.w500,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Что нужно сделать',
                     hintText: 'Название задачи',
                   ),
@@ -248,12 +249,13 @@ class _TaskDialogState extends State<_TaskDialog> {
                       ? 'Введите название задачи'
                       : null,
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 TaskScheduleFields(
                   draft: _draft,
+                  fixedDay: widget.fixedDay,
                   onChanged: _saving ? null : _change,
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Divider(height: 1),
                 ),
@@ -263,19 +265,16 @@ class _TaskDialogState extends State<_TaskDialog> {
                       ? null
                       : (value) => _change(_draft.copyWith(priority: value)),
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
                 DropdownButtonFormField<String>(
                   initialValue: _draft.listId ?? '',
                   isExpanded: true,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Список',
                     prefixIcon: Icon(Icons.list_alt_outlined, size: 20),
                   ),
                   items: [
-                    const DropdownMenuItem(
-                      value: '',
-                      child: Text('Без списка'),
-                    ),
+                    DropdownMenuItem(value: '', child: Text('Без списка')),
                     for (final list in widget.workspace.lists)
                       DropdownMenuItem(
                         value: list.id,
@@ -292,19 +291,16 @@ class _TaskDialogState extends State<_TaskDialog> {
                         ),
                 ),
                 if (widget.workspace.notes.isNotEmpty) ...[
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     initialValue: _draft.noteId ?? '',
                     isExpanded: true,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Связанная заметка',
                       prefixIcon: Icon(Icons.description_outlined, size: 20),
                     ),
                     items: [
-                      const DropdownMenuItem(
-                        value: '',
-                        child: Text('Без заметки'),
-                      ),
+                      DropdownMenuItem(value: '', child: Text('Без заметки')),
                       for (final note in widget.workspace.notes)
                         DropdownMenuItem(
                           value: note.id,
@@ -324,54 +320,23 @@ class _TaskDialogState extends State<_TaskDialog> {
                           ),
                   ),
                 ],
-                const SizedBox(height: 16),
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.notifications_none,
-                      size: 18,
-                      color: PlanivroColors.muted,
-                    ),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Системные напоминания ещё не подключены',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: PlanivroColors.muted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
                 if (widget.task?.repeats ?? false)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 12),
                     child: Text(
                       'Изменения применятся ко всей серии задач.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: PlanivroColors.muted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
                 if (_draftError != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      _draftError!,
-                      style: const TextStyle(color: PlanivroColors.coral),
-                    ),
-                  ),
-                if (_creating)
-                  const Padding(
                     padding: EdgeInsets.only(top: 12),
                     child: Text(
-                      'Незавершённая задача сохранится как черновик на этом устройстве',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: PlanivroColors.muted,
-                      ),
+                      _draftError!,
+                      style: TextStyle(color: PlanivroColors.coral),
                     ),
                   ),
               ],
@@ -380,13 +345,10 @@ class _TaskDialogState extends State<_TaskDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: _saving ? null : _close,
-          child: const Text('Отмена'),
-        ),
+        TextButton(onPressed: _saving ? null : _close, child: Text('Отмена')),
         FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: const Icon(Icons.check, size: 18),
+          icon: Icon(Icons.check, size: 18),
           label: Text(
             _saving
                 ? 'Сохранение…'

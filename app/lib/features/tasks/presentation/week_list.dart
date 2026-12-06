@@ -59,7 +59,7 @@ class _WeekListState extends State<WeekList> {
         )
         .toList();
     if (days.isEmpty && weekly.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.search,
         title: 'Ничего не найдено',
         message: 'Попробуйте другое название или другую неделю.',
@@ -102,7 +102,7 @@ class _WeekListState extends State<WeekList> {
     return CustomScrollView(
       key: ValueKey('${widget.week}/${widget.revealTaskId}/${widget.query}'),
       center: centerWeekly
-          ? const ValueKey('week-list-weekly')
+          ? ValueKey('week-list-weekly')
           : ValueKey('week-list-${dateKey(centerDay!)}'),
       slivers: [
         if (includeWeekly)
@@ -114,44 +114,43 @@ class _WeekListState extends State<WeekList> {
 
   List<Widget> _weekly(List<TaskOccurrence> items) => [
     SliverToBoxAdapter(
-      key: const ValueKey('week-list-weekly'),
+      key: ValueKey('week-list-weekly'),
       child: Row(
         children: [
-          const Icon(
-            Icons.date_range_outlined,
-            size: 20,
-            color: PlanivroColors.blue,
-          ),
-          const SizedBox(width: 8),
-          const Expanded(
+          Icon(Icons.date_range_outlined, size: 20, color: PlanivroColors.blue),
+          SizedBox(width: 8),
+          Expanded(
             child: Text(
               'На неделю',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
           ),
           TextButton.icon(
-            key: const ValueKey('add-weekly'),
+            key: ValueKey('add-weekly'),
             onPressed: widget.onAddWeekly,
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Добавить'),
+            icon: Icon(Icons.add, size: 18),
+            label: Text('Добавить'),
           ),
         ],
       ),
     ),
     if (items.isEmpty)
-      const SliverToBoxAdapter(
+      SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.only(bottom: 12),
           child: Text(
             'Задачи без конкретного дня',
-            style: TextStyle(fontSize: 13, color: PlanivroColors.muted),
+            style: TextStyle(
+              fontSize: 13,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
     SliverList(
       delegate: SliverChildBuilderDelegate(
         (_, index) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: EdgeInsets.only(bottom: 8),
           child: TaskCard(
             occurrence: items[index],
             workspace: widget.workspace,
@@ -161,7 +160,7 @@ class _WeekListState extends State<WeekList> {
         childCount: items.length,
       ),
     ),
-    const SliverToBoxAdapter(child: SizedBox(height: 16)),
+    SliverToBoxAdapter(child: SizedBox(height: 16)),
   ];
 
   List<Widget> _day(DateTime day, DateTime centerDay, TaskOccurrence? target) {
@@ -186,27 +185,27 @@ class _WeekListState extends State<WeekList> {
             Expanded(
               child: Text(
                 DateFormat('EEEE, d MMMM', 'ru').format(day),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
               ),
             ),
             TextButton.icon(
               onPressed: () => widget.onAdd(day),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Добавить'),
+              icon: Icon(Icons.add, size: 18),
+              label: Text('Добавить'),
             ),
           ],
         ),
       ),
       if (ordered.isEmpty)
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.only(top: 4, bottom: 8),
             child: Text(
               'Пока без задач',
-              style: TextStyle(color: PlanivroColors.muted, fontSize: 13),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 13,
+              ),
             ),
           ),
         ),
@@ -214,7 +213,7 @@ class _WeekListState extends State<WeekList> {
         delegate: SliverChildBuilderDelegate(
           (context, index) => Padding(
             key: ordered[index].key == target?.key ? _target : null,
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.only(bottom: 8),
             child: TaskCard(
               occurrence: ordered[index],
               workspace: widget.workspace,

@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 
-import '../../../shared/ui/planivro_colors.dart';
-
 class NoteFormattingToolbar extends StatelessWidget {
   const NoteFormattingToolbar({
     super.key,
@@ -39,16 +37,43 @@ class NoteFormattingToolbar extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: PlanivroColors.border),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
             borderRadius: BorderRadius.circular(10),
           ),
-          padding: const EdgeInsets.all(6),
+          padding: EdgeInsets.all(6),
           child: quill.QuillSimpleToolbar(
             controller: controller,
-            config: const quill.QuillSimpleToolbarConfig(
+            config: quill.QuillSimpleToolbarConfig(
+              color: Theme.of(context).colorScheme.surface,
               buttonOptions: quill.QuillSimpleToolbarButtonOptions(
+                selectHeaderStyleDropdownButton:
+                    quill.QuillToolbarSelectHeaderStyleDropdownButtonOptions(
+                      textStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                base: quill.QuillToolbarBaseButtonOptions(
+                  iconSize: 18,
+                  iconTheme: quill.QuillIconTheme(
+                    iconButtonUnselectedData: quill.IconButtonData(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      disabledColor: Theme.of(context)
+                          .colorScheme
+                          .onSurfaceVariant
+                          .withValues(alpha: .45),
+                    ),
+                    iconButtonSelectedData: quill.IconButtonData(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
                 fontSize: quill.QuillToolbarFontSizeButtonOptions(
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                   items: {
                     '10': '10',
                     '12': '12',
@@ -93,7 +118,7 @@ class NoteFormattingToolbar extends StatelessWidget {
               showRedo: true,
               showDirection: false,
               showSearchButton: false,
-              multiRowsDisplay: true,
+              multiRowsDisplay: false,
             ),
           ),
         ),

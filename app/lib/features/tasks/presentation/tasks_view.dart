@@ -41,7 +41,7 @@ class TasksView extends StatefulWidget {
 class _TasksViewState extends State<TasksView> {
   DateTime _selectedWeek = weekStart(DateTime.now());
   late bool _board = widget.mode == TasksViewMode.week;
-  TaskQuery _query = const TaskQuery();
+  TaskQuery _query = TaskQuery();
   String? _revealTaskId;
   bool _restored = false;
 
@@ -131,23 +131,17 @@ class _TasksViewState extends State<TasksView> {
 
   Future<void> _add({DateTime? date, TaskSchedule? schedule}) async {
     final selectedSchedule =
-        schedule ??
-        (date != null
-            ? TaskSchedule.day
-            : _planning
-            ? TaskSchedule.week
-            : widget.mode == TasksViewMode.today
-            ? TaskSchedule.day
-            : TaskSchedule.unscheduled);
+        schedule ?? (date != null ? TaskSchedule.day : TaskSchedule.day);
     final selectedDate = selectedSchedule == TaskSchedule.unscheduled
         ? null
-        : date ?? (_planning ? _monday : _today);
+        : date ?? _today;
     final task = await showTaskDialog(
       context,
       widget.workspace,
       date: selectedDate,
       schedule: selectedSchedule,
       listId: widget.listId,
+      fixedDay: date != null && selectedSchedule == TaskSchedule.day,
     );
     if (task != null && mounted) _created(task);
   }
@@ -200,17 +194,18 @@ class _TasksViewState extends State<TasksView> {
           right: 20,
           bottom: 20,
           child: FloatingActionButton(
-            key: const ValueKey('add-task-floating'),
+            mini: true,
+            key: ValueKey('add-task-floating'),
             heroTag: _storageId,
             tooltip: 'Добавить задачу',
             onPressed: _add,
-            shape: const CircleBorder(),
+            shape: CircleBorder(),
             backgroundColor: PlanivroColors.blue,
             foregroundColor: Colors.white,
             elevation: 0,
             focusElevation: 2,
             highlightElevation: 2,
-            child: const Icon(Icons.add, size: 28),
+            child: Icon(Icons.add, size: 22),
           ),
         ),
       ],
@@ -284,10 +279,10 @@ class _TasksViewState extends State<TasksView> {
               child: Text('На другие даты: $otherDates · показать в списке'),
             ),
           ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         Expanded(
           child: _hasConstraints && items.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.search,
                   title: 'На этой неделе нет совпадений',
                   message:
@@ -331,7 +326,7 @@ class _TasksViewState extends State<TasksView> {
 
   Widget _viewSwitch() => SegmentedButton<bool>(
     showSelectedIcon: false,
-    segments: const [
+    segments: [
       ButtonSegment(
         value: true,
         label: Text('Канбан'),
@@ -383,12 +378,14 @@ class _TasksViewState extends State<TasksView> {
               widget.mode == TasksViewMode.today
                   ? DateFormat('EEEE, d MMMM', 'ru').format(today)
                   : 'Задачи с датой, на неделю и без даты',
-              style: const TextStyle(color: PlanivroColors.muted),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             _filters(items.length),
           ],
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         Expanded(
           child: items.isEmpty
               ? EmptyState(
@@ -407,15 +404,15 @@ class _TasksViewState extends State<TasksView> {
                                 ? today
                                 : null,
                           ),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Добавить задачу'),
+                          icon: Icon(Icons.add),
+                          label: Text('Добавить задачу'),
                         ),
                 )
               : ListView.separated(
                   key: ValueKey('tasks-$_revealTaskId'),
-                  padding: const EdgeInsets.only(bottom: 96),
+                  padding: EdgeInsets.only(bottom: 96),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => SizedBox(height: 10),
                   itemBuilder: (_, index) => TaskCard(
                     occurrence: items[index],
                     workspace: widget.workspace,
