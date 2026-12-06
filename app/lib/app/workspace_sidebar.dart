@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../features/lists/data/task_list.dart';
+import '../features/lists/domain/task_list.dart';
 import '../shared/ui/planivro_colors.dart';
 
 class WorkspaceSidebar extends StatelessWidget {

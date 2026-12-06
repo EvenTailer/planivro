@@ -1,3 +1,5 @@
+import 'support/workspace_database.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -5,10 +7,67 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/features/tasks/presentation/task_repeat_dialog.dart';
 
+import 'support/workspace_harness.dart';
+
 void main() {
+  testWidgets('automatic cross-week reveal preserves the next task day', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final workspace = (await tester.runAsync(
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+    ))!;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpWorkspaceOperation(tester, workspace.close);
+    });
+    final futureDay = DateTime(2035, 6, 13);
+    await tester.runAsync(
+      () => workspace.saveTaskDraft(
+        TaskDraft(
+          title: 'Первая задача на день',
+          schedule: TaskSchedule.day,
+          plannedDate: futureDay,
+        ),
+      ),
+    );
+    await tester.pumpWidget(PlanivroApp(controller: workspace));
+    await settleWorkspace(tester, workspace);
+    await tester.tap(find.byTooltip('Добавить задачу из строки'));
+    await settleWorkspace(tester, workspace);
+    expect(workspace.tasks.single.plannedDate, futureDay);
+    final field = find.byKey(const ValueKey('quick-task-title'));
+    await tester.enterText(field, 'Вторая задача на тот же день');
+    await settleWorkspace(tester, workspace);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settleWorkspace(tester, workspace);
+    final second = workspace.tasks.singleWhere(
+      (task) => task.title == 'Вторая задача на тот же день',
+    );
+    expect(second.schedule, TaskSchedule.day);
+    expect(second.plannedDate, futureDay);
+
+    await tester.ensureVisible(find.byTooltip('Следующая неделя'));
+    await tester.tap(find.byTooltip('Следующая неделя').hitTestable());
+    await settleWorkspace(tester, workspace);
+    await tester.enterText(field, 'Задача после ручного выбора недели');
+    await settleWorkspace(tester, workspace);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settleWorkspace(tester, workspace);
+    final third = workspace.tasks.singleWhere(
+      (task) => task.title == 'Задача после ручного выбора недели',
+    );
+    expect(third.schedule, TaskSchedule.week);
+    expect(third.plannedDate, addCalendarDays(weekStart(futureDay), 7));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'bottom entry creates one weekly task with Enter and keeps focus',
     (tester) async {
@@ -17,7 +76,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final workspace = (await tester.runAsync(
-        () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
       addTearDown(() => tester.runAsync(workspace.close));
       await tester.pumpWidget(PlanivroApp(controller: workspace));
@@ -56,7 +115,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final workspace = (await tester.runAsync(
-        () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
       addTearDown(() => tester.runAsync(workspace.close));
       await tester.pumpWidget(PlanivroApp(controller: workspace));
@@ -65,7 +124,7 @@ void main() {
       await tester.runAsync(() async {
         await tester.enterText(field, 'Не потерять ввод');
         await workspace.flushPendingWrites();
-        await workspace.database.customStatement(
+        await databaseOf(workspace).customStatement(
           "CREATE TEMP TRIGGER fail_quick BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'test-write-error'); END",
         );
       });
@@ -87,7 +146,7 @@ void main() {
       expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
       expect(tester.takeException(), isNull);
       await tester.runAsync(() async {
-        await workspace.database.customStatement('DROP TRIGGER fail_quick');
+        await databaseOf(workspace).customStatement('DROP TRIGGER fail_quick');
         await tester.testTextInput.receiveAction(TextInputAction.done);
         await workspace.refresh();
       });

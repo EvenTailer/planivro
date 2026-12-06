@@ -1,0 +1,103 @@
+<?php
+declare(strict_types=1);
+
+namespace Planivro\Sync;
+
+use InvalidArgumentException;
+use Planivro\Notes\NoteValidator;
+use Planivro\Shared\ApiError;
+use Planivro\Shared\ContentValues as Values;
+use Planivro\Shared\Database;
+use Planivro\Tasks\TaskValidator;
+
+final class ContentValidator
+{
+    public function __construct(
+        private readonly Database $database,
+        private readonly TaskValidator $tasks,
+        private readonly NoteValidator $notes,
+    ) {}
+
+    public function validate(string $userId, string $kind, string $id, array $data): array
+    {
+        try {
+            Values::id($id, $kind === 'occurrence');
+            $validated = match ($kind) {
+                'task' => $this->task($userId, $id, $data),
+                'note' => $this->notes->validate($data, $id),
+                'list' => $this->taskList($userId, $id, $data),
+                'occurrence' => $this->occurrence($userId, $id, $data),
+                default => Values::invalid('Unsupported content type.'),
+            };
+            return $validated;
+        } catch (InvalidArgumentException $error) {
+            throw new ApiError(422, 'invalid_content', $error->getMessage());
+        }
+    }
+
+    private function task(string $userId, string $id, array $data): array
+    {
+        $task = $this->tasks->validate($data, $id);
+        foreach (['listId' => 'list', 'noteId' => 'note'] as $field => $kind) {
+            if ($task[$field] !== null) {
+                $this->reference($userId, $kind, $task[$field]);
+            }
+        }
+        return $task;
+    }
+
+    private function taskList(string $userId, string $id, array $data): array
+    {
+        Values::fields($data, ['id', 'name', 'color'], ['id', 'name', 'color']);
+        if ($data['id'] !== $id || !is_int($data['color']) || $data['color'] < 0 || $data['color'] > 4294967295) {
+            Values::invalid('Invalid list identity or color.');
+        }
+        $name = Values::text($data['name'], 80);
+        $others = $this->database->all(
+            "SELECT id, payload FROM records WHERE user_id = ? AND kind = 'list' AND deleted = 0 AND id <> ? FOR UPDATE",
+            [$userId, $id],
+        );
+        foreach ($others as $other) {
+            $existing = json_decode($other['payload'], true, 64, JSON_THROW_ON_ERROR);
+            if (mb_strtolower($existing['name']) === mb_strtolower($name)) {
+                Values::invalid('A list with this name already exists.');
+            }
+        }
+        return ['id' => $id, 'name' => $name, 'color' => $data['color']];
+    }
+
+    private function occurrence(string $userId, string $id, array $data): array
+    {
+        Values::fields($data, ['taskId', 'originalDate', 'completed', 'movedDate', 'hasMoved'],
+            ['taskId', 'originalDate', 'hasMoved']);
+        $taskId = Values::id($data['taskId']);
+        $date = Values::date($data['originalDate']);
+        $moved = Values::date($data['movedDate'] ?? null);
+        if ($date === null || $id !== $taskId . '@' . $date || !is_bool($data['hasMoved'])
+            || ($data['hasMoved'] && $moved === null)
+            || (!$data['hasMoved'] && $moved !== null)
+            || (($data['completed'] ?? null) !== null && !is_bool($data['completed']))) {
+            Values::invalid('Invalid occurrence identity or exception.');
+        }
+        $task = $this->reference($userId, 'task', $taskId);
+        if (!$this->tasks->isRecurrenceDate($task, $date)) {
+            Values::invalid('This date does not belong to the recurrence rule.');
+        }
+        return [
+            'taskId' => $taskId, 'originalDate' => $date, 'completed' => $data['completed'] ?? null,
+            'movedDate' => $moved, 'hasMoved' => $data['hasMoved'],
+        ];
+    }
+
+    private function reference(string $userId, string $kind, string $id): array
+    {
+        $record = $this->database->one(
+            'SELECT payload FROM records WHERE user_id = ? AND kind = ? AND id = ? AND deleted = 0 FOR UPDATE',
+            [$userId, $kind, $id],
+        );
+        if ($record === null) {
+            Values::invalid('A related record does not exist in this account.');
+        }
+        return json_decode($record['payload'], true, 64, JSON_THROW_ON_ERROR);
+    }
+}

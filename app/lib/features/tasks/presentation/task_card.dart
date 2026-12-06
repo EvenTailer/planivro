@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../shared/ui/planivro_colors.dart';
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
+import '../domain/calendar_bounds.dart';
 import '../../../shared/ui/empty_state.dart';
 import 'task_dialog.dart';
 
@@ -158,11 +159,18 @@ class TaskCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              list.name,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: PlanivroColors.muted,
+                            Flexible(
+                              child: Tooltip(
+                                message: list.name,
+                                child: Text(
+                                  list.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: PlanivroColors.muted,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -291,9 +299,9 @@ class TaskCard extends StatelessWidget {
     if (action == 'move' || action == 'assign') {
       final date = await showDatePicker(
         context: context,
-        initialDate: occurrence.date ?? DateTime.now(),
-        firstDate: DateTime(2020),
-        lastDate: DateTime(2100),
+        initialDate: clampToSupportedDate(occurrence.date ?? DateTime.now()),
+        firstDate: firstSupportedDate,
+        lastDate: lastSupportedDate,
       );
       if (date != null) {
         try {

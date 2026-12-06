@@ -12,7 +12,7 @@ docs/      Architecture, API contract, and release documentation
 
 The application uses a feature-based architecture. Authentication, tasks, notes, search, settings, and owner administration own their presentation and data code. Shared infrastructure lives in `app/lib/core`, and reusable interface components live in `app/lib/shared/ui`.
 
-The architecture supports multiple accounts with separate personal data and cross-device sync. Regular users access their own data; the server-enforced `owner` role can manage all accounts and their content, recovery, sessions, and system settings. Registration, sign-in, and these permissions are planned, not implemented yet.
+The architecture supports multiple accounts with separate personal data and cross-device sync. The PHP API implements registration, sessions, account isolation and audited `owner` administration. Connecting these capabilities to the native Flutter interface remains necessary; local workspace selection does not authenticate an account.
 
 See [the architecture document](docs/architecture.md) for boundaries, dependency rules, and offline-first requirements.
 
@@ -20,7 +20,7 @@ See [the architecture document](docs/architecture.md) for boundaries, dependency
 
 The first local Flutter application is being implemented in `app/`: tasks, weekly planning, user-created lists, and rich-text notes backed by SQLite. This is an early development version, not a production release.
 
-Registration, server-enforced roles, cross-device sync, system reminders, and internet-delivered updates are not implemented yet. The local mutation queue prepares data changes for a future sync protocol; it does not upload them.
+The native app is still an offline local workspace. Its mutation queue does not upload data. The [server API](server/README.md) now provides authentication, owner policies, content history and a revision-based sync protocol, but native account/session/sync integration and deployment are pending. System reminders, signed online updates and full-system backup recovery remain unimplemented.
 
 ## Interactive design prototype
 
@@ -42,7 +42,7 @@ flutter test
 flutter run -d windows
 ```
 
-The PHP API will also need PHP and Composer for local development and validation. Confirm the hosting environment's PHP version and extensions before choosing server dependencies.
+The PHP API uses PHP's standard facilities without external Composer dependencies. It needs PDO MySQL, mbstring, OpenSSL and Argon2id support. Confirm the hosting environment's supported PHP version, extensions and public document root before deployment. See [server setup and tests](server/README.md).
 
 The development environment uses Flutter 3.50.1 stable and Dart 3.14.0. See [Windows and Android setup](docs/development.md) for toolchain versions and verification commands, and [app instructions](app/README.md) for local storage and platform builds. Commit application lockfiles (`pubspec.lock` and `composer.lock`) when generated.
 

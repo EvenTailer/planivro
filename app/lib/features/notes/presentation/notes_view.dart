@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 
 import '../../../shared/ui/planivro_colors.dart';
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import 'note_formatting_toolbar.dart';
 
@@ -117,7 +117,13 @@ class NotesViewState extends State<NotesView> {
         await workspace.saveNote(draft);
         if (mounted) setState(() => _saveError = null);
       } catch (error) {
-        if (mounted) setState(() => _saveError = '$error');
+        if (mounted && identical(_note, draft)) {
+          setState(() {
+            // Keep the failed snapshot retryable without replacing newer input.
+            _draft ??= draft;
+            _saveError = '$error';
+          });
+        }
       } finally {
         if (mounted) setState(() => _pending--);
       }
@@ -129,6 +135,7 @@ class NotesViewState extends State<NotesView> {
       _queueDraft();
       final pending = _tail;
       await pending;
+      if (identical(pending, _tail) && _saveError != null) break;
       if (identical(pending, _tail) && _draft == null) break;
     }
     if (!mounted) return false;

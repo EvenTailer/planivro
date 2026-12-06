@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 
 void main() {
   test('tasks, lists, rich text and occurrence exceptions survive reopening SQLite', () async {
@@ -12,7 +12,7 @@ void main() {
       'planivro-db-test-',
     );
     final dbPath = '${directory.path}/workspace.sqlite';
-    var workspace = await WorkspaceController.open(databasePath: dbPath);
+    var workspace = await WorkspaceFactory.open(databasePath: dbPath);
     try {
       await workspace.saveList(name: 'Работа');
       final list = workspace.lists.single;
@@ -44,7 +44,7 @@ void main() {
       await workspace.moveOccurrence(instance, DateTime(2026, 12, 10));
       await workspace.close();
       workspace.dispose();
-      workspace = await WorkspaceController.open(databasePath: dbPath);
+      workspace = await WorkspaceFactory.open(databasePath: dbPath);
       expect(workspace.notes.single.deltaJson, delta);
       expect(workspace.notes.single.plainText, 'Важная мысль\n');
       final moved = workspace
@@ -76,7 +76,7 @@ void main() {
 
   test('outbox insertion failure rolls entity write back', () async {
     final database = PlanivroDatabase.memory();
-    final workspace = await WorkspaceController.withDatabase(database);
+    final workspace = await WorkspaceFactory.withDatabase(database);
     try {
       await database.customStatement(
         '''CREATE TRIGGER fail_outbox BEFORE INSERT ON outbox
@@ -99,7 +99,7 @@ void main() {
     'list deletion and task reassignment roll back together if outbox fails',
     () async {
       final database = PlanivroDatabase.memory();
-      final workspace = await WorkspaceController.withDatabase(database);
+      final workspace = await WorkspaceFactory.withDatabase(database);
       try {
         await workspace.saveList(name: 'Keep');
         final list = workspace.lists.single;
@@ -124,7 +124,7 @@ void main() {
   );
 
   test('invalid recurrence and corrupted delta are rejected without destroying saved content', () async {
-    final workspace = await WorkspaceController.withDatabase(
+    final workspace = await WorkspaceFactory.withDatabase(
       PlanivroDatabase.memory(),
     );
     try {
@@ -173,7 +173,7 @@ void main() {
   test(
     'time and absolute reminder persist, invalid time cannot overwrite a task',
     () async {
-      final workspace = await WorkspaceController.withDatabase(
+      final workspace = await WorkspaceFactory.withDatabase(
         PlanivroDatabase.memory(),
       );
       try {
@@ -223,7 +223,7 @@ void main() {
     'local note snapshots coalesce atomically with fresh operation IDs',
     () async {
       final database = PlanivroDatabase.memory();
-      final workspace = await WorkspaceController.withDatabase(database);
+      final workspace = await WorkspaceFactory.withDatabase(database);
       try {
         final note = PlanivroNote(title: 'Черновик');
         await workspace.saveNote(note);

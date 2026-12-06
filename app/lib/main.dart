@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app/planivro_app.dart';
-import 'core/database/workspace_controller.dart';
+import 'app/workspace/workspace_factory.dart';
 
 void main(List<String> arguments) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +22,7 @@ class _PlanivroBootstrap extends StatefulWidget {
 }
 
 class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
-  late Future<WorkspaceController> _workspace = WorkspaceController.open(
+  late Future<WorkspaceController> _workspace = WorkspaceFactory.open(
     databasePath: widget.databasePath,
   );
 
@@ -62,7 +62,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
                           const SizedBox(height: 20),
                           FilledButton(
                             onPressed: () => setState(() {
-                              _workspace = WorkspaceController.open(
+                              _workspace = WorkspaceFactory.open(
                                 databasePath: widget.databasePath,
                               );
                             }),

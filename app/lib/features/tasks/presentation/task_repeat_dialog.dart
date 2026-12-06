@@ -1,7 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
+import '../domain/calendar_bounds.dart';
 
 class TaskRepeatDialog extends StatefulWidget {
   const TaskRepeatDialog({super.key, required this.start, required this.rule});
@@ -16,7 +17,11 @@ class _TaskRepeatDialogState extends State<TaskRepeatDialog> {
   late final Set<int> _days = widget.rule.weekdays.isEmpty
       ? {widget.start.weekday}
       : {...widget.rule.weekdays};
-  late DateTime _until = widget.rule.until ?? addCalendarDays(widget.start, 30);
+  late DateTime _until = clampToSupportedDate(
+    widget.rule.until == null || widget.rule.until!.isBefore(widget.start)
+        ? addCalendarDays(widget.start, 30)
+        : widget.rule.until!,
+  );
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -96,8 +101,8 @@ class _TaskRepeatDialogState extends State<TaskRepeatDialog> {
                   final date = await showDatePicker(
                     context: context,
                     initialDate: _until,
-                    firstDate: widget.start,
-                    lastDate: DateTime(2100),
+                    firstDate: clampToSupportedDate(widget.start),
+                    lastDate: lastSupportedDate,
                   );
                   if (date != null && mounted) setState(() => _until = date);
                 },

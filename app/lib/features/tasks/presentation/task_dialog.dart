@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
+import '../domain/calendar_bounds.dart';
 
 Future<PlanivroTask?> showTaskDialog(
   BuildContext context,
@@ -57,7 +58,8 @@ class _TaskDialogState extends State<_TaskDialog> {
       widget.task?.recurrence.frequency ?? RepeatFrequency.none;
   late Set<int> _weekdays = {...?widget.task?.recurrence.weekdays};
   late DateTime _until =
-      widget.task?.recurrence.until ?? addCalendarDays(_date, 30);
+      widget.task?.recurrence.until ??
+      clampToSupportedDate(addCalendarDays(_date, 30));
   late String? _time = widget.task?.scheduledTime;
   bool _saving = false;
 
@@ -71,9 +73,9 @@ class _TaskDialogState extends State<_TaskDialog> {
     final initial = until ? (_until.isBefore(_date) ? _date : _until) : _date;
     final picked = await showDatePicker(
       context: context,
-      initialDate: initial,
-      firstDate: until ? _date : DateTime(2020),
-      lastDate: DateTime(2100),
+      initialDate: clampToSupportedDate(initial),
+      firstDate: until ? clampToSupportedDate(_date) : firstSupportedDate,
+      lastDate: lastSupportedDate,
     );
     if (picked != null && mounted) {
       setState(() {

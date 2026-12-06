@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 
 void main() {
   testWidgets(
@@ -13,7 +13,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final workspace = (await tester.runAsync(
-        () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
       addTearDown(() => tester.runAsync(workspace.close));
       await tester.runAsync(
@@ -73,7 +73,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetViewInsets);
     final workspace = (await tester.runAsync(
-      () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
     ))!;
     addTearDown(() => tester.runAsync(workspace.close));
     await tester.pumpWidget(PlanivroApp(controller: workspace));

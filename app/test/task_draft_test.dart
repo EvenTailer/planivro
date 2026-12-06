@@ -1,3 +1,5 @@
+import 'support/workspace_database.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 
 Future<void> removeTestDirectory(Directory directory) async {
   final root = await Directory.systemTemp.resolveSymbolicLinks();
@@ -49,7 +51,7 @@ class RefreshFailureDatabase extends PlanivroDatabase {
 void main() {
   test('committed submission succeeds without a fallible post-commit entity refresh', () async {
     final database = RefreshFailureDatabase();
-    final workspace = await WorkspaceController.withDatabase(database);
+    final workspace = await WorkspaceFactory.withDatabase(database);
     try {
       final draft = exampleDraft().copyWith(title: '  Без дубликата  ');
       await workspace.saveTaskDraft(draft);
@@ -79,7 +81,7 @@ void main() {
       'planivro-draft-test-',
     );
     final file = path.join(directory.path, 'workspace.sqlite');
-    var workspace = await WorkspaceController.open(
+    var workspace = await WorkspaceFactory.open(
       databasePath: file,
       accountId: 'first',
     );
@@ -94,7 +96,7 @@ void main() {
         reason: 'Only the list belongs in outbox',
       );
       await workspace.close();
-      workspace = await WorkspaceController.open(
+      workspace = await WorkspaceFactory.open(
         databasePath: file,
         accountId: 'second',
       );
@@ -102,7 +104,7 @@ void main() {
       expect(workspace.lists, isEmpty);
       await workspace.saveTaskDraft(const TaskDraft(title: 'Другой аккаунт'));
       await workspace.close();
-      workspace = await WorkspaceController.open(
+      workspace = await WorkspaceFactory.open(
         databasePath: file,
         accountId: 'first',
       );
@@ -117,7 +119,7 @@ void main() {
 
   test('submission and draft clear roll back together; success only clears entry fields', () async {
     final db = PlanivroDatabase.memory();
-    final workspace = await WorkspaceController.withDatabase(db);
+    final workspace = await WorkspaceFactory.withDatabase(db);
     try {
       final draft = exampleDraft();
       await workspace.saveTaskDraft(draft);
@@ -147,7 +149,7 @@ void main() {
 
   test('latest edit during submission survives and dirty drafts block flush until retry succeeds', () async {
     final db = PlanivroDatabase.memory();
-    final workspace = await WorkspaceController.withDatabase(db);
+    final workspace = await WorkspaceFactory.withDatabase(db);
     try {
       final draft = exampleDraft();
       await workspace.saveTaskDraft(draft);
@@ -213,18 +215,18 @@ void main() {
     ]);
     legacy.execute('PRAGMA user_version = 1');
     legacy.close();
-    final workspace = await WorkspaceController.open(databasePath: file);
+    final workspace = await WorkspaceFactory.open(databasePath: file);
     try {
       expect(workspace.tasks.single.title, task.title);
       expect(workspace.pendingChangesCount, 1);
       expect(workspace.taskDraft, isNull);
       await workspace.saveTaskDraft(exampleDraft());
       expect(
-        await workspace.database.readTaskDraft('local'),
+        await databaseOf(workspace).readTaskDraft('local'),
         exampleDraft().toJson(),
       );
       expect(workspace.pendingChangesCount, 1);
-      final version = await workspace.database
+      final version = await databaseOf(workspace)
           .customSelect('PRAGMA user_version')
           .getSingle();
       expect(version.data.values.single, 2);

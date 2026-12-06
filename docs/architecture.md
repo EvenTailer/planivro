@@ -1,6 +1,8 @@
 # Planivro architecture
 
-Status: agreed direction; the first local Flutter implementation is in progress. Server authentication, owner authorization, and synchronization remain separate implementation stages.
+Status: the local Flutter workspace is implemented and has undergone a SOLID/persistence audit. A modular PHP API now implements authentication, owner authorization and content synchronization. Native account screens, secure session storage and client synchronization are not connected to that API yet; hosting deployment is not complete. See [server implementation and setup](../server/README.md).
+
+Implementation and review must follow [engineering-rules.md](engineering-rules.md), including the mandatory 500-line ceiling for handwritten source files and responsibility-based decomposition.
 
 ## Scope
 
@@ -8,7 +10,7 @@ Planivro is a Windows and Android application for personal tasks, weekly plannin
 
 Two initial roles are `user` and `owner`. The system owner has full application-level access to accounts, personal content, recovery, and system administration. Shared family or team workspaces are outside the initial scope.
 
-The repository contains one Flutter client, one modular PHP API, and documentation. The planned storage is SQLite on devices and MySQL on the existing hosting account.
+The repository contains the Flutter client, modular PHP API, MySQL migrations and documentation. The client uses SQLite locally. The server targets MySQL-compatible InnoDB hosting; local integration checks use an isolated MariaDB database. Public registration is disabled until the deployment and owner MFA prerequisites have been satisfied.
 
 ## Client organization
 
@@ -75,7 +77,7 @@ The local client uses Flutter, ChangeNotifier and SQLite through Drift. Controll
 - Task presentation is composed from `TasksView`, `WeekNavigation`, `WeekBoard`, `WeekList`, `TaskCard`, `QuickTaskComposer`, `QuickTaskOptions` and `TaskRepeatDialog`. These have separate responsibilities: view selection, date navigation, board scrolling, chronological list rendering, card actions, draft interaction, compact options and repeat configuration. They call workspace operations; they do not execute SQL.
 - `tasks/domain/task_draft.dart` models unsent input separately from a task. `tasks/data/task_draft_repository.dart` maps it to local storage. It includes title, schedule, date, list, time, recurrence and whether the user explicitly edited the draft. New view defaults may replace untouched defaults, but may not replace a title or explicitly chosen parameters.
 - SQLite schema 2 adds an account-scoped `task_drafts` table through an additive migration from schema 1. Drafts are local metadata, not content changes: saving a draft does not create a task or outbox operation. Task submission, its outbox entry and clearing the submitted draft are one transaction. Failed writes retain the draft; a newer edit queued during submission is preserved. Submission returns the committed normalized task without a fallible post-commit reload that could falsely invite a duplicate retry.
-- `WorkspaceController` serializes writes and exposes a flush boundary. Draft-only saves do not reload all task and note content. Navigation and exit cancel on an unrecovered persistence failure. View mode and week selection use account/context-scoped PageStorage; they are distinct from durable draft content.
+- `app/workspace/workspace_controller.dart` serializes writes and exposes a flush boundary through an injected `WorkspaceStore`. `WorkspaceFactory` owns platform paths and repository composition, while `SqliteWorkspaceStore` coordinates transactional cross-feature persistence. Task and rich-text rules live in feature domains. Commands read their next snapshot before the write transaction commits, preventing post-commit read failures from inviting duplicate retries. Draft-only saves do not reload all content. Navigation and exit cancel on an unrecovered persistence failure. View mode and week selection use account/context-scoped PageStorage; they are distinct from durable draft content.
 - `notes/presentation/note_formatting_toolbar.dart` owns labelled formatting controls over Quill. The notes screen owns editor focus/scroll lifetime and coordinates autosave through the controller. `lists/presentation/list_actions.dart` reuses one confirmation flow for named and menu-based deletion actions.
 
 Widget checks run against isolated databases. A test helper pumps UI callbacks while real SQLite work completes with a bounded wait; production scheduling is not changed to accommodate fake-clock tests.

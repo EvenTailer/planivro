@@ -1,6 +1,5 @@
 import '../../../core/database/planivro_database.dart';
-import '../../tasks/data/task_repository.dart';
-import 'planivro_note.dart';
+import '../domain/planivro_note.dart';
 
 class NoteRepository {
   NoteRepository(this.database, this.accountId);
@@ -16,15 +15,7 @@ class NoteRepository {
     EntityWrite('note', note.id, note.toJson()),
   ]);
 
-  Future<void> delete(PlanivroNote note) => database.transaction(() async {
-    final affected = (await TaskRepository(
-      database,
-      accountId,
-    ).load()).where((task) => task.noteId == note.id);
-    await database.writeEntities(accountId, [
-      for (final task in affected)
-        EntityWrite('task', task.id, task.copyWith(clearNote: true).toJson()),
-      EntityWrite('note', note.id, note.toJson(), deleted: true),
-    ]);
-  });
+  Future<void> delete(PlanivroNote note) => database.writeEntities(accountId, [
+    EntityWrite('note', note.id, note.toJson(), deleted: true),
+  ]);
 }

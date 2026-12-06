@@ -1,0 +1,82 @@
+# Account and owner API v1
+
+Paths are relative to `/v1` or the configured API base. Send JSON objects with
+`Content-Type: application/json`. Private routes require `Authorization: Bearer
+<accessToken>`. TLS is mandatory outside explicit loopback development mode.
+
+## Accounts and devices
+
+| Method/path | JSON input / result |
+| --- | --- |
+| POST `/auth/register` | `email`, `password`; generic 202, verification mail queued when applicable. Deployment/owner gates must allow registration. Privilege fields are rejected. |
+| POST `/auth/verify` | `token`; confirms email once. |
+| POST `/auth/login` | `email`, `password`, `deviceName`, optional `totp`; returns credentials, session ID, expiry, safe user fields and MFA-enrollment state. |
+| POST `/auth/refresh` | `refreshToken`; rotates credentials and consumes the old refresh token. |
+| GET `/auth/me` | Current ID/email/role and MFA-enrollment state. |
+| POST `/auth/logout` | Revokes this session. |
+| GET `/auth/sessions` | Own device metadata without credential hashes. |
+| DELETE `/auth/sessions/{id}` | Revokes an own session; other accounts are inaccessible. |
+| POST `/auth/forgot-password` | `email`; generic 202 for known/unknown addresses. Mail must be configured. |
+| POST `/auth/reset-password` | `token`, `password`; resets password, confirms email possession, revokes sessions/action tokens; does not sign in. |
+| POST `/auth/reauthenticate` | `password`, optional `totp`; updates this session's recent-authentication time. Owners require MFA. |
+| POST `/auth/mfa/setup` | `password`; initial owner enrollment secret/authenticator URI. Never log this response. |
+| POST `/auth/mfa/confirm` | Six-digit `code`; confirms owner MFA and upgrades the enrollment session. |
+
+Email is ASCII, trimmed and lowercased as a whole, with a unique database index.
+Passwords contain 15–128 UTF-8 characters and at most 1024 bytes. They use Argon2id.
+Login errors do not distinguish missing/blocked/unverified accounts or incorrect
+passwords. Unknown accounts still perform verification at the configured cost.
+Account/IP throttles survive failed login transactions.
+
+Default access lifetime is 15 minutes; refresh-family lifetime is 30 days from
+login, not sliding. Session/token tables retain hashes. Rotation immediately
+invalidates old access credentials. Replaying a consumed refresh token commits
+revocation of that device family before returning an error; other devices remain
+independent. Native auth must serialize refresh attempts. A lost refresh response
+may require signing in again; preserve unsent local work instead of reusing an old
+refresh token. Offline workspace access is not fresh server authentication.
+
+Verification tokens expire after 24 hours; reset tokens after one hour. They are
+random, single-use and stored as hashes. Pending mail is encrypted in a durable
+queue; sent payloads are erased. Responses never return action tokens. Real mail
+delivery and the native token/link handler remain to be verified/implemented.
+
+First-owner provisioning/recovery are private CLI operations. Before enrollment,
+owner sessions may use only `/auth/me`, logout and MFA-enrollment routes. Once
+configured, owner login requires TOTP; accepted counters cannot be replayed. There
+is no ordinary HTTP route to bypass or clear confirmed MFA.
+
+## Owner administration
+
+Every route rechecks live role/status/session, confirmed MFA and reauthentication
+within five minutes. The target account is separate from the authenticated actor.
+
+| Method/path | Input / effect |
+| --- | --- |
+| GET `/owner/users?limit=50&offset=0` | Paginated safe account metadata; audited. |
+| PATCH `/owner/users/{id}` | `role: user\|owner` and/or `status: active\|blocked`; revokes sessions on change, audits atomically, protects the last active owner. |
+| DELETE `/owner/users/{id}/sessions` | Revokes target sessions and audits. |
+| POST `/owner/users/{id}/recovery` | Queues recovery to the registered email; audits the initiating owner. No reset credential returned. |
+| PATCH `/owner/registration` | Boolean `enabled`; deployment/mail/MFA gates still apply. |
+| GET `/owner/audit?limit=50&after=0` | Read-only events; no edit/delete route. |
+| GET `/owner/users/{id}/content/{kind}` | Target content page, bounded by count/bytes; audited. |
+| GET `/owner/users/{id}/content/{kind}/{record}` | Target record, including tombstones. |
+| GET `/owner/users/{id}/content/{kind}/{record}/history` | Paginated revision metadata. |
+| POST `/owner/users/{id}/content/{kind}` | One normal sync operation with expected base revision; audited with mutation. |
+| POST `/owner/users/{id}/content/{kind}/{record}/restore` | `operationId`, `historyRevision`, `expectedRevision`; normal conflict checks and target feed. |
+
+Kinds are `task`, `list`, `note`, `occurrence`. Personal reads/history/restore use
+`/content/{kind}/...` and derive scope exclusively from the session. Owner writes
+retain target ownership and enter the target's feed, not the owner's personal feed.
+Owners may manage blocked targets; blocked targets cannot authenticate or sync.
+
+Error shape is `{ "error": { "code", "message", "requestId" } }`, optionally with
+safe details. Validation uses 422, invalid credentials 401, permission denial 403,
+missing records 404, conflicting operation identity 409, throttling 429 and
+transient storage failure 503. Stale revisions produce durable conflict results
+as specified in [the sync contract](sync-v1.md).
+
+No route exposes passwords, credential hashes, MFA ciphertext or encryption keys.
+Audit records contain actor/target/resource/outcome/request ID, not note bodies
+or secrets. Record restoration and account recovery do not implement system backup
+restoration. See [deployment and remaining product work](../../server/README.md).

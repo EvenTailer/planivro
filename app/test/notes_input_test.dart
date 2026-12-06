@@ -1,3 +1,5 @@
+import 'support/workspace_database.dart';
+
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -6,7 +8,7 @@ import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/features/notes/presentation/notes_view.dart';
 
 void main() {
@@ -18,7 +20,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final workspace = (await tester.runAsync(
-        () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
       addTearDown(workspace.close);
       final note = PlanivroNote(title: 'Проверка ввода');
@@ -90,7 +92,9 @@ void main() {
       await tester.pump();
       expect(workspace.notes.single.plainText, 'При\n');
       expect(
-        await tester.runAsync(() => workspace.database.pendingCount('local')),
+        await tester.runAsync(
+          () => databaseOf(workspace).pendingCount('local'),
+        ),
         1,
       );
       expect(tester.takeException(), isNull);

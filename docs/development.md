@@ -23,6 +23,29 @@ Environment prepared on 2026-12-04. These versions describe the initial validate
 
 ## Installation layout
 
+### Current local paths (2026-12-05)
+
+The development tools and caches on this computer were relocated under `D:\program\progrmming`. The source repository stays in its existing OneDrive folder on C: by the owner's choice.
+
+| Component | Physical location |
+| --- | --- |
+| Flutter and Dart | `D:\program\progrmming\sdk\flutter` |
+| Android SDK, NDK, CMake, platform tools | `D:\program\progrmming\sdk\android` |
+| Android Studio | `D:\program\progrmming\android-studio` |
+| JDK 21 | `D:\program\progrmming\jdk-21` |
+| Visual Studio Build Tools 2022 | `D:\program\progrmming\build-tools` |
+| Windows SDK | `D:\program\progrmming\windows-kits-10` |
+| Planivro Gradle cache | `D:\program\progrmming\cache\planivro-gradle` |
+| Dart package cache | `D:\program\progrmming\cache\dart-pub` |
+| Generated application builds | `D:\program\progrmming\cache\planivro-build` |
+| Generated application Dart tool state | `D:\program\progrmming\cache\planivro-dart-tool` |
+
+Existing C: SDK/cache paths and the application's `build` and `.dart_tool` directories use NTFS junctions to preserve existing references. The user PATH, `ANDROID_HOME`, `PUB_CACHE`, and Flutter SDK/JDK configuration use the new locations. Windows Installer metadata and operating-system components still use C:.
+
+Build Tools were reinstalled with their saved component configuration; their version remains 17.14.45. Other relocated directories were copied and verified before switching the old paths. Local migration logs and configuration snapshots are in `D:\program\progrmming\migration-logs`; machine migration scripts and logs are not tracked in this repository.
+
+### Setup conventions
+
 Keep SDKs outside the repository and OneDrive. Use a short path without spaces or non-ASCII characters for Flutter, for example `%USERPROFILE%\develop\flutter`.
 
 The standard Android SDK location is `%LOCALAPPDATA%\Android\Sdk`. Add Flutter's `bin` and Android SDK's `platform-tools` directories to the user PATH. Set `ANDROID_HOME` to the SDK root. Reopen terminals and editors to pick up user environment changes; an already running Codex process may require full SDK paths until restarted.
@@ -30,8 +53,9 @@ The standard Android SDK location is `%LOCALAPPDATA%\Android\Sdk`. Add Flutter's
 Configure the actual installed paths:
 
 ```powershell
-flutter config --android-sdk "$env:LOCALAPPDATA\Android\Sdk"
-flutter config --jdk-dir '<installed-JDK-21-directory>'
+$devRoot = 'D:\program\progrmming'
+flutter config --android-sdk (Join-Path $devRoot 'sdk\android')
+flutter config --jdk-dir (Join-Path $devRoot 'jdk-21')
 ```
 
 Flutter's JDK selection is independent of Android Studio's bundled runtime. The initial setup uses JDK 21 for Gradle compatibility.
@@ -56,12 +80,12 @@ $env:SDK_TEST_BASE_URL = 'https://redirector.gvt1.com/edgedl/android/repository/
 
 ## Scoped Google Maven fallback
 
-Google Maven's default endpoint also returned HTTP 404 for the verification project's Android Gradle Plugin. The same artifact was available through Google's HTTPS CDN. Planivro's local Gradle configuration therefore uses `%LOCALAPPDATA%\Planivro\gradle`, separate from the default `%USERPROFILE%\.gradle` used by other projects.
+Google Maven's default endpoint also returned HTTP 404 for the verification project's Android Gradle Plugin. The same artifact was available through Google's HTTPS CDN. Planivro's local Gradle configuration therefore uses `D:\program\progrmming\cache\planivro-gradle`, separate from the default `%USERPROFILE%\.gradle` used by other projects.
 
 Before Android builds in a development terminal, set:
 
 ```powershell
-$env:GRADLE_USER_HOME = Join-Path $env:LOCALAPPDATA 'Planivro\gradle'
+$env:GRADLE_USER_HOME = 'D:\program\progrmming\cache\planivro-gradle'
 ```
 
 This setting is session-local, not a user or system environment variable. The directory's `init.d/google-cdn.gradle` supplies the Google CDN fallback for plugin and dependency repositories, including Flutter's included Gradle build. On a new machine that has the same download issue, create that file with:
@@ -88,6 +112,10 @@ gradle.settingsEvaluated { settings ->
 
 When initializing the real Flutter application, confirm how the editor and build commands inherit this scoped configuration. Do not copy the fallback into global Gradle settings for unrelated projects.
 
+After relocating the cache to D: while retaining the source checkout on C:, the local Planivro Gradle home also contains `gradle.properties` with `kotlin.incremental=false`, `org.gradle.workers.max=2`, and `org.gradle.jvmargs=-Xmx2G -XX:MaxMetaspaceSize=1G -Dfile.encoding=UTF-8`. This avoids the observed Kotlin incremental-cache failure across the two drive paths and limits background build resource use. These are local settings in the scoped cache, not changes to other projects' Gradle configuration. See [Kotlin compilation and caches](https://kotlinlang.org/docs/gradle-compilation-and-caches.html).
+
+For temporary files created during local verification, the invoking process uses `TEMP` and `TMP` under `D:\program\progrmming\cache\temp`. Windows-wide temporary-directory settings are unchanged.
+
 ## Verify the environment
 
 ```powershell
@@ -110,9 +138,11 @@ flutter build windows --debug
 flutter build apk --debug --target-platform android-arm64
 ```
 
-For Android commands on this computer, set `$env:GRADLE_USER_HOME = Join-Path $env:LOCALAPPDATA 'Planivro/gradle'` in the invoking process so the scoped repository fallback above applies. Do not change the global Gradle configuration of other projects. No PHP or Composer installation is included in this Flutter environment setup.
+For Android commands on this computer, set `$env:GRADLE_USER_HOME = 'D:\program\progrmming\cache\planivro-gradle'` in the invoking process so the scoped repository fallback above applies. Do not change the global Gradle configuration of other projects. No PHP or Composer installation is included in this Flutter environment setup.
 
 Some Windows installations cannot create plugin symlinks without Developer Mode. The repository helper `scripts/prepare-windows-plugin-links.ps1` can create local NTFS junctions for dependencies listed in `app/.flutter-plugins-dependencies`. Run it after a failed `flutter pub get`, then retry. It validates the Pub cache target paths and only writes inside the generated plugin folder. It does not enable Developer Mode or change Windows permissions.
+
+The helper respects `PUB_CACHE` and recognizes a compatibility junction at the cache root. When dependency metadata points to a new validated cache location, it replaces only outdated generated links, leaving package contents intact.
 
 ## Initial verification results
 
@@ -129,5 +159,13 @@ These initial checks validate the development toolchain, not Planivro features. 
 The 4 December 2026 Release build encountered an AOT toolchain error: `app.dill` existed, but the compiler attempted to read a corrupted Cyrillic project path. An ASCII NTFS junction to the same `app/` directory allowed AOT compilation. This is a path alias, not another checkout or a relocation; source files and output remain in the original project.
 
 For this local run the alias was `%TEMP%/planivro-build-20261204`. Its target was verified before reuse. `flutter build windows --release --no-pub` ran from the alias with process-scoped `CMAKE_BUILD_PARALLEL_LEVEL=2`. Missing generated `windows/flutter/ephemeral/cpp_client_wrapper` sources were copied from the installed SDK's `bin/cache/artifacts/engine/windows-x64/cpp_client_wrapper`; no SDK files, security settings or global Flutter configuration were changed. MSBuild emitted non-fatal MSB8029 warnings about the temporary alias.
+
+## Relocation verification (2026-12-05)
+
+After relocation and approved duplicate cleanup, `flutter doctor -v` reported no issues. `flutter analyze --no-pub` passed, and the selected persistence/migration tests passed **11/11**. The Android arm64 debug APK and Windows Release `migration-check` bundle were built successfully; APK/PE headers and required Windows bundle assets were checked without launching application windows. Build Tools remained at 17.14.45 and reported no reboot requirement.
+
+The existing ASCII source alias was reused for both platforms, keeping the actual repository in its original location. Android's path check rejects the original Cyrillic path; the scoped Kotlin setting above resolved the subsequent incremental-cache failure. The first Windows packaging attempt found a missing generated `build/windows/app.so`; running the SDK's normal desktop assemble stage regenerated it, after which the complete Windows build passed. No application feature code was changed.
+
+The final measured free space on C: increased from **23.02 GiB to 45.80 GiB**, a net recovery of **22.78 GiB**. Configuration snapshots, copy/verification logs, and completion details are retained under `D:\program\progrmming\migration-logs`. Device installation and physical-tablet behavior were not tested by these build checks.
 
 Generated CMake files can now refer to that alias. Recreate the verified alias or regenerate local build configuration before a later native build if the temporary link has disappeared. Do not clean or replace a running application's build directory to address this. The completed Release bundle is under `app/build/windows/x64/runner/Release`; keep its executable, DLLs and `data/` directory together. The existing Debug bundle was left untouched.

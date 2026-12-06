@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
+import '../domain/calendar_bounds.dart';
 
 class WeekNavigation extends StatelessWidget {
   const WeekNavigation({
@@ -15,9 +16,9 @@ class WeekNavigation extends StatelessWidget {
   Future<void> _choose(BuildContext context) async {
     final date = await showDatePicker(
       context: context,
-      initialDate: week,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100, 12, 31),
+      initialDate: clampToSupportedDate(week),
+      firstDate: firstSupportedDate,
+      lastDate: lastSupportedDate,
       initialEntryMode: DatePickerEntryMode.input,
       helpText: 'Любая дата нужной недели',
       confirmText: 'Показать неделю',
@@ -33,12 +34,14 @@ class WeekNavigation extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Предыдущая неделя',
-            onPressed: () => onChanged(addCalendarDays(week, -7)),
+            onPressed: isSupportedDate(addCalendarDays(week, -7))
+                ? () => onChanged(addCalendarDays(week, -7))
+                : null,
             icon: const Icon(Icons.chevron_left),
           ),
           Expanded(
             child: Text(
-              '${DateFormat('d MMM', 'ru').format(week)} — ${DateFormat('d MMM yyyy', 'ru').format(addCalendarDays(week, 6))}',
+              '${DateFormat('d MMM', 'ru').format(week)} — ${DateFormat('d MMM yyyy', 'ru').format(clampToSupportedDate(addCalendarDays(week, 6)))}',
               textAlign: TextAlign.center,
               maxLines: 2,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -46,7 +49,9 @@ class WeekNavigation extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Следующая неделя',
-            onPressed: () => onChanged(addCalendarDays(week, 7)),
+            onPressed: isSupportedDate(addCalendarDays(week, 7))
+                ? () => onChanged(addCalendarDays(week, 7))
+                : null,
             icon: const Icon(Icons.chevron_right),
           ),
         ],

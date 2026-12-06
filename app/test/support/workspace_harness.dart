@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_controller.dart';
 
 /// Drives a database/flush Future across real and fake clocks with a time bound.
 /// Await guarded WidgetTester actions before calling this helper.

@@ -1,0 +1,99 @@
+<?php
+declare(strict_types=1);
+
+namespace Planivro\Tasks;
+
+use DateTimeImmutable;
+use Planivro\Shared\ContentValues as Values;
+
+final class TaskValidator
+{
+    public function validate(array $data, string $id): array
+    {
+        Values::fields($data, [
+            'id', 'title', 'listId', 'schedule', 'plannedDate', 'recurrence',
+            'completed', 'noteId', 'scheduledTime', 'reminderAt', 'updatedAt',
+        ], ['id', 'title', 'schedule', 'recurrence', 'completed']);
+        if (($data['id'] ?? null) !== $id || !is_bool($data['completed'])) {
+            Values::invalid('Invalid task identity or completion state.');
+        }
+        $schedule = $data['schedule'];
+        if (!in_array($schedule, ['unscheduled', 'day', 'week'], true)) {
+            Values::invalid('Invalid task schedule.');
+        }
+        $date = Values::date($data['plannedDate'] ?? null);
+        if (($schedule === 'unscheduled') !== ($date === null)) {
+            Values::invalid('A scheduled task needs a date; an unscheduled task must not have one.');
+        }
+        if ($schedule === 'week' && (new DateTimeImmutable($date))->format('N') !== '1') {
+            Values::invalid('Week tasks must use the Monday date.');
+        }
+        $rule = $this->recurrence($data['recurrence'], $schedule, $date);
+        $time = $data['scheduledTime'] ?? null;
+        if ($time !== null && (!is_string($time) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $time))) {
+            Values::invalid('Invalid scheduled time.');
+        }
+        $reminder = Values::instant($data['reminderAt'] ?? null);
+        Values::instant($data['updatedAt'] ?? null);
+        if (($schedule !== 'day' && ($time !== null || $reminder !== null))
+            || ($rule['frequency'] !== 'none' && $reminder !== null)) {
+            Values::invalid('Time or reminder is unsupported for this schedule.');
+        }
+        foreach (['listId', 'noteId'] as $reference) {
+            if (($data[$reference] ?? null) !== null) {
+                Values::id($data[$reference]);
+            }
+        }
+        return [
+            'id' => $id, 'title' => Values::text($data['title'], 300),
+            'listId' => $data['listId'] ?? null, 'schedule' => $schedule,
+            'plannedDate' => $date, 'recurrence' => $rule,
+            'completed' => $rule['frequency'] === 'none' ? $data['completed'] : false,
+            'noteId' => $data['noteId'] ?? null, 'scheduledTime' => $time,
+            'reminderAt' => $reminder, 'updatedAt' => $data['updatedAt'] ?? null,
+        ];
+    }
+
+    public function isRecurrenceDate(array $task, string $date): bool
+    {
+        if ($task['recurrence']['frequency'] === 'none' || $task['schedule'] !== 'day'
+            || $date < $task['plannedDate']
+            || ($task['recurrence']['until'] !== null && $date > $task['recurrence']['until'])) {
+            return false;
+        }
+        if ($task['recurrence']['frequency'] === 'daily') {
+            return true;
+        }
+        $weekdays = $task['recurrence']['weekdays'];
+        if ($weekdays === []) {
+            $weekdays = [(int)(new DateTimeImmutable($task['plannedDate']))->format('N')];
+        }
+        return in_array((int)(new DateTimeImmutable($date))->format('N'), $weekdays, true);
+    }
+
+    private function recurrence(mixed $rule, string $schedule, ?string $date): array
+    {
+        if (!is_array($rule)) {
+            Values::invalid('Invalid recurrence rule.');
+        }
+        Values::fields($rule, ['frequency', 'weekdays', 'until'], ['frequency', 'weekdays']);
+        $frequency = $rule['frequency'];
+        $days = $rule['weekdays'];
+        if (!in_array($frequency, ['none', 'daily', 'weekly'], true) || !is_array($days)
+            || !array_is_list($days) || count($days) > 7) {
+            Values::invalid('Invalid recurrence rule.');
+        }
+        foreach ($days as $day) {
+            if (!is_int($day) || $day < 1 || $day > 7) {
+                Values::invalid('Invalid recurrence weekday.');
+            }
+        }
+        $days = array_values(array_unique($days));
+        sort($days);
+        $until = Values::date($rule['until'] ?? null);
+        if ($frequency !== 'none' && ($schedule !== 'day' || ($until !== null && $until < $date))) {
+            Values::invalid('Invalid recurrence schedule or end date.');
+        }
+        return ['frequency' => $frequency, 'weekdays' => $days, 'until' => $until];
+    }
+}

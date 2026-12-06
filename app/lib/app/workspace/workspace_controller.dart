@@ -1,0 +1,314 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../features/lists/domain/task_list.dart';
+import '../../features/notes/domain/planivro_note.dart';
+import '../../features/notes/domain/note_document.dart';
+import '../../features/tasks/domain/task_draft.dart';
+import '../../features/tasks/domain/recurrence.dart';
+import '../../features/tasks/domain/task_models.dart';
+import '../../features/tasks/domain/task_validation.dart';
+import '../../features/tasks/domain/calendar_bounds.dart';
+import 'workspace_store.dart';
+
+export '../../features/lists/domain/task_list.dart';
+export '../../features/notes/domain/planivro_note.dart';
+export '../../features/tasks/domain/task_models.dart';
+export '../../features/tasks/domain/task_draft.dart';
+
+/// Serializes local workspace commands and publishes committed snapshots.
+/// Account authentication and synchronization have separate lifecycles.
+class WorkspaceController extends ChangeNotifier {
+  WorkspaceController(this.store);
+
+  final WorkspaceStore store;
+  String get accountId => store.accountId;
+  TaskDraft? _taskDraft;
+  TaskDraft? get taskDraft => _taskDraft;
+  bool _taskDraftDirty = false;
+  String? _taskDraftError;
+  List<PlanivroTask> _tasks = [];
+  List<TaskList> _lists = [];
+  List<PlanivroNote> _notes = [];
+  Map<String, OccurrenceOverride> _overrides = {};
+  Future<void> _writeTail = Future.value();
+  Future<void>? _closeFuture;
+  bool _disposed = false;
+
+  List<PlanivroTask> get tasks => List.unmodifiable(_tasks);
+  List<TaskList> get lists => List.unmodifiable(_lists);
+  List<PlanivroNote> get notes => List.unmodifiable(_notes);
+  bool get taskDraftDirty => _taskDraftDirty;
+  String? get taskDraftError => _taskDraftError;
+  int get pendingChangesCount => _pendingChangesCount;
+  String? get error => _error;
+  String? _error;
+  int _pendingChangesCount = 0;
+
+  Future<void> initialize() async {
+    await refresh();
+    _taskDraft = await store.loadDraft();
+    if (_taskDraft?.listId != null &&
+        !_lists.any((list) => list.id == _taskDraft!.listId)) {
+      await saveTaskDraft(_taskDraft!.copyWith(clearList: true));
+    }
+  }
+
+  void _apply(WorkspaceSnapshot snapshot) {
+    _tasks = snapshot.tasks;
+    _lists = snapshot.lists;
+    _notes = [...snapshot.notes]
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    _overrides = snapshot.overrides;
+    _pendingChangesCount = snapshot.pendingChanges;
+  }
+
+  Future<void> refresh() => _commit(() async {});
+
+  Future<void> saveTaskDraft(TaskDraft draft) {
+    if (_disposed || _closeFuture != null) {
+      return Future.error(StateError('Пространство закрыто'));
+    }
+    _taskDraft = draft;
+    _taskDraftDirty = true;
+    return _commit(() async {
+      try {
+        final stored =
+            draft.listId != null &&
+                !_lists.any((list) => list.id == draft.listId)
+            ? draft.copyWith(clearList: true)
+            : draft;
+        await store.saveDraft(stored);
+        if (identical(_taskDraft, draft)) {
+          _taskDraft = stored;
+          _taskDraftDirty = false;
+          _taskDraftError = null;
+        }
+      } catch (_) {
+        if (identical(_taskDraft, draft)) {
+          _taskDraftError = 'Черновик не сохранён на устройстве';
+        }
+        rethrow;
+      }
+    }, reload: false);
+  }
+
+  Future<void> flushPendingWrites() async {
+    while (true) {
+      final observed = _writeTail;
+      await observed;
+      if (_taskDraftDirty && _taskDraft != null) {
+        await saveTaskDraft(_taskDraft!);
+      }
+      if (identical(observed, _writeTail) && !_taskDraftDirty) return;
+    }
+  }
+
+  Future<PlanivroTask> submitTaskDraft(TaskDraft draft) async {
+    final task = draft.toTask();
+    late PlanivroTask saved;
+    await _commit(() async {
+      final cleared = draft.afterSubmission();
+      late int pending;
+      await store.transaction(() async {
+        saved = await _saveTask(task);
+        await store.saveDraft(
+          identical(_taskDraft, draft) ? cleared : _taskDraft ?? cleared,
+        );
+        pending = await store.pendingCount();
+      });
+      // After commit, refresh failure must not turn a durable submission into
+      // a retryable failure that creates a second task.
+      _tasks = [..._tasks.where((value) => value.id != saved.id), saved];
+      _pendingChangesCount = pending;
+      if (identical(_taskDraft, draft) || _taskDraft == null) {
+        _taskDraft = cleared;
+        _taskDraftDirty = false;
+        _taskDraftError = null;
+      }
+    }, reload: false);
+    return saved;
+  }
+
+  Future<void> _commit(
+    Future<void> Function() action, {
+    bool reload = true,
+    void Function()? onCommitted,
+  }) {
+    if (_disposed || _closeFuture != null) {
+      return Future.error(StateError('Пространство закрыто'));
+    }
+    final result = Completer<void>();
+    _writeTail = _writeTail.then((_) async {
+      try {
+        if (reload) {
+          final snapshot = await store.transaction(() async {
+            await action();
+            return store.load();
+          });
+          _apply(snapshot);
+        } else {
+          await action();
+        }
+        onCommitted?.call();
+        _error = null;
+        if (!_disposed) notifyListeners();
+        result.complete();
+      } catch (exception, stack) {
+        _error = 'Не удалось сохранить изменения на устройстве';
+        if (!_disposed) notifyListeners();
+        result.completeError(exception, stack);
+      }
+    });
+    return result.future;
+  }
+
+  Future<void> saveList({
+    String? id,
+    required String name,
+    int color = 0xFF527565,
+  }) => _commit(() async {
+    final title = name.trim();
+    if (title.isEmpty) throw ArgumentError('Введите название списка');
+    if (_lists.any(
+      (list) => list.id != id && list.name.toLowerCase() == title.toLowerCase(),
+    )) {
+      throw ArgumentError('Список с таким названием уже существует');
+    }
+    if (id != null && !_lists.any((list) => list.id == id)) {
+      throw StateError('Список не найден');
+    }
+    await store.saveList(TaskList(id: id, name: title, color: color));
+  });
+
+  Future<void> deleteList(String id) {
+    TaskDraft? before;
+    TaskDraft? cleared;
+    return _commit(
+      () async {
+        final list = _lists.where((value) => value.id == id).firstOrNull;
+        if (list == null) throw StateError('Список не найден');
+        before = _taskDraft;
+        cleared = before?.listId == id
+            ? before!.copyWith(clearList: true)
+            : null;
+        await store.deleteList(list);
+        if (cleared != null) await store.saveDraft(cleared!);
+      },
+      onCommitted: () {
+        if (cleared != null && identical(_taskDraft, before)) {
+          _taskDraft = cleared;
+        }
+      },
+    );
+  }
+
+  Future<void> saveTask(PlanivroTask task) => _commit(() async {
+    await _saveTask(task);
+  });
+
+  Future<PlanivroTask> _saveTask(PlanivroTask task) async {
+    final normalized = validateTask(
+      task,
+      listIds: _lists.map((list) => list.id),
+      noteIds: _notes.map((note) => note.id),
+    );
+    await store.saveTask(normalized);
+    return normalized;
+  }
+
+  Future<void> deleteTask(String id) => _commit(() async {
+    final task = _tasks.where((value) => value.id == id).firstOrNull;
+    if (task == null) throw StateError('Задача не найдена');
+    await store.deleteTask(task);
+  });
+
+  List<TaskOccurrence> occurrences(DateTime start, DateTime end) =>
+      expandOccurrences(_tasks, _overrides, start, end);
+
+  Future<void> toggleOccurrence(TaskOccurrence occurrence) => _commit(() async {
+    final task = _tasks
+        .where((value) => value.id == occurrence.task.id)
+        .firstOrNull;
+    if (task == null) throw StateError('Задача не найдена');
+    if (!task.repeats) {
+      await store.saveTask(task.copyWith(completed: !task.completed));
+    } else {
+      final original = occurrence.originalDate;
+      if (original == null || !isRecurrenceDate(task, original)) {
+        throw StateError('Повторение изменено');
+      }
+      final current =
+          _overrides[occurrence.key] ??
+          OccurrenceOverride(taskId: task.id, originalDate: original);
+      await store.saveOverride(
+        current.copyWith(completed: !(current.completed ?? false)),
+      );
+    }
+  });
+
+  Future<void> moveOccurrence(TaskOccurrence occurrence, DateTime? date) =>
+      _commit(() async {
+        if (date != null && !isSupportedDate(date)) {
+          throw ArgumentError('Дата должна быть между 1 и 9999 годом');
+        }
+        final task = _tasks
+            .where((value) => value.id == occurrence.task.id)
+            .firstOrNull;
+        if (task == null) throw StateError('Задача не найдена');
+        if (!task.repeats) {
+          await _saveTask(
+            task.copyWith(
+              schedule: date == null
+                  ? TaskSchedule.unscheduled
+                  : task.schedule == TaskSchedule.week
+                  ? TaskSchedule.week
+                  : TaskSchedule.day,
+              plannedDate: date == null
+                  ? null
+                  : task.schedule == TaskSchedule.week
+                  ? weekStart(date)
+                  : date,
+              clearDate: date == null,
+              clearTime: date == null,
+              clearReminder: date == null,
+            ),
+          );
+        } else {
+          final original = occurrence.originalDate;
+          if (date == null) {
+            throw ArgumentError('Для отдельного повторения выберите день');
+          }
+          if (original == null || !isRecurrenceDate(task, original)) {
+            throw StateError('Повторение изменено');
+          }
+          final current =
+              _overrides[occurrence.key] ??
+              OccurrenceOverride(taskId: task.id, originalDate: original);
+          await store.saveOverride(
+            current.copyWith(movedDate: dateOnly(date), hasMoved: true),
+          );
+        }
+      });
+
+  Future<void> saveNote(PlanivroNote note) => _commit(() async {
+    await store.saveNote(validateNoteDocument(note));
+  });
+
+  Future<void> deleteNote(String id) => _commit(() async {
+    final note = _notes.where((value) => value.id == id).firstOrNull;
+    if (note == null) throw StateError('Заметка не найдена');
+    await store.deleteNote(note);
+  });
+
+  Future<void> close() =>
+      _closeFuture ??= _writeTail.then((_) => store.close());
+
+  @override
+  void dispose() {
+    _disposed = true;
+    unawaited(close());
+    super.dispose();
+  }
+}

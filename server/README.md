@@ -1,0 +1,152 @@
+# Planivro API
+
+A modular PHP API for the Windows/Android application's accounts and personal
+content. This is server code with integration tests, not a hosted deployment or a
+completed Flutter account interface. The native app still edits its local SQLite
+workspace and does not call these endpoints.
+
+## Implemented boundaries
+
+- [Account and owner endpoints](../docs/api/auth-v1.md): registration always creates `user`; email verification and password recovery
+  use expiring, single-use token hashes. Email normalization trims and lowercases
+  the entire ASCII address; the database enforces uniqueness. No dot/plus alias
+  rewriting is performed.
+- Argon2id passwords, opaque access/refresh credentials, per-device revocation,
+  refresh rotation with durable replay-family revocation, account/IP throttling.
+- Hosting-controlled first-owner provisioning, TOTP MFA, recent reauthentication,
+  live permission checks, last-active-owner protection, account blocking/roles,
+  recovery initiation and an application-readable, append-only audit trail.
+- Account-scoped tasks, lists, rich-text notes and recurrence exceptions; atomic
+  revisions, history, relationship cleanup, tombstones and operation idempotency.
+  Conflicts preserve both the submitted and current version rather than silently
+  overwriting text. See [sync protocol](../docs/api/sync-v1.md).
+- Explicit owner target-account content access and restoration, audited together
+  with successful writes. Owner changes enter the target account's feed.
+- An encrypted durable mail queue; retries do not depend on the HTTP request
+  successfully contacting a mail server. Sent queue payloads are erased. Delivery
+  is at least once if SMTP succeeds before a later database commit fails.
+
+Only `public/` is web-accessible. Bootstrap, configuration, migrations, tests and
+CLI commands must remain outside the public document root.
+
+## Requirements and local development
+
+The source targets PHP 8.2+ and MySQL 8.0+/MariaDB 10.6+ with InnoDB. Use a
+currently supported, patched PHP branch for deployment; PHP 8.4 is the local test
+runtime. PHP 8.2 security support ends on 31 December 2026 according to
+[PHP's support schedule](https://www.php.net/supported-versions.php).
+
+Required PHP capabilities: `pdo_mysql`, `mbstring`, `openssl`, `json`, and
+`password_hash(..., PASSWORD_ARGON2ID)`. Production hashing defaults to 64 MiB,
+three iterations and one thread; benchmark this on the actual hosting resource
+limit before opening registration. There are no third-party PHP packages to
+install. API protocol, SQL migration and Flutter database versions are separate.
+
+1. Copy `config/example.php` to `config/local.php`; it is ignored by Git. Fill in
+   database credentials and a separate random application key. Environment
+   variables with the same names override the file. Generate the key privately
+   with `php bin/console.php key:generate`; do not paste it into commits or logs.
+2. Use a dedicated database/user. Run `php bin/console.php migrate` using a
+   migration-capable database identity. Runtime permissions need ordinary DML;
+   tests additionally need a dedicated disposable schema and trigger permissions.
+3. Set `PLANIVRO_ENV=local` only for loopback development. Run from `server/`:
+   `php -S 127.0.0.1:18765 -t public public/index.php`. Production requires HTTPS;
+   forwarded headers are not accepted as proof of TLS or caller IP.
+4. `GET /v1/health` checks successful API composition. JSON requests use
+   `Content-Type: application/json`; authenticated calls use `Authorization: Bearer`.
+   Limits include 2 MiB per HTTP request and bounded content pages.
+
+On this computer the portable tools are under
+`D:\program\progrmming\tools\php-8.4.28` and
+`D:\program\progrmming\tools\mariadb-11.4.14-winx64`. The isolated local test
+database uses loopback port 33316. No system service or global PATH change is
+required. These are machine-local setup details, not application configuration.
+
+## Owner bootstrap and registration gates
+
+Run `owner:bootstrap` from the private hosting CLI with
+`PLANIVRO_OWNER_EMAIL` and `PLANIVRO_OWNER_PASSWORD` in that process's environment.
+It refuses to create another initial owner. Secrets must not be command arguments.
+Sign in through `/v1/auth/login`, then call `/auth/mfa/setup` with the password and
+`/auth/mfa/confirm` with the authenticator code. Before enrollment the owner session
+can only access the limited enrollment/account routes. After enrollment a new
+owner login also requires TOTP. An already-used TOTP counter cannot be replayed.
+
+Public registration is closed by default. It requires **all** of these:
+
+- deployment flag `PLANIVRO_REGISTRATION_ENABLED=1`;
+- verified mail setup explicitly recorded as `PLANIVRO_MAIL_DELIVERY_VERIFIED=1`;
+- an active owner with confirmed MFA;
+- registration enabled in database settings by an authenticated owner endpoint.
+
+Run `php bin/console.php mail:work` from the hosting CRON scheduler, normally once
+per minute. Verify real delivery, sender configuration and retry behavior on the
+hosting account before setting the mail-delivery flag. Development tests use an
+in-memory mail transport and send no email. Authentication email links keep tokens
+in fragments to avoid HTTP access logs; a native deep-link/account handler remains
+to be implemented. The API accepts the received token in a POST JSON body.
+
+Owner actions require password/MFA reauthentication within the preceding five
+minutes. Owners can reset/revoke access, never retrieve existing passwords or
+credentials. The CLI `owner:recover --confirm` requires hosting control, revokes
+sessions/action tokens, resets MFA and records recovery evidence. It can also set
+a new password from `PLANIVRO_OWNER_PASSWORD`. Back up first and enroll MFA again.
+Do not expose this command through an HTTP route.
+
+## Hosting deployment
+
+The existing host supports PHP/MySQL according to the supplied control-panel
+screenshots. Its current PHP/extensions, database version, mail delivery, CRON,
+TLS handling and document-root options still need practical verification.
+
+Expose only `server/public` through the hosting document root or an equivalent
+server mapping; do not upload the whole repository into an unrestricted website
+directory. Apache can use the included `.htaccess`; verify that rewrite and
+Authorization forwarding actually work on the host. Other servers need equivalent
+routing to `public/index.php`. No new domain or VPS is required by this design,
+but an existing site's routing must be configured correctly.
+
+The default protocol prefix is `/v1`; `PLANIVRO_API_BASE_PATH` can set `/api/v1`
+when integrating an existing site's protected API mount. The public mount must
+still leave private directories outside web access. If the hosting panel cannot
+provide that separation, resolve its deployment layout before publishing files.
+Reverse-proxy TLS termination needs an explicitly verified server configuration;
+do not enable local HTTP mode for a public proxy.
+
+Keep the application key with protected backups. It encrypts pending mail/MFA
+secrets and signs cursors. Losing it requires controlled owner recovery, mail-token
+replacement and client cursor reconciliation; it is not interchangeable with a
+new randomly generated key on each request.
+
+## Verification
+
+Use a disposable schema whose name starts with `planivro_test`. The runner refuses
+other database names and deletes test-table contents before every scenario.
+
+```powershell
+$env:PLANIVRO_TEST_DB_DSN = 'mysql:host=127.0.0.1;port=33316;dbname=planivro_test;charset=utf8mb4'
+$env:PLANIVRO_TEST_DB_USER = 'test_user'
+# Set PLANIVRO_TEST_DB_PASSWORD privately in this process.
+php server/tests/run.php
+```
+
+Run PHP lint on all handwritten PHP files, then the integration runner and
+`scripts/check-source-size.ps1`. Checks use real SQL transactions and injected
+storage/mail failures, not SQLite substitutes. Final verified counts and limits
+are recorded in [the audit report](../docs/reviews/solid-audit-2026-12-06.md).
+
+## Remaining product work
+
+Flutter registration/login/recovery/MFA screens, platform-secure token storage,
+account switching with isolated local stores, enrollment of existing local data,
+sync leasing/server revision migration and client-side conflict resolution remain
+necessary before users can sign in and synchronize through the app. The legacy
+local outbox must not be uploaded directly as this API's `baseRevision`.
+
+Full-system backup/restore with sync-generation reconciliation, automated retention,
+system notifications and signed internet-delivered updates are not implemented.
+Record history is not a substitute for tested encrypted system backups. No history,
+tombstones or operation receipts are automatically pruned in this increment;
+monitor growth against the hosting disk quota and define a reconciliation policy
+before adding retention. Hosting deployment, actual email delivery, Oracle MySQL
+and Android-device networking require checks in their real environments.

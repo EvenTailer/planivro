@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
+import '../domain/calendar_bounds.dart';
 import '../../../shared/ui/planivro_colors.dart';
 import 'quick_task_options.dart';
 import 'task_repeat_dialog.dart';
@@ -36,6 +37,7 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
   bool _saving = false;
   String? _error;
   String? _draftError;
+  DateTime? _submittedWeek;
 
   TaskDraft _defaults() => TaskDraft(
     schedule: widget.defaultSchedule,
@@ -59,6 +61,13 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
   @override
   void didUpdateWidget(QuickTaskComposer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final submissionReveal =
+        oldWidget.week != widget.week &&
+        DateUtils.isSameDay(_submittedWeek, widget.week) &&
+        oldWidget.date == widget.date &&
+        oldWidget.defaultSchedule == widget.defaultSchedule &&
+        oldWidget.listId == widget.listId;
+    if (oldWidget.week != widget.week) _submittedWeek = null;
     final persisted = widget.workspace.taskDraft;
     if (!_saving &&
         persisted != null &&
@@ -67,7 +76,8 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
       _draft = persisted;
       if (_title.text != _draft.title) _title.text = _draft.title;
     }
-    if (!_draft.userEdited &&
+    if (!submissionReveal &&
+        !_draft.userEdited &&
         _draft.title.isEmpty &&
         (oldWidget.week != widget.week ||
             oldWidget.date != widget.date ||
@@ -125,6 +135,10 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
       return;
     }
     if (!mounted) return;
+    // Revealing this task must not reset the next entry's chosen day.
+    _submittedWeek = task.plannedDate == null
+        ? null
+        : weekStart(task.plannedDate!);
     _draft = widget.workspace.taskDraft!;
     _title.text = _draft.title;
     setState(() {
@@ -187,9 +201,9 @@ class _QuickTaskComposerState extends State<QuickTaskComposer> {
       case 'pick':
         final date = await showDatePicker(
           context: context,
-          initialDate: _draft.plannedDate ?? today,
-          firstDate: DateTime(2020),
-          lastDate: DateTime(2100),
+          initialDate: clampToSupportedDate(_draft.plannedDate ?? today),
+          firstDate: firstSupportedDate,
+          lastDate: lastSupportedDate,
         );
         if (date != null && mounted) _setSchedule(TaskSchedule.day, date);
     }

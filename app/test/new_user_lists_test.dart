@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/features/tasks/presentation/week_board.dart';
 
 void main() {
@@ -14,7 +14,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final workspace = (await tester.runAsync(
-      () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
     ))!;
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -82,9 +82,15 @@ void main() {
     await tester.tap(find.text('Канбан'));
     await settleWorkspace(tester, workspace);
     observe('own list kanban');
-    expect(find.text('Билеты на 2035').hitTestable(), findsOneWidget,
-      reason: 'Creating a distant task now reveals its week before switching to kanban');
-    expect(workspace.tasks.map((task) => task.title), containsAll(['Купить дорожную сумку', 'Билеты на 2035']));
+    expect(
+      find.text('Билеты на 2035').hitTestable(),
+      findsOneWidget,
+      reason: 'Creating a distant task now reveals its week before switching to kanban',
+    );
+    expect(
+      workspace.tasks.map((task) => task.title),
+      containsAll(['Купить дорожную сумку', 'Билеты на 2035']),
+    );
     await tester.drag(find.byType(WeekBoard), const Offset(1800, 0));
     await settleWorkspace(tester, workspace);
     expect(find.text('Купить дорожную сумку').hitTestable(), findsOneWidget);
@@ -112,7 +118,9 @@ void main() {
     await settleWorkspace(tester, workspace);
     await tester.tap(find.byTooltip('Действия со списком'));
     await settleWorkspace(tester, workspace);
-    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Удалить список'));
+    await tester.tap(
+      find.widgetWithText(PopupMenuItem<String>, 'Удалить список'),
+    );
     await settleWorkspace(tester, workspace);
     observe('delete list confirmation');
     expect(

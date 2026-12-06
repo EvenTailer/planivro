@@ -34,6 +34,7 @@ vendor/
 /exports/
 /artifacts/
 /server/storage/
+/server/config/local.php
 
 # Signing keys and packages; distribute builds separately.
 *.jks

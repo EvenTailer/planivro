@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/features/lists/data/list_repository.dart';
 import 'package:planivro/features/notes/data/note_repository.dart';
 import 'package:planivro/features/notes/presentation/notes_view.dart';
@@ -34,7 +34,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final workspace = (await tester.runAsync(
-          () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+          () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
         ))!;
         addTearDown(() async {
           await tester.pumpWidget(const SizedBox.shrink());
@@ -174,7 +174,7 @@ void main() {
   test(
     'queued duplicate list creation cannot leave duplicate data or outbox',
     () async {
-      final workspace = await WorkspaceController.withDatabase(
+      final workspace = await WorkspaceFactory.withDatabase(
         PlanivroDatabase.memory(),
       );
       addTearDown(workspace.close);
@@ -194,7 +194,7 @@ void main() {
   );
 
   test('rejecting damaged rich text preserves the last valid note', () async {
-    final workspace = await WorkspaceController.withDatabase(
+    final workspace = await WorkspaceFactory.withDatabase(
       PlanivroDatabase.memory(),
     );
     addTearDown(workspace.close);
@@ -309,7 +309,8 @@ void main() {
       await tasks.save(PlanivroTask(id: 'unlinked', title: 'Другая задача'));
       final pendingBeforeDelete = await database.pendingCount('local');
 
-      await lists.delete(list);
+      final workspace = await WorkspaceFactory.withDatabase(database);
+      await workspace.deleteList(list.id);
 
       expect(await lists.load(), isEmpty);
       final remaining = await tasks.load();
@@ -340,7 +341,8 @@ void main() {
       );
       final pendingBeforeDelete = await database.pendingCount('local');
 
-      await notes.delete(note);
+      final workspace = await WorkspaceFactory.withDatabase(database);
+      await workspace.deleteNote(note.id);
 
       expect(await notes.load(), isEmpty);
       final task = (await tasks.load()).single;

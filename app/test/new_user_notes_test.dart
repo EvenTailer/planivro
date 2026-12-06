@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/features/notes/presentation/notes_view.dart';
 
 import 'support/workspace_harness.dart';
@@ -16,7 +16,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final workspace = (await tester.runAsync(
-      () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
     ))!;
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());

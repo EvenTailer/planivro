@@ -7,7 +7,7 @@ import 'week_navigation.dart';
 import 'package:intl/intl.dart';
 
 import '../../../shared/ui/planivro_colors.dart';
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import 'task_card.dart';
 import 'task_dialog.dart';

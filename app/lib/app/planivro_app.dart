@@ -8,7 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     as localization;
 import 'package:flutter_quill/flutter_quill.dart';
 
-import '../core/database/workspace_controller.dart';
+import 'workspace/workspace_controller.dart';
 import '../features/lists/presentation/list_dialog.dart';
 import '../features/lists/presentation/list_actions.dart';
 import '../features/tasks/presentation/task_dialog.dart';

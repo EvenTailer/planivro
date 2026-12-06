@@ -1,10 +1,11 @@
+import 'support/workspace_database.dart';
 import 'support/workspace_harness.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 
 void describeScreen(WidgetTester tester, String stage) {
   final labels = <String>[];
@@ -33,7 +34,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
       final workspace = (await tester.runAsync(
-        () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
@@ -90,7 +91,9 @@ void main() {
       await settleWorkspace(tester, workspace);
       tester.view.resetViewInsets();
       await settleWorkspace(tester, workspace);
-      await tester.tap(find.byTooltip('Добавить задачу из строки').hitTestable());
+      await tester.tap(
+        find.byTooltip('Добавить задачу из строки').hitTestable(),
+      );
       await settleWorkspace(tester, workspace);
       debugPrint(
         'SAVED ${size.width}: ${workspace.tasks.map((e) => e.title).toList()}',
@@ -114,11 +117,13 @@ void main() {
       await tester.enterText(field, 'Не потерять ввод');
       await pumpWorkspaceOperation(
         tester,
-        () => workspace.database.customStatement(
+        () => databaseOf(workspace).customStatement(
           "CREATE TEMP TRIGGER fail_compact BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'compact-write-error'); END",
         ),
       );
-      await tester.tap(find.byTooltip('Добавить задачу из строки').hitTestable());
+      await tester.tap(
+        find.byTooltip('Добавить задачу из строки').hitTestable(),
+      );
       await settleWorkspace(tester, workspace);
       expect(workspace.tasks, hasLength(1));
       expect(
@@ -130,8 +135,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('compact-write-error'), findsNothing);
-      await pumpWorkspaceOperation(tester, () => workspace.database.customStatement('DROP TRIGGER fail_compact'));
-      await tester.tap(find.byTooltip('Добавить задачу из строки').hitTestable());
+      await pumpWorkspaceOperation(
+        tester,
+        () =>
+            databaseOf(workspace).customStatement('DROP TRIGGER fail_compact'),
+      );
+      await tester.tap(
+        find.byTooltip('Добавить задачу из строки').hitTestable(),
+      );
       await settleWorkspace(tester, workspace);
       expect(workspace.tasks, hasLength(2));
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);

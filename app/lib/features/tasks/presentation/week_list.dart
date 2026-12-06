@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../shared/ui/planivro_colors.dart';
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
+import '../domain/calendar_bounds.dart';
 import 'task_card.dart';
 
 class WeekList extends StatefulWidget {
@@ -35,18 +36,17 @@ class _WeekListState extends State<WeekList> {
 
   @override
   Widget build(BuildContext context) {
-    final days =
-        List.generate(7, (index) => addCalendarDays(widget.week, index))
-            .where(
-              (day) =>
-                  widget.query.trim().isEmpty ||
-                  widget.items.any(
-                    (item) =>
-                        item.task.schedule == TaskSchedule.day &&
-                        DateUtils.isSameDay(item.date, day),
-                  ),
-            )
-            .toList();
+    final days = supportedWeekDays(widget.week)
+        .where(
+          (day) =>
+              widget.query.trim().isEmpty ||
+              widget.items.any(
+                (item) =>
+                    item.task.schedule == TaskSchedule.day &&
+                    DateUtils.isSameDay(item.date, day),
+              ),
+        )
+        .toList();
     if (days.isEmpty) {
       if (widget.items.any((item) => item.task.schedule == TaskSchedule.week)) {
         return const Center(
@@ -68,6 +68,7 @@ class _WeekListState extends State<WeekList> {
               (item) =>
                   item.task.schedule == TaskSchedule.day &&
                   item.date != null &&
+                  isSupportedDate(item.date!) &&
                   (widget.query.trim().isNotEmpty ||
                       item.task.id == widget.revealTaskId),
             )

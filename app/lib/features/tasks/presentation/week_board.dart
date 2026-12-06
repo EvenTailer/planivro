@@ -3,8 +3,9 @@ import 'package:flutter/gestures.dart';
 import 'package:intl/intl.dart';
 
 import '../../../shared/ui/planivro_colors.dart';
-import '../../../core/database/workspace_controller.dart';
+import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
+import '../domain/calendar_bounds.dart';
 import 'task_card.dart';
 
 class WeekBoard extends StatefulWidget {
@@ -91,7 +92,11 @@ class _WeekBoardState extends State<WeekBoard> {
   Widget build(BuildContext context) {
     final items = widget.items;
     final withUnscheduled = widget.includeUnscheduled;
-    final count = withUnscheduled ? 8 : 7;
+    final days = <DateTime?>[
+      if (withUnscheduled) null,
+      ...supportedWeekDays(widget.week),
+    ];
+    final count = days.length;
     return LayoutBuilder(
       builder: (context, bounds) {
         final width = ((bounds.maxWidth - (count - 1) * 12) / count).clamp(
@@ -99,12 +104,15 @@ class _WeekBoardState extends State<WeekBoard> {
           double.infinity,
         );
         final query = widget.query.trim();
+        int columnOf(TaskOccurrence item) =>
+            days.indexWhere((date) => DateUtils.isSameDay(date, item.date));
         final candidates = items
-            .where((item) => item.task.schedule != TaskSchedule.week)
+            .where(
+              (item) =>
+                  item.task.schedule != TaskSchedule.week &&
+                  columnOf(item) >= 0,
+            )
             .toList();
-        int columnOf(TaskOccurrence item) => item.date == null
-            ? 0
-            : item.date!.weekday - 1 + (withUnscheduled ? 1 : 0);
         TaskOccurrence? reveal;
         var shouldReveal = false;
         if (query.isNotEmpty) {
@@ -179,12 +187,7 @@ class _WeekBoardState extends State<WeekBoard> {
                 itemCount: count,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
-                  final DateTime? date = withUnscheduled && index == 0
-                      ? null
-                      : addCalendarDays(
-                          widget.week,
-                          index - (withUnscheduled ? 1 : 0),
-                        );
+                  final date = days[index];
                   final dayItems = items
                       .where(
                         (item) => date == null

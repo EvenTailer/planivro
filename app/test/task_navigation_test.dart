@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_theme.dart';
 import 'package:planivro/core/database/planivro_database.dart';
-import 'package:planivro/core/database/workspace_controller.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/features/tasks/presentation/tasks_view.dart';
 import 'package:planivro/features/tasks/presentation/week_navigation.dart';
 
@@ -70,7 +70,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final workspace = (await tester.runAsync(
-        () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
       addTearDown(workspace.close);
       final sunday = addCalendarDays(weekStart(DateTime(2035, 6, 15)), 6);
@@ -151,7 +151,7 @@ void main() {
     'week and list view survive leaving and returning to the section',
     (tester) async {
       final workspace = (await tester.runAsync(
-        () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
       addTearDown(workspace.close);
       final bucket = PageStorageBucket();
@@ -213,7 +213,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final workspace = (await tester.runAsync(
-          () => WorkspaceController.withDatabase(PlanivroDatabase.memory()),
+          () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
         ))!;
         addTearDown(() => tester.runAsync(workspace.close));
         final week = weekStart(DateTime(2035, 6, 15));
