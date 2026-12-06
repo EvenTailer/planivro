@@ -14,25 +14,28 @@ Future<void> showAccountDialog(
 }) => showDialog<void>(
   context: context,
   barrierDismissible: false,
-  builder: (_) => _AccountDialog(
+  builder: (_) => AccountPanel(
     account: account,
     beforeIdentityChange: beforeIdentityChange,
   ),
 );
 
-class _AccountDialog extends StatefulWidget {
-  const _AccountDialog({
+class AccountPanel extends StatefulWidget {
+  const AccountPanel({
+    super.key,
+    this.embedded = false,
     required this.account,
     required this.beforeIdentityChange,
   });
+  final bool embedded;
   final AccountController account;
   final Future<bool> Function() beforeIdentityChange;
 
   @override
-  State<_AccountDialog> createState() => _AccountDialogState();
+  State<AccountPanel> createState() => _AccountPanelState();
 }
 
-class _AccountDialogState extends State<_AccountDialog> {
+class _AccountPanelState extends State<AccountPanel> {
   final _server = TextEditingController();
   AccountFormMode _mode = AccountFormMode.signIn;
   bool _switchAccount = false;
@@ -94,7 +97,7 @@ class _AccountDialogState extends State<_AccountDialog> {
       final profile = user != null && !_switchAccount;
       final dimensions = MediaQuery.sizeOf(context);
       return PopScope(
-        canPop: !busy,
+        canPop: !busy && !widget.embedded,
         child: Dialog(
           insetPadding: const EdgeInsets.all(16),
           child: ConstrainedBox(
@@ -117,11 +120,12 @@ class _AccountDialogState extends State<_AccountDialog> {
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Закрыть',
-                        onPressed: busy ? null : () => Navigator.pop(context),
-                        icon: const Icon(Icons.close),
-                      ),
+                      if (!widget.embedded)
+                        IconButton(
+                          tooltip: 'Закрыть',
+                          onPressed: busy ? null : () => Navigator.pop(context),
+                          icon: const Icon(Icons.close),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 20),

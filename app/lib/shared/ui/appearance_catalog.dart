@@ -17,6 +17,13 @@ class PlanivroAppearance {
   final List<Color> colors;
   final String? imageAsset;
 
+  double get controlRadius => switch (id) {
+    'glass_tide' => 24,
+    'sakura' || 'cozy_cat' || 'candy_garden' => 18,
+    'star_train' || 'lantern_city' || 'naruto_dawn' => 10,
+    _ => 14,
+  };
+
   static PlanivroAppearance find(String id) =>
       appearances.where((item) => item.id == id).firstOrNull ??
       appearances.first;

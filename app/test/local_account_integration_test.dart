@@ -105,6 +105,7 @@ void main() {
         'planivro-live-accounts-',
       );
       final workspaces = AccountWorkspaceController(
+        allowLocalWorkspace: true,
         account: account,
         openWorkspace: (id) => WorkspaceFactory.open(
           accountId: id,

@@ -13,6 +13,9 @@ import 'features/auth/data/auth_api.dart';
 import 'features/auth/data/secure_account_vault.dart';
 import 'features/auth/presentation/account_controller.dart';
 import 'features/auth/presentation/account_dialog.dart';
+import 'features/auth/presentation/workspace_access_gate.dart';
+
+const _localReview = bool.fromEnvironment('PLANIVRO_LOCAL_REVIEW');
 
 void main(List<String> arguments) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,6 +45,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
   );
   late final _workspaces = AccountWorkspaceController(
     account: _account,
+    allowLocalWorkspace: _localReview,
     openWorkspace: (id) => WorkspaceFactory.open(
       accountId: id,
       databasePath: widget.databasePath == null
@@ -78,110 +82,121 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
             _workspaces.error != null ||
             _workspaces.switching ||
             workspace == null;
-        return Directionality(
-          textDirection: TextDirection.ltr,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (workspace != null)
-                ExcludeFocus(
-                  excluding: blocked,
-                  child: IgnorePointer(
-                    ignoring: blocked,
-                    child: PlanivroApp(
-                      key: ValueKey(workspace),
-                      controller: workspace,
-                      settings: _settings,
-                      onAdministration:
-                          _account.isAuthenticated &&
-                              _account.user?.role == 'owner'
-                          ? (adminContext) =>
-                                showAdministrationDialog(adminContext, _account)
-                          : null,
-                      onWorkspaceFlushChanged: _workspaces.setFlushHandler,
-                      accountLabel: _account.requiresMfaEnrollment
-                          ? 'Завершить вход'
-                          : _account.isAuthenticated
-                          ? _account.user!.email
-                          : 'Войти в аккаунт',
-                      accountStatus: _account.requiresMfaEnrollment
-                          ? 'Завершите настройку защиты'
-                          : _account.isAuthenticated
-                          ? 'Аккаунт · данные на устройстве'
-                          : 'Локальное пространство',
-                      onProfile: (profileContext, flushWorkspace) async {
-                        if (!await flushWorkspace() ||
-                            !profileContext.mounted) {
-                          return;
-                        }
-                        await showAccountDialog(
-                          profileContext,
-                          _account,
-                          beforeIdentityChange: flushWorkspace,
-                        );
-                      },
+        return WorkspaceAccessGate(
+          account: _account,
+          settings: _settings,
+          ready:
+              snapshot.connectionState == ConnectionState.done &&
+              !snapshot.hasError,
+          allowLocalReview: _localReview,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (workspace != null)
+                  ExcludeFocus(
+                    excluding: blocked,
+                    child: IgnorePointer(
+                      ignoring: blocked,
+                      child: PlanivroApp(
+                        key: ValueKey(workspace),
+                        controller: workspace,
+                        settings: _settings,
+                        onAdministration:
+                            _account.isAuthenticated &&
+                                _account.user?.role == 'owner'
+                            ? (adminContext) => showAdministrationDialog(
+                                adminContext,
+                                _account,
+                              )
+                            : null,
+                        onWorkspaceFlushChanged: _workspaces.setFlushHandler,
+                        accountLabel: _account.requiresMfaEnrollment
+                            ? 'Завершить вход'
+                            : _account.isAuthenticated
+                            ? _account.user!.email
+                            : 'Войти в аккаунт',
+                        accountStatus: _account.requiresMfaEnrollment
+                            ? 'Завершите настройку защиты'
+                            : _account.isAuthenticated
+                            ? 'Аккаунт · данные на устройстве'
+                            : 'Локальная проверка · без аккаунта',
+                        onProfile: (profileContext, flushWorkspace) async {
+                          if (!await flushWorkspace() ||
+                              !profileContext.mounted) {
+                            return;
+                          }
+                          await showAccountDialog(
+                            profileContext,
+                            _account,
+                            beforeIdentityChange: flushWorkspace,
+                          );
+                        },
+                      ),
                     ),
                   ),
-                ),
-              if (blocked)
-                MaterialApp(
-                  title: 'Planivro',
-                  debugShowCheckedModeBanner: false,
-                  theme: planivroTheme(),
-                  home: Scaffold(
-                    body: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: snapshot.hasError || _workspaces.error != null
-                              ? Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.folder_off_outlined,
-                                      size: 40,
-                                    ),
-                                    const SizedBox(height: 20),
-                                    const Text(
-                                      'Не удалось открыть данные Planivro',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(fontSize: 22),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    const Text(
-                                      'Проверьте свободное место и доступ к папке '
-                                      'приложения, затем повторите попытку.',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(height: 20),
-                                    FilledButton(
-                                      onPressed: () => setState(() {
-                                        if (snapshot.hasError) {
-                                          _initialization = _workspaces
-                                              .initialize();
-                                        } else {
-                                          _workspaces.retry();
-                                        }
-                                      }),
-                                      child: const Text('Повторить'),
-                                    ),
-                                  ],
-                                )
-                              : const Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    CircularProgressIndicator(),
-                                    SizedBox(height: 20),
-                                    Text('Открываем ваше пространство…'),
-                                  ],
-                                ),
+                if (blocked)
+                  MaterialApp(
+                    title: 'Planivro',
+                    debugShowCheckedModeBanner: false,
+                    theme: planivroTheme(),
+                    home: Scaffold(
+                      body: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child:
+                                snapshot.hasError || _workspaces.error != null
+                                ? Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.folder_off_outlined,
+                                        size: 40,
+                                      ),
+                                      const SizedBox(height: 20),
+                                      const Text(
+                                        'Не удалось открыть данные Planivro',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(fontSize: 22),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      const Text(
+                                        'Проверьте свободное место и доступ к папке '
+                                        'приложения, затем повторите попытку.',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 20),
+                                      FilledButton(
+                                        onPressed: () => setState(() {
+                                          if (snapshot.hasError) {
+                                            _initialization = _workspaces
+                                                .initialize();
+                                          } else {
+                                            _workspaces.retry();
+                                          }
+                                        }),
+                                        child: const Text('Повторить'),
+                                      ),
+                                    ],
+                                  )
+                                : const Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircularProgressIndicator(),
+                                      SizedBox(height: 20),
+                                      Text('Открываем ваше пространство…'),
+                                    ],
+                                  ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },

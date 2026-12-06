@@ -25,18 +25,23 @@ class PlanningCover extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: tokens.cover,
+        border: tokens.glass
+            ? Border.all(color: Colors.white.withValues(alpha: .35))
+            : null,
+        gradient: tokens.glass
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  tokens.cover,
+                  Color.lerp(tokens.cover, Colors.black, .24)!,
+                ],
+              )
+            : null,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Stack(
         children: [
-          if (tokens.imageAsset != null)
-            Positioned.fill(
-              child: Image.asset(tokens.imageAsset!, fit: BoxFit.cover),
-            ),
-          if (tokens.imageAsset != null)
-            Positioned.fill(
-              child: ColoredBox(color: tokens.cover.withValues(alpha: .80)),
-            ),
           Padding(
             padding: EdgeInsets.all(compact ? 16 : 28),
             child: Theme(

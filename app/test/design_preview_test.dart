@@ -14,6 +14,7 @@ import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/features/auth/presentation/account_dialog.dart';
+import 'package:planivro/features/auth/presentation/workspace_access_gate.dart';
 
 import 'support/workspace_harness.dart';
 import 'support/auth_fakes.dart';
@@ -21,6 +22,7 @@ import 'support/creation_menu_harness.dart';
 import 'support/board_navigation_harness.dart';
 
 import 'package:planivro/shared/ui/appearance_catalog.dart';
+import 'package:planivro/features/tasks/domain/task_query.dart';
 
 void main() {
   final output = Platform.environment['PLANIVRO_RENDER_DIR'];
@@ -92,6 +94,15 @@ void main() {
         await workspace.saveList(name: 'Для себя', color: 0xFF589779);
         await workspace.saveList(name: 'Рабочие проекты', color: 0xFF9A7BBF);
         final monday = weekStart(DateTime.now());
+        await workspace.saveTask(
+          PlanivroTask(
+            title: 'Согласовать обложку',
+            listId: list.id,
+            schedule: TaskSchedule.day,
+            plannedDate: monday,
+            completed: true,
+          ),
+        );
         await workspace.saveTask(
           PlanivroTask(
             title: 'Допилить структуру сценария',
@@ -287,20 +298,38 @@ void main() {
       await tester.pumpAndSettle();
       await settings.setTheme(ThemeMode.light);
       await tester.pumpAndSettle();
-      for (final appearance in appearances.where(
-        (item) => item.imageAsset != null,
-      )) {
-        await settings.setAppearance(appearance.id);
-        await tester.tap(find.widgetWithText(ListTile, 'Неделя'));
-        await settleWorkspace(tester, workspace);
-        await tester.runAsync(
-          () => precacheImage(
-            AssetImage(appearance.imageAsset!),
-            boundaryKey.currentContext!,
-          ),
-        );
-        await tester.pumpAndSettle();
-        await capture('theme-${appearance.id}-1440');
+      await tester.tap(find.widgetWithText(ListTile, 'Неделя'));
+      await settleWorkspace(tester, workspace);
+      await tester.tap(find.byTooltip('Состояние задач'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is CheckedPopupMenuItem &&
+              widget.value == TaskStatusFilter.all,
+        ),
+      );
+      await settleWorkspace(tester, workspace);
+      for (final appearance in appearances) {
+        for (final dark in [false, true]) {
+          await settings.setAppearance(appearance.id);
+          await settings.setTheme(dark ? ThemeMode.dark : ThemeMode.light);
+          await settleWorkspace(tester, workspace);
+          if (appearance.imageAsset != null) {
+            await tester.runAsync(
+              () => precacheImage(
+                AssetImage(appearance.imageAsset!),
+                boundaryKey.currentContext!,
+              ),
+            );
+          }
+          await showBoardStart(tester);
+          await tester.pumpAndSettle();
+          expect(find.text('Выполнено'), findsOneWidget);
+          await capture(
+            'theme-${appearance.id}-${dark ? 'dark' : 'light'}-1440',
+          );
+        }
       }
       await tester.tap(find.widgetWithText(ListTile, 'Настройки'));
       await tester.pumpAndSettle();
@@ -335,6 +364,21 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       await tester.pumpAndSettle();
       await capture('profile-390');
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundaryKey,
+          child: WorkspaceAccessGate(
+            account: account,
+            settings: settings,
+            child: const SizedBox.shrink(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await capture('auth-start-390');
+      tester.view.physicalSize = const Size(1440, 900);
+      await tester.pumpAndSettle();
+      await capture('auth-start-1440');
     },
     skip: output == null,
   );

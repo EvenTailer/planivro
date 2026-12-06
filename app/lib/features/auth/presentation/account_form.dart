@@ -151,7 +151,7 @@ class _AccountFormState extends State<AccountForm> {
           Text(title, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           const Text(
-            'Локальные задачи и заметки останутся в отдельном пространстве. У каждого аккаунта свои данные.',
+            'Войдите, чтобы открыть своё пространство. Данные каждого аккаунта хранятся отдельно.',
           ),
           const SizedBox(height: 24),
           if (hasEmail) ...[

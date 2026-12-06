@@ -34,6 +34,7 @@ void main() {
     );
     final account = authController(transport, FakeAccountVault());
     final workspaces = AccountWorkspaceController(
+      allowLocalWorkspace: true,
       account: account,
       openWorkspace: (id) => WorkspaceFactory.open(
         accountId: id,
@@ -90,6 +91,7 @@ void main() {
       final releaseFirst = Completer<void>();
       String? firstId;
       final workspaces = AccountWorkspaceController(
+        allowLocalWorkspace: true,
         account: account,
         openWorkspace: (id) async {
           if (id != 'local' && !firstStarted.isCompleted) {

@@ -27,3 +27,5 @@ Inspect real Flutter output at 1440×900, 900×1100 and 390×844, light/dark, al
 Skills used: Unslop by [Damir Sokolovsky](https://heydamir.design/unslop) (CC BY 4.0), Impeccable, UI/UX Pro Max and Imagegen.
 
 The sidebar can be hidden/restored from the desktop header. The vector P/page/check mark replaces the old column glyph. Checklists can collapse to an icon/count without changing task data. See `docs/reviews/board-refinement-2026-12-06.md` for the latest verification.
+
+Illustrations now appear only behind the board; the upper cover is a calm themed surface. Completed tasks have a separate neutral surface, outline and explicit “Выполнено” label. Every appearance supplies control colors/shapes, switches, menus and chips. Glass uses local material blur below column contents, not a filter on text. The default signed-out screen is authentication; local review is a separate build policy. Current verification: `docs/reviews/theme-audit-auth-2026-12-06.md`.

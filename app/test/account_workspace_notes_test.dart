@@ -127,6 +127,7 @@ void main() {
         database.accountScope = initialId;
         final opened = <String>[];
         final workspaces = AccountWorkspaceController(
+          allowLocalWorkspace: true,
           account: account,
           openWorkspace: (id) async {
             opened.add(id);

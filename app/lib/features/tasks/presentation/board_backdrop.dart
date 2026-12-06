@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/ui/planivro_theme_tokens.dart';
@@ -29,11 +27,6 @@ class BoardBackdrop extends StatelessWidget {
               alpha: tokens.glass ? .10 : .24,
             ),
           ),
-          if (tokens.glass)
-            BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-              child: const SizedBox.expand(),
-            ),
           Padding(padding: const EdgeInsets.all(8), child: child),
         ],
       ),

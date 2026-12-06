@@ -38,14 +38,24 @@ class TaskCard extends StatelessWidget {
         .where((list) => list.id == task.listId)
         .firstOrNull;
     final index = list == null ? 3 : workspace.lists.indexOf(list);
-    final ink = tokens.cardInk(index);
+    final completed = occurrence.completed && !seriesOnly;
+    final ink = completed ? tokens.completedInk : tokens.cardInk(index);
     final compact = MediaQuery.sizeOf(context).width < 650;
     return Material(
       key: ValueKey('task-card-${task.id}'),
-      color: tokens
-          .cardSurface(index)
-          .withValues(alpha: tokens.glass ? .88 : 1),
-      borderRadius: BorderRadius.circular(14),
+      color: completed
+          ? tokens.completedSurface
+          : tokens.cardSurface(index).withValues(alpha: tokens.glass ? .84 : 1),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(tokens.glass ? 20 : 14),
+        side: BorderSide(
+          color: completed
+              ? ink.withValues(alpha: .24)
+              : tokens.glass
+              ? Colors.white.withValues(alpha: .38)
+              : ink.withValues(alpha: .12),
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => showTaskDialog(context, workspace, task: task),
@@ -86,7 +96,21 @@ class TaskCard extends StatelessWidget {
                             },
                           ),
                   ),
-                  const Spacer(),
+                  if (completed)
+                    Expanded(
+                      child: Text(
+                        'Выполнено',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   SizedBox(
                     width: compact ? 48 : 36,
                     height: compact ? 48 : 40,

@@ -71,6 +71,41 @@ ThemeData planivroTheme({
           onSurfaceVariant: Color(0xFFB0AFC2),
         );
   }
+  Color tint(Color base, double opacity) =>
+      Color.alphaBlend(accent.withValues(alpha: opacity), base);
+  scheme = scheme.copyWith(
+    onSurfaceVariant: dark ? const Color(0xFFB9BDCA) : const Color(0xFF5A5D70),
+    surface: tint(
+      dark ? const Color(0xFF212431) : Colors.white,
+      dark ? .07 : .025,
+    ),
+    surfaceContainerLowest: tint(
+      dark ? const Color(0xFF171924) : const Color(0xFFF7F7F9),
+      dark ? .06 : .035,
+    ),
+    surfaceContainerLow: tint(
+      dark ? const Color(0xFF2A2D3E) : const Color(0xFFF0F1F6),
+      .08,
+    ),
+    surfaceContainerHigh: tint(
+      dark ? const Color(0xFF30343D) : const Color(0xFFE4E7ED),
+      .08,
+    ),
+    secondaryContainer: tint(
+      dark ? const Color(0xFF30343D) : Colors.white,
+      dark ? .24 : .14,
+    ),
+    onSecondaryContainer: dark
+        ? scheme.onSurface
+        : Color.lerp(accent, Colors.black, .5),
+    outlineVariant: tint(
+      dark ? const Color(0xFF434855) : const Color(0xFFDDE1E9),
+      .16,
+    ),
+  );
+  final radius = appearance.controlRadius;
+  final glass = appearance.id == 'glass_tide';
+  final control = scheme.surfaceContainerLow;
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -132,15 +167,15 @@ ThemeData planivroTheme({
         vertical: desktop ? 10 : 12,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(radius),
         borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(radius),
         borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(radius),
         borderSide: BorderSide(color: scheme.primary, width: 1.5),
       ),
       labelStyle: TextStyle(color: scheme.onSurfaceVariant),
@@ -151,7 +186,9 @@ ThemeData planivroTheme({
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
         padding: EdgeInsets.symmetric(horizontal: 18),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
         textStyle: TextStyle(
           fontFamily: 'Manrope',
           fontSize: 14,
@@ -162,10 +199,16 @@ ThemeData planivroTheme({
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: Size(44, desktop ? 36 : 44),
-        foregroundColor: scheme.onSurface,
-        backgroundColor: scheme.surface,
-        side: BorderSide(color: scheme.outlineVariant),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        foregroundColor: scheme.onSecondaryContainer,
+        backgroundColor: scheme.secondaryContainer,
+        side: BorderSide(
+          color: glass
+              ? scheme.primary.withValues(alpha: .45)
+              : scheme.outlineVariant,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
         padding: EdgeInsets.symmetric(horizontal: 16),
       ),
     ),
@@ -175,16 +218,57 @@ ThemeData planivroTheme({
         foregroundColor: scheme.onSurfaceVariant,
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: scheme.primary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : scheme.onSurfaceVariant,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.primary
+            : scheme.surfaceContainerHigh,
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: control,
+      selectedColor: scheme.primaryContainer,
+      side: BorderSide(color: scheme.outlineVariant),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    ),
     checkboxTheme: CheckboxThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         foregroundColor: scheme.onSurfaceVariant,
+        backgroundColor: control,
         selectedForegroundColor: scheme.onPrimaryContainer,
         selectedBackgroundColor: scheme.primaryContainer,
-        side: BorderSide(color: scheme.outlineVariant),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: BorderSide(
+          color: glass
+              ? scheme.primary.withValues(alpha: .45)
+              : scheme.outlineVariant,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
       ),
     ),
     textSelectionTheme: TextSelectionThemeData(
@@ -211,7 +295,9 @@ ThemeData planivroTheme({
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
     ),
   );
 }

@@ -10,9 +10,13 @@ class AccountWorkspaceController extends ChangeNotifier {
   AccountWorkspaceController({
     required this.account,
     required this.openWorkspace,
+    this.allowLocalWorkspace = false,
   });
 
+  final bool allowLocalWorkspace;
   final AccountController account;
+  String? get _workspaceId =>
+      account.workspaceId ?? (allowLocalWorkspace ? 'local' : null);
   final Future<WorkspaceController> Function(String accountId) openWorkspace;
   final _retired = <WorkspaceController>{};
   WorkspaceController? _workspace;
@@ -39,11 +43,11 @@ class AccountWorkspaceController extends ChangeNotifier {
   Future<void> initialize() async {
     await account.initialize();
     account.addListener(_accountChanged);
-    await _activate(account.workspaceId ?? 'local');
+    await _activate(_workspaceId);
   }
 
   void _accountChanged() {
-    final id = account.workspaceId ?? 'local';
+    final id = _workspaceId;
     if (id != _requestedId) {
       unawaited(_activate(id));
     } else if (!_disposed) {
@@ -51,9 +55,9 @@ class AccountWorkspaceController extends ChangeNotifier {
     }
   }
 
-  Future<void> retry() => _activate(account.workspaceId ?? 'local');
+  Future<void> retry() => _activate(_workspaceId);
 
-  Future<void> _activate(String id) {
+  Future<void> _activate(String? id) {
     _requestedId = id;
     final generation = ++_generation;
     switching = true;
@@ -77,6 +81,11 @@ class AccountWorkspaceController extends ChangeNotifier {
       _workspace = null;
       if (!_disposed) notifyListeners();
       if (_disposed || generation != _generation) return;
+      if (id == null) {
+        switching = false;
+        notifyListeners();
+        return;
+      }
       final next = await openWorkspace(id);
       if (_disposed || generation != _generation) {
         await next.close();

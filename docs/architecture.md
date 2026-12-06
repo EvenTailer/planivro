@@ -210,3 +210,9 @@ The shell owns the single global creation menu; task screens own contextual day 
 `TaskSubtask` is a domain value with stable ID, title and completion. Tasks and drafts contain optional checklist arrays. Old payloads default to an empty list without changing SQLite schema 2. Ordinary completion is task state; recurring completion is an optional `completedSubtaskIds` set on the exception identified by original occurrence date. Workspace/store transactions preserve outbox consistency, account isolation and unrelated move/completion exceptions. The server validates checklist IDs, titles and membership, and prunes removed checklist IDs transactionally when templates change.
 
 A fixed-day editor normalizes recovered weekly draft recurrence to include the selected weekday and an inclusive end date no earlier than that day; the remaining draft fields are retained.
+
+## Authenticated startup policy
+
+`AccountWorkspaceController` denies unauthenticated local workspace creation by default. With no valid workspace identity it detaches/flushes the old store and settles with no workspace. `WorkspaceAccessGate` mounts the existing account form as the startup screen; its embedded entry has no close/back path to data. Unfinished MFA and reauthentication-required states remain gated. Existing saved-session offline semantics and server authentication/authorization remain in effect.
+
+`PLANIVRO_LOCAL_REVIEW` is an explicit compile-time development option, default false. Only a separate owner review build passes `allowLocalWorkspace` and `allowLocalReview`, with a visible local-review status. Runtime `--review-database` only selects an isolated database path and cannot enable guest access in an ordinary build. Do not distribute the review build as the production artifact. This option does not identify the owner or grant server privileges.

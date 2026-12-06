@@ -8,6 +8,7 @@ import '../domain/calendar_bounds.dart';
 import 'task_card.dart';
 import 'week_column_header.dart';
 import 'board_backdrop.dart';
+import '../../../shared/ui/glass_surface.dart';
 
 class WeekBoard extends StatefulWidget {
   const WeekBoard({
@@ -299,66 +300,81 @@ class _WeekBoardState extends State<WeekBoard> {
     onWillAcceptWithDetails: (details) =>
         date != null || !details.data.task.repeats,
     onAcceptWithDetails: (details) => _move(details.data, date),
-    builder: (context, candidates, _) => AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 160),
-      decoration: BoxDecoration(
-        color: candidates.isNotEmpty
-            ? Theme.of(context).colorScheme.primaryContainer
-            : PlanivroThemeTokens.of(context).columnSurface.withValues(
-                alpha: PlanivroThemeTokens.of(context).imageAsset == null
-                    ? 1
-                    : PlanivroThemeTokens.of(context).glass
-                    ? .62
-                    : .86,
+    builder: (context, candidates, _) => GlassSurface(
+      enabled: PlanivroThemeTokens.of(context).glass,
+      radius: 20,
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        decoration: BoxDecoration(
+          color: candidates.isNotEmpty
+              ? Theme.of(context).colorScheme.primaryContainer
+              : PlanivroThemeTokens.of(context).columnSurface.withValues(
+                  alpha: PlanivroThemeTokens.of(context).imageAsset == null
+                      ? 1
+                      : PlanivroThemeTokens.of(context).glass
+                      ? .48
+                      : .86,
+                ),
+          borderRadius: BorderRadius.circular(16),
+          border: PlanivroThemeTokens.of(context).glass
+              ? Border.all(color: Colors.white.withValues(alpha: .35))
+              : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: PlanivroThemeTokens.of(context).glass
+                    ? Theme.of(context).colorScheme.surface
+                          .withValues(alpha: .8)
+                    : Colors.transparent,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
               ),
-        borderRadius: BorderRadius.circular(16),
-        border: PlanivroThemeTokens.of(context).glass
-            ? Border.all(color: Colors.white.withValues(alpha: .35))
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          WeekColumnHeader(
-            date: date,
-            weekly: false,
-            count: items.length,
-            onAdd: date == null ? null : () => widget.onAdd(date),
-          ),
-          Expanded(
-            child: ListView.separated(
-              controller: _columns.putIfAbsent(
-                date == null ? 'unscheduled' : '${date.weekday}',
-                ScrollController.new,
+              child: WeekColumnHeader(
+                date: date,
+                weekly: false,
+                count: items.length,
+                onAdd: date == null ? null : () => widget.onAdd(date),
               ),
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 88),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final card = KeyedSubtree(
-                  key: items[index].key == _revealOccurrenceKey
-                      ? _revealKey
-                      : null,
-                  child: _card(items[index]),
-                );
-                return LongPressDraggable<TaskOccurrence>(
-                  data: items[index],
-                  delay: const Duration(milliseconds: 220),
-                  feedback: Material(
-                    color: Colors.transparent,
-                    elevation: 6,
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(width: 240, child: _card(items[index])),
-                  ),
-                  childWhenDragging: Opacity(opacity: .35, child: card),
-                  child: card,
-                );
-              },
             ),
-          ),
-        ],
+            Expanded(
+              child: ListView.separated(
+                controller: _columns.putIfAbsent(
+                  date == null ? 'unscheduled' : '${date.weekday}',
+                  ScrollController.new,
+                ),
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 88),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final card = KeyedSubtree(
+                    key: items[index].key == _revealOccurrenceKey
+                        ? _revealKey
+                        : null,
+                    child: _card(items[index]),
+                  );
+                  return LongPressDraggable<TaskOccurrence>(
+                    data: items[index],
+                    delay: const Duration(milliseconds: 220),
+                    feedback: Material(
+                      color: Colors.transparent,
+                      elevation: 6,
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(width: 240, child: _card(items[index])),
+                    ),
+                    childWhenDragging: Opacity(opacity: .35, child: card),
+                    child: card,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

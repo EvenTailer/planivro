@@ -1,5 +1,7 @@
 # Windows and Android development
 
+Ordinary builds require sign-in (`PLANIVRO_LOCAL_REVIEW` defaults to false). For the owner's local testing only, a separate build may explicitly use `--dart-define=PLANIVRO_LOCAL_REVIEW=true`; its sidebar is labelled as local review. Keep this artifact separate from ordinary releases and restore the generated configuration to false after review builds. Runtime `--review-database` does not bypass authentication. The normal entry reuses registration/recovery and requires a configured API endpoint; this UI increment does not deploy a server.
+
 ## Toolchain baseline
 
 Environment prepared on 2026-12-04. These versions describe the initial validated setup; update this document when deliberately upgrading the toolchain.
