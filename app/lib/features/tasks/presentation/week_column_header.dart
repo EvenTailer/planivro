@@ -20,6 +20,9 @@ class WeekColumnHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final day = date;
     final today = day != null && DateUtils.isSameDay(day, DateTime.now());
+    final foreground = today
+        ? Theme.of(context).colorScheme.onPrimary
+        : Theme.of(context).colorScheme.onSurface;
     final scheme = Theme.of(context).colorScheme;
     final key = weekly
         ? 'add-weekly'
@@ -48,7 +51,7 @@ class WeekColumnHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: today ? scheme.primary : scheme.onSurfaceVariant,
+                    color: today ? foreground : scheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -61,15 +64,15 @@ class WeekColumnHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    color: today ? scheme.primary : scheme.onSurface,
+                    color: foreground,
                   ),
                 ),
                 if (day != null)
                   Text(
-                    'Задач: $count',
+                    today ? 'Сегодня · задач: $count' : 'Задач: $count',
                     style: TextStyle(
                       fontSize: 11,
-                      color: scheme.onSurfaceVariant,
+                      color: today ? foreground : scheme.onSurfaceVariant,
                     ),
                   ),
               ],
@@ -84,7 +87,8 @@ class WeekColumnHeader extends StatelessWidget {
                 minimumSize: const Size(36, 36),
                 maximumSize: const Size(44, 44),
                 padding: const EdgeInsets.all(8),
-                foregroundColor: scheme.onPrimary,
+                backgroundColor: today ? scheme.onPrimary : scheme.primary,
+                foregroundColor: today ? scheme.primary : scheme.onPrimary,
               ),
               icon: const Icon(Icons.add_rounded, size: 22),
             ),

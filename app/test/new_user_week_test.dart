@@ -96,7 +96,7 @@ void main() {
     await tester.enterText(search, 'Субботнее дело 21');
     await settleWorkspace(tester, workspace);
     dumpScreen(tester, 'find task 21');
-    await tester.tap(find.text('Все задачи'));
+    await tester.tap(find.widgetWithText(ListTile, 'Все задачи'));
     await settleWorkspace(tester, workspace);
     await tester.enterText(
       find.widgetWithText(TextField, 'Найти задачу'),

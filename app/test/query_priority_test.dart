@@ -88,6 +88,7 @@ void main() {
     );
     final source = [done, withoutList, weekly, active];
     final query = TaskQuery(
+      status: TaskStatusFilter.active,
       priority: TaskPriority.high,
       listId: 'work',
       schedule: TaskSchedule.day,

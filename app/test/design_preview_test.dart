@@ -99,7 +99,7 @@ void main() {
             title: 'Согласовать обложку',
             listId: list.id,
             schedule: TaskSchedule.day,
-            plannedDate: monday,
+            plannedDate: dateOnly(DateTime.now()),
             completed: true,
           ),
         );
@@ -117,7 +117,7 @@ void main() {
             title: 'Написать первые 30 секунд',
             listId: list.id,
             schedule: TaskSchedule.day,
-            plannedDate: monday,
+            plannedDate: dateOnly(DateTime.now()),
             priority: TaskPriority.high,
             subtasks: [
               TaskSubtask(title: 'Найти живой пример'),
@@ -143,7 +143,7 @@ void main() {
             scheduledTime: '18:30',
           ),
         );
-        for (final offset in [5, 6]) {
+        for (final offset in [5]) {
           await workspace.saveTask(
             PlanivroTask(
               title: offset == 5 ? 'Маленькое путешествие' : 'Время для себя',
@@ -323,7 +323,7 @@ void main() {
               ),
             );
           }
-          await showBoardStart(tester);
+          await tester.tap(find.byTooltip('К сегодняшнему дню'));
           await tester.pumpAndSettle();
           expect(find.text('Выполнено'), findsOneWidget);
           await capture(
@@ -333,8 +333,10 @@ void main() {
       }
       await tester.tap(find.widgetWithText(ListTile, 'Настройки'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Коллекция настроений'));
+      await tester.pumpAndSettle();
       await capture('theme-gallery-1440');
-      await tester.ensureVisible(find.text('Глубина стекла'));
+      await tester.ensureVisible(find.text('Глубина стекла').last);
       await tester.pumpAndSettle();
       await capture('theme-gallery-bottom-1440');
       await tester.tap(find.byTooltip('Закрыть настройки'));
@@ -350,6 +352,8 @@ void main() {
       await tester.tap(find.byTooltip('Показать меню'));
       await tester.pumpAndSettle();
       await showBoardStart(tester);
+      await tester.tap(find.byTooltip('К сегодняшнему дню'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Скрыть подзадачи').first);
       await tester.pumpAndSettle();
       await capture('subtasks-collapsed-1440');

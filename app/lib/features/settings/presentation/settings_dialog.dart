@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'appearance_gallery.dart';
+import '../../../shared/ui/appearance_catalog.dart';
 import 'settings_controller.dart';
 
 Future<void> showSettingsDialog(
@@ -110,30 +111,34 @@ Future<void> showSettingsDialog(
                             ),
                     ),
                     const Divider(height: 32),
-                    const Text(
-                      'Коллекция настроений',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
+                    ExpansionTile(
+                      key: const ValueKey('appearance-accordion'),
+                      tilePadding: EdgeInsets.zero,
+                      initiallyExpanded: false,
+                      leading: const Icon(Icons.palette_outlined),
+                      title: const Text('Коллекция настроений'),
+                      subtitle: Text(
+                        PlanivroAppearance.find(settings.appearanceId).name,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Базовое оформление и тринадцать иллюстрированных тем',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    AppearanceGallery(
-                      selectedId: settings.appearanceId,
-                      onSelected: settings.saving
-                          ? null
-                          : (id) => _save(
-                              context,
-                              () => settings.setAppearance(id),
+                      children: [
+                        SizedBox(
+                          height: (MediaQuery.sizeOf(context).height * .44)
+                              .clamp(220.0, 380.0),
+                          child: SingleChildScrollView(
+                            key: const ValueKey('appearance-gallery-scroll'),
+                            padding: const EdgeInsets.only(top: 12, bottom: 16),
+                            child: AppearanceGallery(
+                              selectedId: settings.appearanceId,
+                              onSelected: settings.saving
+                                  ? null
+                                  : (id) => _save(
+                                      context,
+                                      () => settings.setAppearance(id),
+                                    ),
                             ),
+                          ),
+                        ),
+                      ],
                     ),
                     if (settings.notice != null) ...[
                       const SizedBox(height: 20),

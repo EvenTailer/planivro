@@ -14,6 +14,9 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     required this.selectionInk,
     required this.completedSurface,
     required this.completedInk,
+    required this.sidebarSurface,
+    required this.sidebarEnd,
+    required this.coverEnd,
     this.imageAsset,
     this.motionEnabled = true,
     this.glass = false,
@@ -28,6 +31,10 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
   final Color selectionInk;
   final Color completedSurface;
   final Color completedInk;
+  final Color sidebarSurface;
+  final Color sidebarEnd;
+  final Color coverEnd;
+  Color get completionAccent => const Color(0xFF187649);
   final String? imageAsset;
   final bool motionEnabled;
   final bool glass;
@@ -101,8 +108,22 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
       ),
       cardSurfaces: List.unmodifiable(surfaces),
       cardInks: List.unmodifiable(inks),
-      completedSurface: scheme.surfaceContainerHigh,
-      completedInk: scheme.onSurface,
+      completedSurface: Color.alphaBlend(
+        appearance.accent.withValues(alpha: .025),
+        dark ? const Color(0xFF18372B) : const Color(0xFFE2F1E7),
+      ),
+      completedInk: dark ? const Color(0xFFBCE9CC) : const Color(0xFF18492E),
+      sidebarSurface: Color.lerp(
+        dark ? const Color(0xFF141721) : Colors.white,
+        appearance.accent,
+        dark ? .32 : .13,
+      )!,
+      sidebarEnd: Color.lerp(
+        dark ? const Color(0xFF141721) : Colors.white,
+        appearance.colors[2],
+        dark ? .20 : .08,
+      )!,
+      coverEnd: Color.lerp(appearance.colors[3], Colors.black, .45)!,
       selection: scheme.primaryContainer,
       selectionInk: scheme.onPrimaryContainer,
       glass: appearance.id == 'glass_tide',
@@ -122,6 +143,9 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     Color? selectionInk,
     Color? completedSurface,
     Color? completedInk,
+    Color? sidebarSurface,
+    Color? sidebarEnd,
+    Color? coverEnd,
     String? imageAsset,
     bool? motionEnabled,
     bool? glass,
@@ -135,6 +159,9 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     selectionInk: selectionInk ?? this.selectionInk,
     completedSurface: completedSurface ?? this.completedSurface,
     completedInk: completedInk ?? this.completedInk,
+    sidebarSurface: sidebarSurface ?? this.sidebarSurface,
+    sidebarEnd: sidebarEnd ?? this.sidebarEnd,
+    coverEnd: coverEnd ?? this.coverEnd,
     imageAsset: imageAsset ?? this.imageAsset,
     motionEnabled: motionEnabled ?? this.motionEnabled,
     glass: glass ?? this.glass,
@@ -167,6 +194,9 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
         t,
       )!,
       completedInk: Color.lerp(completedInk, other.completedInk, t)!,
+      sidebarSurface: Color.lerp(sidebarSurface, other.sidebarSurface, t)!,
+      sidebarEnd: Color.lerp(sidebarEnd, other.sidebarEnd, t)!,
+      coverEnd: Color.lerp(coverEnd, other.coverEnd, t)!,
       imageAsset: t < .5 ? imageAsset : other.imageAsset,
       motionEnabled: other.motionEnabled,
       glass: t < .5 ? glass : other.glass,

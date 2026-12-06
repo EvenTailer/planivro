@@ -283,7 +283,7 @@ class _TasksViewState extends State<TasksView> {
               : _board
               ? WeekBoard(
                   navigationLeading: items.any((item) => item.isWeekTask)
-                      ? _weeklyLink(items)
+                      ? _weeklyLink(items, compact: true)
                       : null,
                   workspace: widget.workspace,
                   week: _monday,
@@ -351,6 +351,9 @@ class _TasksViewState extends State<TasksView> {
   }) => Tooltip(
     message: 'Задачи без дня',
     child: TextButton.icon(
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+      ),
       key: const ValueKey('show-weekly-tasks'),
       onPressed: () => setState(() {
         _board = false;

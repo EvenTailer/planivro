@@ -74,14 +74,14 @@ void main() {
           .widgetList<TaskCard>(find.byType(TaskCard))
           .map((card) => card.occurrence.task.title)
           .toList();
-      expect(titles(), ['Alpha', 'Beta']);
+      expect(titles(), ['Alpha', 'Beta', 'Gamma']);
       await tester.tap(find.byTooltip('Сортировка задач'));
       await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(CheckedPopupMenuItem<TaskSort>, 'По приоритету'),
       );
       await tester.pumpAndSettle();
-      expect(titles(), ['Beta', 'Alpha']);
+      expect(titles(), ['Beta', 'Gamma', 'Alpha']);
       await tester.tap(find.byKey(const ValueKey('task-filters')));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButtonFormField<String>).at(0));

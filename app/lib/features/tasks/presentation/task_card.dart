@@ -40,6 +40,7 @@ class TaskCard extends StatelessWidget {
     final index = list == null ? 3 : workspace.lists.indexOf(list);
     final completed = occurrence.completed && !seriesOnly;
     final ink = completed ? tokens.completedInk : tokens.cardInk(index);
+    final headerInk = completed ? Colors.white : ink;
     final compact = MediaQuery.sizeOf(context).width < 650;
     return Material(
       key: ValueKey('task-card-${task.id}'),
@@ -53,7 +54,7 @@ class TaskCard extends StatelessWidget {
               ? ink.withValues(alpha: .24)
               : tokens.glass
               ? Colors.white.withValues(alpha: .38)
-              : ink.withValues(alpha: .12),
+              : ink.withValues(alpha: .35),
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -64,109 +65,121 @@ class TaskCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  SizedBox(
-                    width: compact ? 48 : 40,
-                    height: compact ? 48 : 40,
-                    child: seriesOnly
-                        ? Tooltip(
-                            message: 'Серия. Отмечайте повторы в «Сегодня» или «Неделя».',
-                            child: Icon(
-                              Icons.repeat_rounded,
-                              size: 20,
-                              color: ink,
-                            ),
-                          )
-                        : Checkbox(
-                            activeColor: ink,
-                            shape: const CircleBorder(),
-                            value: occurrence.completed,
-                            semanticLabel: occurrence.completed
-                                ? 'Вернуть в работу: ${task.title}'
-                                : 'Завершить: ${task.title}',
-                            onChanged: (_) async {
-                              try {
-                                await workspace.toggleOccurrence(occurrence);
-                              } catch (error) {
-                                if (context.mounted) {
-                                  showFailure(context, error);
+              Container(
+                decoration: completed
+                    ? BoxDecoration(
+                        color: tokens.completionAccent,
+                        borderRadius: BorderRadius.circular(10),
+                      )
+                    : null,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: compact ? 48 : 40,
+                      height: compact ? 48 : 40,
+                      child: seriesOnly
+                          ? Tooltip(
+                              message: 'Серия. Отмечайте повторы в «Сегодня» или «Неделя».',
+                              child: Icon(
+                                Icons.repeat_rounded,
+                                size: 20,
+                                color: headerInk,
+                              ),
+                            )
+                          : Checkbox(
+                              activeColor: completed ? Colors.white : ink,
+                              checkColor: completed
+                                  ? tokens.completionAccent
+                                  : null,
+                              shape: const CircleBorder(),
+                              value: occurrence.completed,
+                              semanticLabel: occurrence.completed
+                                  ? 'Вернуть в работу: ${task.title}'
+                                  : 'Завершить: ${task.title}',
+                              onChanged: (_) async {
+                                try {
+                                  await workspace.toggleOccurrence(occurrence);
+                                } catch (error) {
+                                  if (context.mounted) {
+                                    showFailure(context, error);
+                                  }
                                 }
-                              }
-                            },
-                          ),
-                  ),
-                  if (completed)
+                              },
+                            ),
+                    ),
                     Expanded(
                       child: Text(
-                        'Выполнено',
+                        completed
+                            ? 'Выполнено'
+                            : seriesOnly
+                            ? 'Серия'
+                            : 'В работе',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: ink,
+                          color: headerInk,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                    )
-                  else
-                    const Spacer(),
-                  SizedBox(
-                    width: compact ? 48 : 36,
-                    height: compact ? 48 : 40,
-                    child: PopupMenuButton<String>(
-                      padding: EdgeInsets.zero,
-                      tooltip: 'Действия с задачей',
-                      icon: Icon(
-                        Icons.more_horiz_rounded,
-                        size: 20,
-                        color: ink,
-                      ),
-                      constraints: const BoxConstraints(minWidth: 230),
-                      onSelected: (action) => _action(context, action),
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Изменить задачу'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'subtask',
-                          child: Text('Добавить подзадачу'),
-                        ),
-                        if (!seriesOnly && task.schedule == TaskSchedule.week)
-                          const PopupMenuItem(
-                            value: 'assign',
-                            child: Text('Назначить день…'),
-                          ),
-                        if (!seriesOnly)
-                          PopupMenuItem(
-                            value: 'move',
-                            child: Text(
-                              task.schedule == TaskSchedule.week
-                                  ? 'Перенести на другую неделю…'
-                                  : 'Перенести на день…',
-                            ),
-                          ),
-                        if (task.noteId != null && onOpenNote != null)
-                          const PopupMenuItem(
-                            value: 'note',
-                            child: Text('Открыть заметку'),
-                          ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(
-                            task.repeats
-                                ? 'Удалить всю серию'
-                                : 'Удалить задачу',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
-                  ),
-                ],
+                    SizedBox(
+                      width: compact ? 48 : 36,
+                      height: compact ? 48 : 40,
+                      child: PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Действия с задачей',
+                        icon: Icon(
+                          Icons.more_horiz_rounded,
+                          size: 20,
+                          color: headerInk,
+                        ),
+                        constraints: const BoxConstraints(minWidth: 230),
+                        onSelected: (action) => _action(context, action),
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Изменить задачу'),
+                          ),
+                          const PopupMenuItem(
+                            value: 'subtask',
+                            child: Text('Добавить подзадачу'),
+                          ),
+                          if (!seriesOnly && task.schedule == TaskSchedule.week)
+                            const PopupMenuItem(
+                              value: 'assign',
+                              child: Text('Назначить день…'),
+                            ),
+                          if (!seriesOnly)
+                            PopupMenuItem(
+                              value: 'move',
+                              child: Text(
+                                task.schedule == TaskSchedule.week
+                                    ? 'Перенести на другую неделю…'
+                                    : 'Перенести на день…',
+                              ),
+                            ),
+                          if (task.noteId != null && onOpenNote != null)
+                            const PopupMenuItem(
+                              value: 'note',
+                              child: Text('Открыть заметку'),
+                            ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(
+                              task.repeats
+                                  ? 'Удалить всю серию'
+                                  : 'Удалить задачу',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 4),
               Tooltip(

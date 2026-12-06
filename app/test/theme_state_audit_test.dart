@@ -7,10 +7,11 @@ import 'package:planivro/features/tasks/presentation/task_card.dart';
 import 'package:planivro/features/tasks/presentation/planning_cover.dart';
 import 'package:planivro/shared/ui/appearance_catalog.dart';
 import 'package:planivro/shared/ui/planivro_theme_tokens.dart';
+import 'package:planivro/shared/ui/sidebar_surface.dart';
 
 void main() {
   testWidgets(
-    'all 28 appearance modes distinguish completion and keep headers image-free',
+    'all 28 modes have themed chrome, explicit states and character-free covers',
     (tester) async {
       final workspace = (await tester.runAsync(
         () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
@@ -46,6 +47,10 @@ void main() {
               home: Scaffold(
                 body: ListView(
                   children: [
+                    const SizedBox(
+                      height: 120,
+                      child: SidebarSurface(child: Text('Боковая панель')),
+                    ),
                     const PlanningCover(
                       title: 'Моя неделя',
                       subtitle: 'Спокойная обложка',
@@ -90,12 +95,16 @@ void main() {
             reason: '${appearance.id}/$dark',
           );
           expect(find.text('Выполнено'), findsOneWidget);
+          expect(find.text('В работе'), findsOneWidget);
+          expect(tokens.sidebarSurface, isNot(theme.colorScheme.surface));
+          final stopLuminance = tokens.coverEnd.computeLuminance();
+          expect(1.05 / (stopLuminance + .05), greaterThanOrEqualTo(4.5));
           expect(
             find.descendant(
               of: find.byType(PlanningCover),
               matching: find.byType(Image),
             ),
-            findsNothing,
+            tokens.glass ? findsOneWidget : findsNothing,
           );
           expect(tester.takeException(), isNull);
         }

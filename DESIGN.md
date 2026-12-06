@@ -26,6 +26,8 @@ Inspect real Flutter output at 1440×900, 900×1100 and 390×844, light/dark, al
 
 Skills used: Unslop by [Damir Sokolovsky](https://heydamir.design/unslop) (CC BY 4.0), Impeccable, UI/UX Pro Max and Imagegen.
 
-The sidebar can be hidden/restored from the desktop header. The vector P/page/check mark replaces the old column glyph. Checklists can collapse to an icon/count without changing task data. See `docs/reviews/board-refinement-2026-12-06.md` for the latest verification.
+The sidebar can be hidden/restored from the desktop header and carries a coordinated gradient in every appearance; glass uses a frosted optical backdrop. The vector P/page/check mark is resolution independent.
 
-Illustrations now appear only behind the board; the upper cover is a calm themed surface. Completed tasks have a separate neutral surface, outline and explicit “Выполнено” label. Every appearance supplies control colors/shapes, switches, menus and chips. Glass uses local material blur below column contents, not a filter on text. The default signed-out screen is authentication; local review is a separate build policy. Current verification: `docs/reviews/theme-audit-auth-2026-12-06.md`.
+Covers use gradients and native vector scenery, with optical imagery only in glass. Character illustrations appear only behind the board. Active cards say “В работе”; completed occurrences use a semantic green status strip/surface and “Выполнено”. Today has a filled header, explicit label and column frame. Initial task status is All; user-selected filters remain available. Checklists can collapse to an icon/count without changing data.
+
+The appearance collection starts collapsed and its expanded gallery has a bounded scroll area. The ordinary signed-out screen is authentication; local review is a separate build policy. Current evidence: `docs/reviews/theme-cohesion-2026-12-06.md`.

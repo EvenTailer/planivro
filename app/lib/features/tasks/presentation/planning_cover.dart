@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/ui/planivro_theme_tokens.dart';
+import 'planning_cover_art.dart';
 
 class PlanningCover extends StatelessWidget {
   const PlanningCover({
@@ -28,29 +29,56 @@ class PlanningCover extends StatelessWidget {
         border: tokens.glass
             ? Border.all(color: Colors.white.withValues(alpha: .35))
             : null,
-        gradient: tokens.glass
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  tokens.cover,
-                  Color.lerp(tokens.cover, Colors.black, .24)!,
-                ],
-              )
-            : null,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(tokens.cover, Colors.black, .18)!,
+            tokens.cover,
+            tokens.coverEnd,
+          ],
+          stops: const [0, .48, 1],
+        ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Stack(
         children: [
+          if (tokens.glass)
+            Positioned.fill(
+              child: Opacity(
+                opacity: .16,
+                child: Image.asset(
+                  tokens.imageAsset!,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.high,
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => const LinearGradient(
+                colors: [Colors.transparent, Colors.white],
+                stops: [.2, .58],
+              ).createShader(bounds),
+              child: CustomPaint(painter: PlanningCoverArt(tokens.imageAsset)),
+            ),
+          ),
           Padding(
             padding: EdgeInsets.all(compact ? 16 : 28),
             child: Theme(
               data: inherited.copyWith(
                 iconButtonTheme: IconButtonThemeData(
-                  style: IconButton.styleFrom(foregroundColor: foreground),
+                  style: IconButton.styleFrom(
+                    foregroundColor: foreground,
+                    backgroundColor: tokens.cover.withValues(alpha: .72),
+                  ),
                 ),
                 textButtonTheme: TextButtonThemeData(
-                  style: TextButton.styleFrom(foregroundColor: foreground),
+                  style: TextButton.styleFrom(
+                    foregroundColor: foreground,
+                    backgroundColor: tokens.cover.withValues(alpha: .72),
+                  ),
                 ),
               ),
               child: LayoutBuilder(

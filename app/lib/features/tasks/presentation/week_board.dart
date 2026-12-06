@@ -45,9 +45,14 @@ class _WeekBoardState extends State<WeekBoard> {
   String? _lastRequest;
   String? _positionedWeek;
 
-  void _positionToday(List<DateTime?> days, double width, double viewport) {
+  void _positionToday(
+    List<DateTime?> days,
+    double width,
+    double viewport, {
+    bool force = false,
+  }) {
     final identity = dateKey(widget.week);
-    if (_positionedWeek == identity) return;
+    if (!force && _positionedWeek == identity) return;
     _positionedWeek = identity;
     final today = dateOnly(DateTime.now());
     final index = days.indexWhere(
@@ -259,6 +264,21 @@ class _WeekBoardState extends State<WeekBoard> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                     ),
+                    if (days.any(
+                      (day) =>
+                          day != null &&
+                          DateUtils.isSameDay(day, DateTime.now()),
+                    ))
+                      IconButton(
+                        tooltip: 'К сегодняшнему дню',
+                        onPressed: () => _positionToday(
+                          days,
+                          width,
+                          bounds.maxWidth,
+                          force: true,
+                        ),
+                        icon: const Icon(Icons.my_location_rounded, size: 18),
+                      ),
                     TextButton(
                       onPressed: () =>
                           _scroll(_horizontal.position.maxScrollExtent),
@@ -318,7 +338,12 @@ class _WeekBoardState extends State<WeekBoard> {
                       : .86,
                 ),
           borderRadius: BorderRadius.circular(16),
-          border: PlanivroThemeTokens.of(context).glass
+          border: date != null && DateUtils.isSameDay(date, DateTime.now())
+              ? Border.all(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2,
+                )
+              : PlanivroThemeTokens.of(context).glass
               ? Border.all(color: Colors.white.withValues(alpha: .35))
               : null,
         ),
@@ -326,8 +351,15 @@ class _WeekBoardState extends State<WeekBoard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DecoratedBox(
+              key: ValueKey(
+                date == null
+                    ? 'day-header-unscheduled'
+                    : 'day-header-${dateKey(date)}',
+              ),
               decoration: BoxDecoration(
-                color: PlanivroThemeTokens.of(context).glass
+                color: date != null && DateUtils.isSameDay(date, DateTime.now())
+                    ? Theme.of(context).colorScheme.primary
+                    : PlanivroThemeTokens.of(context).glass
                     ? Theme.of(context).colorScheme.surface
                           .withValues(alpha: .8)
                     : Colors.transparent,

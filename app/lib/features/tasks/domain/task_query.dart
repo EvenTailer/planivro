@@ -6,7 +6,7 @@ enum TaskSort { date, title, priority, updated }
 
 class TaskQuery {
   const TaskQuery({
-    this.status = TaskStatusFilter.active,
+    this.status = TaskStatusFilter.all,
     this.priority,
     this.listId,
     this.withoutList = false,
@@ -26,7 +26,7 @@ class TaskQuery {
   final TaskSort sort;
 
   int get activeFilters =>
-      (status == TaskStatusFilter.active ? 0 : 1) +
+      (status == TaskStatusFilter.all ? 0 : 1) +
       (priority == null ? 0 : 1) +
       (listId == null && !withoutList ? 0 : 1) +
       (schedule == null ? 0 : 1) +
