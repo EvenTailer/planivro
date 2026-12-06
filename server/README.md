@@ -67,18 +67,20 @@ Run `owner:bootstrap` from the private hosting CLI with
 It refuses to create another initial owner. Secrets must not be command arguments.
 To add another owner without replacing existing accounts, use the private CLI
 `owner:create` with the same environment variables. It rejects existing emails,
-records `owner.hosting_create`, and still requires MFA enrollment. No public
+records `owner.hosting_create`, and follows the configured MFA policy. No public
 registration route can choose the owner role. Passwords contain 8–128 characters.
-Sign in through `/v1/auth/login`, then call `/auth/mfa/setup` with the password and
-`/auth/mfa/confirm` with the authenticator code. Before enrollment the owner session
-can only access the limited enrollment/account routes. After enrollment a new
-owner login also requires TOTP. An already-used TOTP counter cannot be replayed.
+Owner MFA is optional by default (`PLANIVRO_OWNER_MFA_REQUIRED=0`): an owner without
+configured MFA can sign in, open content and administer accounts using a password.
+Set the hosting flag to `1` to require enrollment before access. Existing owners
+with confirmed MFA still need their TOTP code in either mode; this flag never
+clears an enrolled secret. Enrollment uses `/auth/mfa/setup` with the password and
+`/auth/mfa/confirm` with a code. Used TOTP counters cannot be replayed.
 
 Public registration is closed by default. It requires **all** of these:
 
 - deployment flag `PLANIVRO_REGISTRATION_ENABLED=1`;
 - verified mail setup explicitly recorded as `PLANIVRO_MAIL_DELIVERY_VERIFIED=1`;
-- an active owner with confirmed MFA;
+- an active owner (with confirmed MFA when the hosting policy requires it);
 - registration enabled in database settings by an authenticated owner endpoint.
 
 Run `php bin/console.php mail:work` from the hosting CRON scheduler, normally once
@@ -87,11 +89,11 @@ hosting account before setting the mail-delivery flag. Development tests use an
 in-memory mail transport and send no email. Authentication email links keep tokens
 in fragments to avoid HTTP access logs; native forms accept the pasted verification/reset link. OS-level deep-link routing remains to be implemented. The API accepts the received token in a POST JSON body.
 
-Owner actions require password/MFA reauthentication within the preceding five
-minutes. Owners can reset/revoke access, never retrieve existing passwords or
+Owner actions require password reauthentication within the preceding five
+minutes, plus TOTP when MFA is configured or required. Owners can reset/revoke access, never retrieve existing passwords or
 credentials. The CLI `owner:recover --confirm` requires hosting control, revokes
 sessions/action tokens, resets MFA and records recovery evidence. It can also set
-a new password from `PLANIVRO_OWNER_PASSWORD`. Back up first and enroll MFA again.
+a new password from `PLANIVRO_OWNER_PASSWORD`. Back up first; enroll MFA again if required by the hosting policy.
 Do not expose this command through an HTTP route.
 
 ## Hosting deployment

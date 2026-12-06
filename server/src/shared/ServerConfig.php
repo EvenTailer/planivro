@@ -31,6 +31,7 @@ final class ServerConfig
             'PLANIVRO_DB_PASSWORD', 'PLANIVRO_ENV', 'PLANIVRO_APP_URL',
             'PLANIVRO_MAIL_FROM', 'PLANIVRO_MAIL_DELIVERY_VERIFIED',
             'PLANIVRO_REGISTRATION_ENABLED', 'PLANIVRO_API_BASE_PATH',
+            'PLANIVRO_OWNER_MFA_REQUIRED',
         ] as $name) {
             $value = getenv($name);
             if ($value !== false) {

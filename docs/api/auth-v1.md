@@ -18,7 +18,7 @@ Paths are relative to `/v1` or the configured API base. Send JSON objects with
 | DELETE `/auth/sessions/{id}` | Revokes an own session; other accounts are inaccessible. |
 | POST `/auth/forgot-password` | `email`; generic 202 for known/unknown addresses. Mail must be configured. |
 | POST `/auth/reset-password` | `token`, `password`; resets password, confirms email possession, revokes sessions/action tokens; does not sign in. |
-| POST `/auth/reauthenticate` | `password`, optional `totp`; updates this session's recent-authentication time. Owners require MFA. |
+| POST `/auth/reauthenticate` | `password`, optional `totp`; updates this session's recent-authentication time. An enrolled owner also supplies TOTP; otherwise a password is sufficient when MFA is optional. |
 | POST `/auth/mfa/setup` | `password`; initial owner enrollment secret/authenticator URI. Never log this response. |
 | POST `/auth/mfa/confirm` | Six-digit `code`; confirms owner MFA and upgrades the enrollment session. |
 
@@ -42,15 +42,16 @@ queue; sent payloads are erased. Responses never return action tokens. Real mail
 delivery and the native token/link handler remain to be verified/implemented.
 
 First-owner provisioning, additional-owner creation (`owner:create`) and recovery
-are private hosting CLI operations. Before enrollment,
-owner sessions may use only `/auth/me`, logout and MFA-enrollment routes. Once
-configured, owner login requires TOTP; accepted counters cannot be replayed. There
-is no ordinary HTTP route to bypass or clear confirmed MFA.
+are private hosting CLI operations. `PLANIVRO_OWNER_MFA_REQUIRED` defaults to `0`: owners
+without configured MFA can use password-only sessions. When set to `1`, an owner
+awaiting enrollment is restricted to account/enrollment routes. Once MFA is
+configured, owner login requires TOTP in either policy; accepted counters cannot
+be replayed. There is no ordinary HTTP route to bypass or clear confirmed MFA.
 
 ## Owner administration
 
-Every route rechecks live role/status/session, confirmed MFA and reauthentication
-within five minutes. The target account is separate from the authenticated actor.
+Every route rechecks live role/status/session and reauthentication within five
+minutes. MFA is checked when configured for that owner or required by hosting policy. The target account is separate from the authenticated actor.
 
 | Method/path | Input / effect |
 | --- | --- |
@@ -58,7 +59,7 @@ within five minutes. The target account is separate from the authenticated actor
 | PATCH `/owner/users/{id}` | `role: user\|owner` and/or `status: active\|blocked`; revokes sessions on change, audits atomically, protects the last active owner. |
 | DELETE `/owner/users/{id}/sessions` | Revokes target sessions and audits. |
 | POST `/owner/users/{id}/recovery` | Queues recovery to the registered email; audits the initiating owner. No reset credential returned. |
-| PATCH `/owner/registration` | Boolean `enabled`; deployment/mail/MFA gates still apply. |
+| PATCH `/owner/registration` | Boolean `enabled`; deployment/mail/owner-policy gates still apply. |
 | GET `/owner/audit?limit=50&after=0` | Read-only events; no edit/delete route. |
 | GET `/owner/users/{id}/content/{kind}` | Target content page, bounded by count/bytes; audited. |
 | GET `/owner/users/{id}/content/{kind}/{record}` | Target record, including tombstones. |

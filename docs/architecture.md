@@ -10,7 +10,7 @@ Planivro is a Windows and Android application for personal tasks, weekly plannin
 
 Two initial roles are `user` and `owner`. The system owner has full application-level access to accounts, personal content, recovery, and system administration. Shared family or team workspaces are outside the initial scope.
 
-The repository contains the Flutter client, modular PHP API, MySQL migrations and documentation. The client uses SQLite locally. The server targets MySQL-compatible InnoDB hosting; local integration checks use an isolated MariaDB database. Public registration is disabled until the deployment and owner MFA prerequisites have been satisfied.
+The repository contains the Flutter client, modular PHP API, MySQL migrations and documentation. The client uses SQLite locally. The server targets MySQL-compatible InnoDB hosting; local integration checks use an isolated MariaDB database. Public registration is disabled until the deployment and configured owner-authentication prerequisites have been satisfied.
 
 ## Client organization
 
@@ -108,7 +108,7 @@ Registration creates a `user` account using an email address and password. Sign-
 
 Use PHP's password hashing and verification APIs with a supported adaptive hashing algorithm selected and benchmarked for the host. Never store or expose plaintext passwords or provide password retrieval to the owner. Apply login, registration, and recovery rate limits; avoid responses that disclose whether a recovery email exists. Verification and reset tokens are random, expiring, single-use, stored as hashes, and excluded from logs.
 
-Start with revocable server-side sessions and opaque bearer tokens over HTTPS. Store token hashes and device/session metadata on the server, and credentials in platform-secure storage on the client. Define session expiry, refresh-token rotation with replay detection, logout, device revocation, and password-reset revocation before implementation. Do not put reusable owner credentials in the application binary. Sensitive owner operations require recent reauthentication; require MFA for owner access before public registration is enabled.
+Start with revocable server-side sessions and opaque bearer tokens over HTTPS. Store token hashes and device/session metadata on the server, and credentials in platform-secure storage on the client. Define session expiry, refresh-token rotation with replay detection, logout, device revocation, and password-reset revocation before implementation. Do not put reusable owner credentials in the application binary. Sensitive owner operations require recent reauthentication; owner MFA is currently optional (`PLANIVRO_OWNER_MFA_REQUIRED=0`) by explicit product-owner choice; enabling the hosting policy requires enrollment. Existing confirmed MFA continues to be enforced.
 
 | Capability | `user` | `owner` |
 | --- | --- | --- |

@@ -115,11 +115,13 @@ final class SessionService
             throw $this->invalid();
         }
         if (!$allowMfaEnrollment && $row['role'] === 'owner'
-            && ($row['mfa_enabled_at'] === null || $row['mfa_at'] === null)) {
+            && (($this->config->ownerMfaRequired && $row['mfa_enabled_at'] === null)
+                || ($row['mfa_enabled_at'] !== null && $row['mfa_at'] === null))) {
             throw new ApiError(403, 'owner_mfa_required', 'Set up or verify owner MFA first.');
         }
         return new Principal($row['id'], $row['session_id'], $row['role'], $row['email'],
-            (int) $row['reauthenticated_at'], $row['mfa_at'] === null ? null : (int) $row['mfa_at']);
+            (int) $row['reauthenticated_at'], $row['mfa_at'] === null ? null : (int) $row['mfa_at'],
+            $this->config->ownerMfaRequired && $row['role'] === 'owner' && $row['mfa_at'] === null);
     }
 
     public function logout(Principal $actor): void
@@ -143,7 +145,7 @@ final class SessionService
                 throw $this->invalid();
             }
             $mfaAt = null;
-            if ($user['role'] === 'owner') {
+            if ($user['role'] === 'owner' && ($this->config->ownerMfaRequired || $user['mfa_enabled_at'] !== null)) {
                 if ($user['mfa_enabled_at'] === null) {
                     throw new ApiError(403, 'owner_mfa_required', 'Set up owner MFA first.');
                 }
@@ -189,7 +191,7 @@ final class SessionService
             'accessToken' => $access, 'refreshToken' => $refresh,
             'expiresIn' => $this->config->accessTtl, 'sessionId' => $sessionId,
             'user' => ['id' => $user['id'], 'email' => $user['email'], 'role' => $user['role']],
-            'requiresMfaEnrollment' => $user['role'] === 'owner' && $mfaAt === null,
+            'requiresMfaEnrollment' => $this->config->ownerMfaRequired && $user['role'] === 'owner' && $mfaAt === null,
         ];
     }
 

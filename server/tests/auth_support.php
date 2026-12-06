@@ -52,16 +52,16 @@ final class AuthFixture
     public readonly OwnerProvisioner $provisioner;
     public readonly OwnerPolicy $policy;
 
-    public function __construct(bool $registration = true, bool $mailVerified = true)
+    public function __construct(bool $registration = true, bool $mailVerified = true, bool $ownerMfaRequired = true)
     {
         $this->config = new AuthConfig(str_repeat('K', 32), $registration, $mailVerified,
-            'https://planivro.example', 'hello@planivro.example', 900, 86400, 8192, 1);
+            'https://planivro.example', 'hello@planivro.example', 900, 86400, 8192, 1, $ownerMfaRequired);
         $this->mail = new CaptureMailer();
         $this->limits = new RateLimiter(db(), clock());
         $this->mfa = new MfaService(db(), clock(), $this->config, $this->limits);
         $this->sessions = new SessionService(db(), clock(), $this->config, $this->limits, $this->mfa);
         $this->accounts = new AccountService(db(), clock(), $this->config, $this->limits, $this->mail);
-        $this->policy = new OwnerPolicy(db(), clock());
+        $this->policy = new OwnerPolicy(db(), clock(), $this->config->ownerMfaRequired);
         $this->owners = new OwnerService(db(), clock(), $this->policy, new AuditLogger(db(), clock()), $this->accounts);
         $this->provisioner = new OwnerProvisioner(db(), clock(), $this->config);
     }

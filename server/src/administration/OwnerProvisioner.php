@@ -44,7 +44,8 @@ final class OwnerProvisioner
             $this->db->run('INSERT INTO users (id,email,password_hash,role,status,email_verified_at,created_at)
                 VALUES (?,?,?,?,?,?,?)', [$id, $email, $hash, 'owner', 'active', $this->clock->now(), $this->clock->now()]);
             $this->audit($id, $initial ? 'owner.bootstrap' : 'owner.hosting_create');
-            return ['id' => $id, 'email' => $email, 'role' => 'owner', 'requiresMfaEnrollment' => true];
+            return ['id' => $id, 'email' => $email, 'role' => 'owner',
+                'requiresMfaEnrollment' => $this->config->ownerMfaRequired];
         });
     }
 

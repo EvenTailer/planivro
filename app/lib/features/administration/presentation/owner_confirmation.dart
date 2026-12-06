@@ -34,8 +34,8 @@ class _OwnerConfirmationState extends State<_OwnerConfirmation> {
   }
 
   Future<void> _confirm() async {
-    if (_password.text.isEmpty || _code.text.trim().isEmpty) {
-      setState(() => _error = 'Введите пароль и код аутентификатора.');
+    if (_password.text.isEmpty) {
+      setState(() => _error = 'Введите пароль.');
       return;
     }
     setState(() {
@@ -45,7 +45,7 @@ class _OwnerConfirmationState extends State<_OwnerConfirmation> {
     try {
       await widget.account.reauthenticate(
         _password.text,
-        totp: _code.text.trim(),
+        totp: _code.text.trim().isEmpty ? null : _code.text.trim(),
       );
       if (mounted) {
         Navigator.pop(context, true);
@@ -70,9 +70,7 @@ class _OwnerConfirmationState extends State<_OwnerConfirmation> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Для управления аккаунтами подтвердите пароль и двухфакторную защиту.',
-            ),
+            const Text('Для управления аккаунтами подтвердите пароль.'),
             const SizedBox(height: 16),
             TextField(
               controller: _password,
@@ -81,16 +79,21 @@ class _OwnerConfirmationState extends State<_OwnerConfirmation> {
               decoration: const InputDecoration(labelText: 'Пароль'),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _code,
-              enabled: !_busy,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Код аутентификатора',
-              ),
-              onSubmitted: (_) {
-                if (!_busy) _confirm();
-              },
+            ExpansionTile(
+              title: const Text('Аутентификатор, если подключён'),
+              children: [
+                TextField(
+                  controller: _code,
+                  enabled: !_busy,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Код аутентификатора',
+                  ),
+                  onSubmitted: (_) {
+                    if (!_busy) _confirm();
+                  },
+                ),
+              ],
             ),
             if (_error != null)
               Padding(

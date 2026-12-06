@@ -40,13 +40,13 @@ try {
             (new OwnerProvisioner($db, $clock, $auth))->bootstrap(
                 getenv('PLANIVRO_OWNER_EMAIL') ?: '', getenv('PLANIVRO_OWNER_PASSWORD') ?: '',
             );
-            echo "Owner created. Sign in and complete MFA enrollment before enabling registration.\n";
+            echo "Owner created. Sign in using the configured authentication policy.\n";
             break;
         case 'owner:create':
             (new OwnerProvisioner($db, $clock, $auth))->createAdditional(
                 getenv('PLANIVRO_OWNER_EMAIL') ?: '', getenv('PLANIVRO_OWNER_PASSWORD') ?: '',
             );
-            echo "Additional owner created. Complete MFA enrollment before using privileged routes.\n";
+            echo "Additional owner created. Sign in using the configured authentication policy.\n";
             break;
         case 'owner:recover':
             if (!in_array('--confirm', $argv, true)) {
@@ -56,7 +56,7 @@ try {
             (new OwnerProvisioner($db, $clock, $auth))->recover(
                 getenv('PLANIVRO_OWNER_EMAIL') ?: '', $password === false ? null : $password,
             );
-            echo "Owner access recovered. Sessions revoked; enroll MFA again.\n";
+            echo "Owner access recovered. Sessions revoked; sign in again.\n";
             break;
         case 'mail:work':
             $worker = new MailWorker($db, $clock, $auth, new NativeMailer($auth->mailFrom));

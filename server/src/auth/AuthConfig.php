@@ -15,6 +15,7 @@ final class AuthConfig
         public readonly int $refreshTtl = 2592000,
         public readonly int $passwordMemoryKiB = 65536,
         public readonly int $passwordTimeCost = 3,
+        public readonly bool $ownerMfaRequired = false,
     ) {
         if (strlen($appKey) !== 32 || $accessTtl < 60 || $refreshTtl <= $accessTtl) {
             throw new \InvalidArgumentException('Invalid authentication configuration');

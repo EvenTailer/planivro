@@ -10,7 +10,11 @@ use Planivro\Shared\Database;
 
 final class OwnerPolicy
 {
-    public function __construct(private readonly Database $db, private readonly Clock $clock) {}
+    public function __construct(
+        private readonly Database $db,
+        private readonly Clock $clock,
+        private readonly bool $requireMfa = false,
+    ) {}
 
     public function requireOwner(Principal $actor): void
     {
@@ -23,12 +27,13 @@ final class OwnerPolicy
         $now = $this->clock->now();
         if ($row === null || $row['role'] !== 'owner' || $row['status'] !== 'active'
             || $row['revoked_at'] !== null || (int) $row['access_expires_at'] <= $now
-            || (int) $row['refresh_expires_at'] <= $now || $row['mfa_enabled_at'] === null
-            || $row['mfa_at'] === null) {
-            throw new ApiError(403, 'owner_required', 'Owner access with MFA is required.');
+            || (int) $row['refresh_expires_at'] <= $now
+            || ($this->requireMfa && $row['mfa_enabled_at'] === null)
+            || (($this->requireMfa || $row['mfa_enabled_at'] !== null) && $row['mfa_at'] === null)) {
+            throw new ApiError(403, 'owner_required', 'Authenticated owner access is required.');
         }
         if ((int) $row['reauthenticated_at'] < $now - 300) {
-            throw new ApiError(403, 'reauthentication_required', 'Confirm your password and MFA again.');
+            throw new ApiError(403, 'reauthentication_required', 'Confirm your credentials again.');
         }
     }
 }

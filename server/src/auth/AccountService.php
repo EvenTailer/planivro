@@ -135,7 +135,8 @@ final class AccountService
             throw new ApiError(403, 'registration_closed', 'Registration is currently closed.');
         }
         $owner = $this->db->one(
-            'SELECT id FROM users WHERE role = ? AND status = ? AND mfa_enabled_at IS NOT NULL LIMIT 1',
+            'SELECT id FROM users WHERE role = ? AND status = ?'
+                . ($this->config->ownerMfaRequired ? ' AND mfa_enabled_at IS NOT NULL' : '') . ' LIMIT 1',
             ['owner', 'active'],
         );
         if ($owner === null) {

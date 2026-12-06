@@ -39,7 +39,7 @@ final class ApplicationFactory
         $sessions = new SessionService($db, $clock, $config, $limits, $mfa);
         $accounts = new AccountService($db, $clock, $config, $limits,
             $mailer ?? new OutboxMailer($db, $clock, $config));
-        $policy = new OwnerPolicy($db, $clock);
+        $policy = new OwnerPolicy($db, $clock, $config->ownerMfaRequired);
         $audit = new AuditLogger($db, $clock);
         $owners = new OwnerService($db, $clock, $policy, $audit, $accounts);
         $tasks = new TaskValidator();
@@ -65,6 +65,7 @@ final class ApplicationFactory
             $config->flag('PLANIVRO_MAIL_DELIVERY_VERIFIED'),
             $config->text('PLANIVRO_APP_URL', 'https://localhost'),
             $config->text('PLANIVRO_MAIL_FROM'),
+            ownerMfaRequired: $config->flag('PLANIVRO_OWNER_MFA_REQUIRED'),
         );
     }
 }

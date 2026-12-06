@@ -13,4 +13,5 @@ return [
     'PLANIVRO_MAIL_FROM' => 'no-reply@example.com',
     'PLANIVRO_MAIL_DELIVERY_VERIFIED' => '0',
     'PLANIVRO_REGISTRATION_ENABLED' => '0',
+    'PLANIVRO_OWNER_MFA_REQUIRED' => '0',
 ];
