@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/ui/planivro_theme_tokens.dart';
-import 'planning_cover_art.dart';
 
 class PlanningCover extends StatelessWidget {
   const PlanningCover({
@@ -43,25 +42,37 @@ class PlanningCover extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          if (tokens.glass)
+          if (tokens.imageAsset != null)
             Positioned.fill(
-              child: Opacity(
-                opacity: .16,
-                child: Image.asset(
-                  tokens.imageAsset!,
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
+              child: ClipRect(
+                child: FractionallySizedBox(
+                  widthFactor: 1.9,
+                  alignment: Alignment.centerLeft,
+                  child: Image.asset(
+                    tokens.imageAsset!,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(-1, -.55),
+                    filterQuality: FilterQuality.high,
+                  ),
                 ),
               ),
             ),
           Positioned.fill(
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (bounds) => const LinearGradient(
-                colors: [Colors.transparent, Colors.white],
-                stops: [.2, .58],
-              ).createShader(bounds),
-              child: CustomPaint(painter: PlanningCoverArt(tokens.imageAsset)),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color.lerp(
+                      tokens.cover,
+                      Colors.black,
+                      .38,
+                    )!.withValues(alpha: .98),
+                    tokens.coverEnd.withValues(alpha: .78),
+                    tokens.coverEnd.withValues(alpha: .48),
+                  ],
+                  stops: const [0, .52, 1],
+                ),
+              ),
             ),
           ),
           Padding(
@@ -70,14 +81,28 @@ class PlanningCover extends StatelessWidget {
               data: inherited.copyWith(
                 iconButtonTheme: IconButtonThemeData(
                   style: IconButton.styleFrom(
-                    foregroundColor: foreground,
-                    backgroundColor: tokens.cover.withValues(alpha: .72),
+                    foregroundColor: Color.lerp(tokens.cover, Colors.black, .5),
+                    backgroundColor: Colors.white.withValues(alpha: .86),
+                    minimumSize: const Size(40, 40),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: .22),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
                 textButtonTheme: TextButtonThemeData(
                   style: TextButton.styleFrom(
-                    foregroundColor: foreground,
-                    backgroundColor: tokens.cover.withValues(alpha: .72),
+                    foregroundColor: Color.lerp(tokens.cover, Colors.black, .5),
+                    backgroundColor: Colors.white.withValues(alpha: .86),
+                    minimumSize: const Size(40, 40),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: .22),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),

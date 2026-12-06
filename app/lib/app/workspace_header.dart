@@ -54,15 +54,22 @@ class WorkspaceHeader extends StatelessWidget {
                     ? (sidebarVisible ? 'Скрыть меню' : 'Показать меню')
                     : 'Открыть меню',
                 onPressed: onMenu,
-                icon: Icon(
-                  desktop
-                      ? (sidebarVisible
-                            ? Icons.menu_open_rounded
-                            : Icons.menu_rounded)
-                      : Icons.menu_rounded,
-                  size: 20,
+                style: IconButton.styleFrom(
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerLow
+                      .withValues(alpha: .72),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant
+                        .withValues(alpha: .65),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
+                icon: const Icon(Icons.menu_rounded, size: 22),
               ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   title,

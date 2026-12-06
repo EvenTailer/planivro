@@ -12,11 +12,12 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     required this.cardInks,
     required this.selection,
     required this.selectionInk,
-    required this.completedSurface,
-    required this.completedInk,
+    required this.taskSurface,
+    required this.taskInk,
     required this.sidebarSurface,
     required this.sidebarEnd,
     required this.coverEnd,
+    required this.completionAccent,
     this.imageAsset,
     this.motionEnabled = true,
     this.glass = false,
@@ -29,12 +30,12 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
   final List<Color> cardInks;
   final Color selection;
   final Color selectionInk;
-  final Color completedSurface;
-  final Color completedInk;
+  final Color taskSurface;
+  final Color taskInk;
   final Color sidebarSurface;
   final Color sidebarEnd;
   final Color coverEnd;
-  Color get completionAccent => const Color(0xFF187649);
+  final Color completionAccent;
   final String? imageAsset;
   final bool motionEnabled;
   final bool glass;
@@ -108,11 +109,9 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
       ),
       cardSurfaces: List.unmodifiable(surfaces),
       cardInks: List.unmodifiable(inks),
-      completedSurface: Color.alphaBlend(
-        appearance.accent.withValues(alpha: .025),
-        dark ? const Color(0xFF18372B) : const Color(0xFFE2F1E7),
-      ),
-      completedInk: dark ? const Color(0xFFBCE9CC) : const Color(0xFF18492E),
+      taskSurface: scheme.surface,
+      taskInk: scheme.onSurface,
+      completionAccent: appearance.completionAccent,
       sidebarSurface: Color.lerp(
         dark ? const Color(0xFF141721) : Colors.white,
         appearance.accent,
@@ -123,7 +122,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
         appearance.colors[2],
         dark ? .20 : .08,
       )!,
-      coverEnd: Color.lerp(appearance.colors[3], Colors.black, .45)!,
+      coverEnd: appearance.coverTone,
       selection: scheme.primaryContainer,
       selectionInk: scheme.onPrimaryContainer,
       glass: appearance.id == 'glass_tide',
@@ -141,11 +140,12 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     List<Color>? cardInks,
     Color? selection,
     Color? selectionInk,
-    Color? completedSurface,
-    Color? completedInk,
+    Color? taskSurface,
+    Color? taskInk,
     Color? sidebarSurface,
     Color? sidebarEnd,
     Color? coverEnd,
+    Color? completionAccent,
     String? imageAsset,
     bool? motionEnabled,
     bool? glass,
@@ -157,11 +157,12 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     cardInks: cardInks ?? this.cardInks,
     selection: selection ?? this.selection,
     selectionInk: selectionInk ?? this.selectionInk,
-    completedSurface: completedSurface ?? this.completedSurface,
-    completedInk: completedInk ?? this.completedInk,
+    taskSurface: taskSurface ?? this.taskSurface,
+    taskInk: taskInk ?? this.taskInk,
     sidebarSurface: sidebarSurface ?? this.sidebarSurface,
     sidebarEnd: sidebarEnd ?? this.sidebarEnd,
     coverEnd: coverEnd ?? this.coverEnd,
+    completionAccent: completionAccent ?? this.completionAccent,
     imageAsset: imageAsset ?? this.imageAsset,
     motionEnabled: motionEnabled ?? this.motionEnabled,
     glass: glass ?? this.glass,
@@ -188,15 +189,16 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
       ),
       selection: Color.lerp(selection, other.selection, t)!,
       selectionInk: Color.lerp(selectionInk, other.selectionInk, t)!,
-      completedSurface: Color.lerp(
-        completedSurface,
-        other.completedSurface,
-        t,
-      )!,
-      completedInk: Color.lerp(completedInk, other.completedInk, t)!,
+      taskSurface: Color.lerp(taskSurface, other.taskSurface, t)!,
+      taskInk: Color.lerp(taskInk, other.taskInk, t)!,
       sidebarSurface: Color.lerp(sidebarSurface, other.sidebarSurface, t)!,
       sidebarEnd: Color.lerp(sidebarEnd, other.sidebarEnd, t)!,
       coverEnd: Color.lerp(coverEnd, other.coverEnd, t)!,
+      completionAccent: Color.lerp(
+        completionAccent,
+        other.completionAccent,
+        t,
+      )!,
       imageAsset: t < .5 ? imageAsset : other.imageAsset,
       motionEnabled: other.motionEnabled,
       glass: t < .5 ? glass : other.glass,

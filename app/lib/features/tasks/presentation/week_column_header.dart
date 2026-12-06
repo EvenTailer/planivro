@@ -79,7 +79,7 @@ class WeekColumnHeader extends StatelessWidget {
             ),
           ),
           if (onAdd != null)
-            IconButton.filled(
+            IconButton.outlined(
               key: ValueKey(key),
               tooltip: tooltip,
               onPressed: onAdd,
@@ -87,8 +87,18 @@ class WeekColumnHeader extends StatelessWidget {
                 minimumSize: const Size(36, 36),
                 maximumSize: const Size(44, 44),
                 padding: const EdgeInsets.all(8),
-                backgroundColor: today ? scheme.onPrimary : scheme.primary,
-                foregroundColor: today ? scheme.primary : scheme.onPrimary,
+                backgroundColor: today
+                    ? Colors.white.withValues(alpha: .16)
+                    : scheme.surface.withValues(alpha: .72),
+                foregroundColor: today ? foreground : scheme.primary,
+                side: BorderSide(
+                  color: today
+                      ? Colors.white.withValues(alpha: .32)
+                      : scheme.outlineVariant.withValues(alpha: .8),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               icon: const Icon(Icons.add_rounded, size: 22),
             ),

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
-import '../../../shared/ui/planivro_colors.dart';
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import '../domain/calendar_bounds.dart';
@@ -117,7 +116,11 @@ class _WeekListState extends State<WeekList> {
       key: ValueKey('week-list-weekly'),
       child: Row(
         children: [
-          Icon(Icons.date_range_outlined, size: 20, color: PlanivroColors.blue),
+          Icon(
+            Icons.date_range_outlined,
+            size: 20,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -182,12 +185,14 @@ class _WeekListState extends State<WeekList> {
       SliverToBoxAdapter(
         key: ValueKey('week-list-${dateKey(day)}'),
         child: Container(
-          padding: EdgeInsets.symmetric(vertical: 4),
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+            color: Theme.of(context).colorScheme.surface.withValues(alpha: .7),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant
+                  .withValues(alpha: .6),
             ),
           ),
           child: Row(
@@ -204,7 +209,7 @@ class _WeekListState extends State<WeekList> {
                   ),
                 ),
               ),
-              FilledButton.tonalIcon(
+              OutlinedButton.icon(
                 onPressed: () => widget.onAdd(day),
                 icon: Icon(Icons.add, size: 18),
                 label: Text('Добавить'),

@@ -329,8 +329,44 @@ void main() {
           await capture(
             'theme-${appearance.id}-${dark ? 'dark' : 'light'}-1440',
           );
+          await tester.tap(find.byTooltip('Список'));
+          await settleWorkspace(tester, workspace);
+          await tester.drag(
+            find.byType(CustomScrollView),
+            const Offset(0, -2200),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Согласовать обложку').hitTestable(),
+            findsOneWidget,
+          );
+          await capture(
+            'list-${appearance.id}-${dark ? 'dark' : 'light'}-1440',
+          );
+          await tester.tap(find.byKey(const ValueKey('task-filters')));
+          await tester.pumpAndSettle();
+          await capture(
+            'filters-${appearance.id}-${dark ? 'dark' : 'light'}-1440',
+          );
+          await tester.tap(find.text('Отмена'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Канбан'));
+          await settleWorkspace(tester, workspace);
         }
       }
+      tester.view.physicalSize = const Size(390, 844);
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('task-filters')));
+      await tester.pumpAndSettle();
+      await capture('filters-390-large');
+      expect(find.text('Применить').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Отмена'));
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      tester.view.physicalSize = const Size(1440, 900);
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Настройки'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Коллекция настроений'));

@@ -364,7 +364,7 @@ class _WeekBoardState extends State<WeekBoard> {
                           .withValues(alpha: .8)
                     : Colors.transparent,
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
+                  top: Radius.circular(14),
                 ),
               ),
               child: WeekColumnHeader(

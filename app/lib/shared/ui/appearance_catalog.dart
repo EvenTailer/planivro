@@ -17,6 +17,43 @@ class PlanivroAppearance {
   final List<Color> colors;
   final String? imageAsset;
 
+  // Completion is part of each illustrated world's palette, not a global green.
+  Color get completionAccent => Color(switch (id) {
+    'creative' => 0xFF55518B,
+    'sakura' => 0xFF526F65,
+    'cozy_cat' => 0xFF946044,
+    'star_train' => 0xFF82613C,
+    'summer_coast' => 0xFF9C5C51,
+    'forest_library' => 0xFF536D3D,
+    'lantern_city' => 0xFF477775,
+    'floating_islands' => 0xFF626C9A,
+    'candy_garden' => 0xFF985879,
+    'winter_cabin' => 0xFF906448,
+    'watercolor_mountains' => 0xFF656E50,
+    'naruto_dawn' => 0xFF9B592F,
+    'anime_tide' => 0xFFA15749,
+    'glass_tide' => 0xFF526F8B,
+    _ => 0xFF55518B,
+  });
+
+  Color get coverTone => Color(switch (id) {
+    'creative' => 0xFF586CB2,
+    'sakura' => 0xFF694C67,
+    'cozy_cat' => 0xFF686047,
+    'star_train' => 0xFF233F68,
+    'summer_coast' => 0xFF245963,
+    'forest_library' => 0xFF3F5942,
+    'lantern_city' => 0xFF473747,
+    'floating_islands' => 0xFF3A5777,
+    'candy_garden' => 0xFF705376,
+    'winter_cabin' => 0xFF405364,
+    'watercolor_mountains' => 0xFF495E64,
+    'naruto_dawn' => 0xFF635047,
+    'anime_tide' => 0xFF305964,
+    'glass_tide' => 0xFF425B76,
+    _ => 0xFF586CB2,
+  });
+
   double get controlRadius => switch (id) {
     'glass_tide' => 24,
     'sakura' || 'cozy_cat' || 'candy_garden' => 18,

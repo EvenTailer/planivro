@@ -42,7 +42,7 @@ class WeekNavigation extends StatelessWidget {
         children: [
           Tooltip(
             message: 'Выбрать неделю',
-            child: FilledButton.tonalIcon(
+            child: TextButton.icon(
               key: const ValueKey('open-week-calendar'),
               onPressed: () => _choose(context),
               icon: const Icon(Icons.calendar_month_outlined, size: 20),

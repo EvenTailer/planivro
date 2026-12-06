@@ -121,7 +121,7 @@ ThemeData planivroTheme({
     iconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 18),
     scaffoldBackgroundColor: scheme.surfaceContainerLowest,
     fontFamily: 'Manrope',
-    visualDensity: desktop ? VisualDensity.compact : VisualDensity.standard,
+    visualDensity: VisualDensity.standard,
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: scheme.primary,
       foregroundColor: scheme.onPrimary,
@@ -182,7 +182,7 @@ ThemeData planivroTheme({
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: Size(44, desktop ? 36 : 44),
+        minimumSize: Size(44, desktop ? 40 : 44),
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
         padding: EdgeInsets.symmetric(horizontal: 18),
@@ -198,9 +198,9 @@ ThemeData planivroTheme({
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: Size(44, desktop ? 36 : 44),
+        minimumSize: Size(44, desktop ? 40 : 44),
         foregroundColor: scheme.onSecondaryContainer,
-        backgroundColor: scheme.secondaryContainer,
+        backgroundColor: scheme.surface.withValues(alpha: .78),
         side: BorderSide(
           color: glass
               ? scheme.primary.withValues(alpha: .45)
@@ -214,13 +214,16 @@ ThemeData planivroTheme({
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        minimumSize: Size(desktop ? 36 : 44, desktop ? 36 : 44),
+        minimumSize: Size(desktop ? 40 : 44, desktop ? 40 : 44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         foregroundColor: scheme.onSurfaceVariant,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: scheme.primary,
+        minimumSize: Size(44, desktop ? 40 : 44),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
         ),
@@ -261,6 +264,7 @@ ThemeData planivroTheme({
         backgroundColor: control,
         selectedForegroundColor: scheme.onPrimaryContainer,
         selectedBackgroundColor: scheme.primaryContainer,
+        minimumSize: Size(44, desktop ? 40 : 44),
         side: BorderSide(
           color: glass
               ? scheme.primary.withValues(alpha: .45)

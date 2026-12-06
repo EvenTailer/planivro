@@ -11,7 +11,7 @@ import 'package:planivro/shared/ui/sidebar_surface.dart';
 
 void main() {
   testWidgets(
-    'all 28 modes have themed chrome, explicit states and character-free covers',
+    'all 28 modes have themed chrome, explicit states and calm card bodies and palette-specific status headers',
     (tester) async {
       final workspace = (await tester.runAsync(
         () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
@@ -27,14 +27,20 @@ void main() {
         completed: true,
       );
       final controls = <Color>{};
+      final completionColors = <Color>{};
       for (final appearance in appearances) {
         for (final dark in [false, true]) {
           final theme = planivroTheme(dark: dark, appearanceId: appearance.id);
           final tokens = theme.extension<PlanivroThemeTokens>()!;
           controls.add(theme.colorScheme.primaryContainer);
+          completionColors.add(tokens.completionAccent);
+          expect(
+            1.05 / (tokens.completionAccent.computeLuminance() + .05),
+            greaterThanOrEqualTo(4.5),
+          );
           final luminances = [
-            tokens.completedSurface.computeLuminance(),
-            tokens.completedInk.computeLuminance(),
+            tokens.taskSurface.computeLuminance(),
+            tokens.taskInk.computeLuminance(),
           ]..sort();
           expect(
             (luminances.last + .05) / (luminances.first + .05),
@@ -79,21 +85,33 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          final activeBody = tester
+              .widget<Material>(find.byKey(const ValueKey('task-card-active')))
+              .color;
+          final doneBody = tester
+              .widget<Material>(find.byKey(const ValueKey('task-card-done')))
+              .color;
           expect(
-            tester
-                .widget<Material>(
-                  find.byKey(const ValueKey('task-card-active')),
-                )
-                .color,
-            isNot(
-              tester
-                  .widget<Material>(
-                    find.byKey(const ValueKey('task-card-done')),
-                  )
-                  .color,
-            ),
-            reason: '${appearance.id}/$dark',
+            activeBody,
+            doneBody,
+            reason: 'Only the header carries completion color',
           );
+          final activeHeader =
+              tester
+                      .widget<Container>(
+                        find.byKey(const ValueKey('task-status-active')),
+                      )
+                      .decoration
+                  as BoxDecoration;
+          final doneHeader =
+              tester
+                      .widget<Container>(
+                        find.byKey(const ValueKey('task-status-done')),
+                      )
+                      .decoration
+                  as BoxDecoration;
+          expect(doneHeader.color, tokens.completionAccent);
+          expect(activeHeader.color, isNot(doneHeader.color));
           expect(find.text('Выполнено'), findsOneWidget);
           expect(find.text('В работе'), findsOneWidget);
           expect(tokens.sidebarSurface, isNot(theme.colorScheme.surface));
@@ -104,11 +122,16 @@ void main() {
               of: find.byType(PlanningCover),
               matching: find.byType(Image),
             ),
-            tokens.glass ? findsOneWidget : findsNothing,
+            appearance.imageAsset == null ? findsNothing : findsOneWidget,
           );
           expect(tester.takeException(), isNull);
         }
       }
+      expect(
+        completionColors.length,
+        14,
+        reason: "Each theme has an individually chosen completion color",
+      );
       expect(
         controls.length,
         28,
