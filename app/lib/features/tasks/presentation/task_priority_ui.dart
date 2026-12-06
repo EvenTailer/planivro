@@ -16,19 +16,30 @@ Color priorityColor(TaskPriority priority, [BuildContext? context]) {
       context != null && Theme.of(context).brightness == Brightness.dark;
   final semantic = switch (priority) {
     TaskPriority.none => dark ? const Color(0xFFA1A9B9) : PlanivroColors.muted,
-    TaskPriority.low => dark ? const Color(0xFF75C9AA) : PlanivroColors.green,
+    TaskPriority.low =>
+      dark ? const Color(0xFF8EC8FF) : const Color(0xFF205E9B),
     TaskPriority.medium =>
-      dark ? const Color(0xFFE4B969) : PlanivroColors.amber,
-    TaskPriority.high => dark ? const Color(0xFFFF8A96) : PlanivroColors.coral,
+      dark ? const Color(0xFFF3C56C) : const Color(0xFF805000),
+    TaskPriority.high =>
+      dark ? const Color(0xFFFF9BA8) : const Color(0xFFA92740),
   };
   return context == null || priority == TaskPriority.none
       ? semantic
-      : Color.lerp(
-          Color.lerp(semantic, PlanivroThemeTokens.of(context).cover, .08),
-          Theme.of(context).colorScheme.onSurface,
-          .10,
-        )!;
+      : Color.lerp(semantic, PlanivroThemeTokens.of(context).cover, .04)!;
 }
+
+IconData priorityIcon(TaskPriority priority) => switch (priority) {
+  TaskPriority.high => Icons.keyboard_double_arrow_up_rounded,
+  TaskPriority.medium => Icons.drag_handle_rounded,
+  TaskPriority.low => Icons.keyboard_arrow_down_rounded,
+  TaskPriority.none => Icons.flag_outlined,
+};
+
+Color prioritySurface(TaskPriority priority, BuildContext context) =>
+    Color.alphaBlend(
+      priorityColor(priority, context).withValues(alpha: .14),
+      PlanivroThemeTokens.of(context).taskSurface,
+    );
 
 class PriorityBadge extends StatelessWidget {
   const PriorityBadge(this.priority, {super.key});
@@ -39,31 +50,26 @@ class PriorityBadge extends StatelessWidget {
     final color = priorityColor(priority, context);
     return Container(
       key: ValueKey('priority-${priority.name}'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      constraints: const BoxConstraints(minHeight: 36),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(7),
+        color: prioritySurface(priority, context),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            switch (priority) {
-              TaskPriority.high => Icons.keyboard_double_arrow_up_rounded,
-              TaskPriority.medium => Icons.remove_rounded,
-              TaskPriority.low => Icons.keyboard_arrow_down_rounded,
-              TaskPriority.none => Icons.flag_outlined,
-            },
-            size: 16,
-            color: color,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            priorityLabel(priority),
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+          Icon(priorityIcon(priority), size: 20, color: color),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              '${priorityLabel(priority)} приоритет',
+              style: TextStyle(
+                color: color,
+                fontSize: 14,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -101,12 +107,18 @@ class TaskPriorityPicker extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.flag_outlined,
-                    size: 16,
+                    priorityIcon(priority),
+                    size: 20,
                     color: priorityColor(priority, context),
                   ),
                   const SizedBox(width: 8),
-                  Text(priorityLabel(priority)),
+                  Text(
+                    priorityLabel(priority),
+                    style: TextStyle(
+                      color: priorityColor(priority, context),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -117,8 +129,8 @@ class TaskPriorityPicker extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.flag_outlined,
-                size: 16,
+                priorityIcon(value),
+                size: 20,
                 color: priorityColor(value, context),
               ),
               const SizedBox(width: 8),

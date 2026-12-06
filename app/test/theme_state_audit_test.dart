@@ -112,10 +112,7 @@ void main() {
             priorityColors.add(color);
             final levels = [
               color.computeLuminance(),
-              Color.alphaBlend(
-                color.withValues(alpha: .10),
-                tokens.taskSurface,
-              ).computeLuminance(),
+              prioritySurface(priority, priorityContext).computeLuminance(),
             ]..sort();
             expect(
               (levels.last + .05) / (levels.first + .05),
