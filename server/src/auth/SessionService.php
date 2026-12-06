@@ -104,7 +104,7 @@ final class SessionService
     public function authenticate(string $accessToken, bool $allowMfaEnrollment = false): Principal
     {
         $row = $this->db->one(
-            'SELECT u.id,u.email,u.role,u.status,u.email_verified_at,u.mfa_enabled_at,
+            'SELECT u.id,u.email,u.role,u.status,u.email_verified_at,u.mfa_enabled_at,u.display_name,
              s.id AS session_id,s.reauthenticated_at,s.mfa_at,s.revoked_at,
              s.access_expires_at,s.refresh_expires_at FROM users u JOIN sessions s ON s.user_id = u.id
              WHERE s.access_hash = ?', [Credentials::tokenHash($accessToken)],
@@ -121,7 +121,8 @@ final class SessionService
         }
         return new Principal($row['id'], $row['session_id'], $row['role'], $row['email'],
             (int) $row['reauthenticated_at'], $row['mfa_at'] === null ? null : (int) $row['mfa_at'],
-            $this->config->ownerMfaRequired && $row['role'] === 'owner' && $row['mfa_at'] === null);
+            $this->config->ownerMfaRequired && $row['role'] === 'owner' && $row['mfa_at'] === null,
+            $row['display_name']);
     }
 
     public function logout(Principal $actor): void
@@ -190,7 +191,8 @@ final class SessionService
         return [
             'accessToken' => $access, 'refreshToken' => $refresh,
             'expiresIn' => $this->config->accessTtl, 'sessionId' => $sessionId,
-            'user' => ['id' => $user['id'], 'email' => $user['email'], 'role' => $user['role']],
+            'user' => ['id' => $user['id'], 'email' => $user['email'], 'role' => $user['role'],
+                'displayName' => $user['display_name'] ?? null],
             'requiresMfaEnrollment' => $this->config->ownerMfaRequired && $user['role'] === 'owner' && $mfaAt === null,
         ];
     }

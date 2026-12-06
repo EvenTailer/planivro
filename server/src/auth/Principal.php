@@ -13,6 +13,7 @@ final class Principal
         public readonly int $reauthenticatedAt,
         public readonly ?int $mfaAt,
         public readonly bool $requiresMfaEnrollment = false,
+        public readonly ?string $displayName = null,
     ) {}
 
     public function toArray(): array
@@ -21,6 +22,7 @@ final class Principal
             'id' => $this->userId,
             'email' => $this->email,
             'role' => $this->role,
+            'displayName' => $this->displayName,
             'requiresMfaEnrollment' => $this->requiresMfaEnrollment,
         ];
     }

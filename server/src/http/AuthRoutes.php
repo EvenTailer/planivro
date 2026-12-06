@@ -60,6 +60,10 @@ final class AuthRoutes implements Route
                 return new Response(['user' => $this->sessions->authenticate(
                     $request->bearerToken(), true,
                 )->toArray()]);
+            case 'PATCH /auth/profile':
+                return new Response($this->accounts->updateProfile(
+                    $this->sessions->authenticate($request->bearerToken()), $body,
+                ));
             case 'POST /auth/logout':
                 Input::only($body, []);
                 $this->sessions->logout($this->sessions->authenticate($request->bearerToken(), true));

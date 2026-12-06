@@ -14,27 +14,54 @@ Uri parseAccountServer(String value) {
   return uri.replace(path: uri.path.replaceFirst(RegExp(r'/+$'), ''));
 }
 
+bool validDisplayName(String value) =>
+    value.trim().isNotEmpty &&
+    value.trim().runes.length <= 60 &&
+    !RegExp(r'[\p{C}]', unicode: true).hasMatch(value);
+
 class AuthUser {
-  const AuthUser({required this.id, required this.email, required this.role});
+  const AuthUser({
+    required this.id,
+    required this.email,
+    required this.role,
+    this.displayName,
+  });
   final String id;
   final String email;
   final String role;
+  final String? displayName;
+  String get name => displayName?.trim().isNotEmpty == true
+      ? displayName!.trim()
+      : email.split('@').first;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
     final email = json['email'];
     final role = json['role'];
+    final displayName = json['displayName'];
     if (id is! String ||
         !RegExp(r'^[A-Za-z0-9_-]{1,80}$').hasMatch(id) ||
         email is! String ||
         email.length > 254 ||
-        (role != 'user' && role != 'owner')) {
+        (role != 'user' && role != 'owner') ||
+        (displayName != null &&
+            (displayName is! String || !validDisplayName(displayName)))) {
       throw const FormatException('Invalid account identity');
     }
-    return AuthUser(id: id, email: email, role: role as String);
+    return AuthUser(
+      id: id,
+      email: email,
+      role: role as String,
+      displayName: displayName as String?,
+    );
   }
 
-  Map<String, Object?> toJson() => {'id': id, 'email': email, 'role': role};
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'email': email,
+    'role': role,
+    'displayName': displayName,
+  };
 }
 
 class AuthSession {

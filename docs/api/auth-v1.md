@@ -8,11 +8,12 @@ Paths are relative to `/v1` or the configured API base. Send JSON objects with
 
 | Method/path | JSON input / result |
 | --- | --- |
-| POST `/auth/register` | `email`, `password`; generic 202, verification mail queued when applicable. Deployment/owner gates must allow registration. Privilege fields are rejected. |
+| POST `/auth/register` | `email`, `password`, `displayName`; native registration requires the name. Older clients may omit it. Generic 202; verification mail queued when applicable. Deployment/owner gates apply; privilege fields are rejected. |
 | POST `/auth/verify` | `token`; confirms email once. |
 | POST `/auth/login` | `email`, `password`, `deviceName`, optional `totp`; returns credentials, session ID, expiry, safe user fields and MFA-enrollment state. |
 | POST `/auth/refresh` | `refreshToken`; rotates credentials and consumes the old refresh token. |
-| GET `/auth/me` | Current ID/email/role and MFA-enrollment state. |
+| GET `/auth/me` | Current ID/email/role, nullable `displayName` and MFA-enrollment state. |
+| PATCH `/auth/profile` | Authenticated own `displayName`; returns the canonical saved name. Caller identity comes from the session; ID/email/role fields are rejected. |
 | POST `/auth/logout` | Revokes this session. |
 | GET `/auth/sessions` | Own device metadata without credential hashes. |
 | DELETE `/auth/sessions/{id}` | Revokes an own session; other accounts are inaccessible. |
@@ -24,6 +25,10 @@ Paths are relative to `/v1` or the configured API base. Send JSON objects with
 
 Email is ASCII, trimmed and lowercased as a whole, with a unique database index.
 Passwords contain 8–128 UTF-8 characters and at most 1024 bytes. They use Argon2id.
+Display names are trimmed, nonempty, at most 60 Unicode code points, and contain no
+control/format characters. Names need not be unique and are not login identifiers.
+Existing accounts keep a null name until edited; the native client displays the
+email's local part as fallback. Login and refresh return the current profile name.
 Login errors do not distinguish missing/blocked/unverified accounts or incorrect
 passwords. Unknown accounts still perform verification at the configured cost.
 Account/IP throttles survive failed login transactions.

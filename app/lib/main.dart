@@ -115,7 +115,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
                         accountLabel: _account.requiresMfaEnrollment
                             ? 'Завершить вход'
                             : _account.isAuthenticated
-                            ? _account.user!.email
+                            ? _account.user!.name
                             : 'Войти в аккаунт',
                         accountStatus: _account.requiresMfaEnrollment
                             ? 'Завершите настройку защиты'

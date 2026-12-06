@@ -39,7 +39,13 @@ void main() {
             ? 'person@example.com'
             : 'verification-token',
       );
-      final password = find.byType(TextFormField).at(1);
+      if (mode == AccountFormMode.register) {
+        await tester.enterText(
+          find.byKey(const ValueKey('registration-display-name')),
+          'Алекс',
+        );
+      }
+      final password = find.byType(TextFormField).last;
       await tester.enterText(password, '1234567');
       expect(tester.state<FormState>(find.byType(Form)).validate(), isFalse);
       await tester.pump();

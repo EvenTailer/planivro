@@ -6,6 +6,7 @@ import 'account_form.dart';
 import 'account_messages.dart';
 import 'account_sessions.dart';
 import 'mfa_enrollment.dart';
+import 'profile_identity.dart';
 
 Future<void> showAccountDialog(
   BuildContext context,
@@ -134,9 +135,9 @@ class _AccountPanelState extends State<AccountPanel> {
                     const SizedBox(height: 16),
                   ],
                   if (profile) ...[
-                    Text(
-                      user.email,
-                      style: Theme.of(context).textTheme.titleMedium,
+                    ProfileIdentity(
+                      key: ValueKey('profile-${user.id}'),
+                      account: account,
                     ),
                     const SizedBox(height: 4),
                     Text(

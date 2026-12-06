@@ -122,11 +122,40 @@ class AccountController extends ChangeNotifier {
     }
   });
 
-  Future<void> register(String email, String password) => _perform(() async {
-    await api.call(
-      _endpoint(),
-      'register',
-      body: {'email': email.trim(), 'password': password},
+  Future<void> register(String email, String password, {String? displayName}) =>
+      _perform(() async {
+        await api.call(
+          _endpoint(),
+          'register',
+          body: {
+            'email': email.trim(),
+            'password': password,
+            if (displayName != null) 'displayName': displayName.trim(),
+          },
+        );
+      });
+
+  Future<void> updateDisplayName(String name) => _perform(() async {
+    final epoch = _epoch;
+    final result = await authenticated(
+      'profile',
+      method: 'PATCH',
+      body: {'displayName': name.trim()},
+    );
+    _check(epoch);
+    if (result['displayName'] is! String) {
+      throw const ApiFailure('invalid_server_response');
+    }
+    final user = AuthUser.fromJson({
+      ...session!.user.toJson(),
+      'displayName': result['displayName'],
+    });
+    await _persist(
+      AccountRecord(
+        server: server,
+        session: session!.copyWith(user: user),
+      ),
+      epoch,
     );
   });
 

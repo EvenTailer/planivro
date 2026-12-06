@@ -17,6 +17,18 @@ final class Credentials
         return $email;
     }
 
+    public static function displayName(mixed $value): string
+    {
+        if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) {
+            throw new ApiError(422, 'invalid_display_name', 'Enter a name or nickname.');
+        }
+        $name = preg_replace('/^[\p{Z}\s]+|[\p{Z}\s]+$/u', '', $value);
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 60 || preg_match('/\p{C}/u', $value)) {
+            throw new ApiError(422, 'invalid_display_name', 'Use a name or nickname of 1 to 60 characters.');
+        }
+        return $name;
+    }
+
     public static function password(string $password): void
     {
         if (!mb_check_encoding($password, 'UTF-8') || str_contains($password, "\0")

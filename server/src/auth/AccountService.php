@@ -21,15 +21,16 @@ final class AccountService
 
     public function register(array $body, string $ip): array
     {
-        Credentials::fields($body, ['email', 'password']);
+        Credentials::fields($body, ['email', 'password', 'displayName']);
         if (!is_string($body['email'] ?? null) || !is_string($body['password'] ?? null)) {
             throw new ApiError(422, 'invalid_registration', 'Email and password are required.');
         }
         $email = Credentials::email($body['email']);
+        $name = array_key_exists('displayName', $body) ? Credentials::displayName($body['displayName']) : null;
         $this->limits->credentials('register', $email, $ip);
         $this->requireRegistration();
         $passwordHash = Credentials::hash($body['password'], $this->config);
-        return $this->db->transaction(function () use ($email, $passwordHash) {
+        return $this->db->transaction(function () use ($email, $passwordHash, $name) {
             $this->db->one('SELECT value FROM settings WHERE name = ? FOR UPDATE', ['security_lock']);
             // Recheck after hashing: an owner may have closed enrollment in the meantime.
             $this->requireRegistration();
@@ -39,11 +40,26 @@ final class AccountService
             }
             $id = Credentials::id();
             $this->db->run(
-                'INSERT INTO users (id,email,password_hash,role,status,created_at) VALUES (?,?,?,?,?,?)',
-                [$id, $email, $passwordHash, 'user', 'active', $this->clock->now()],
+                'INSERT INTO users (id,email,password_hash,role,status,created_at,display_name) VALUES (?,?,?,?,?,?,?)',
+                [$id, $email, $passwordHash, 'user', 'active', $this->clock->now(), $name],
             );
             $this->sendToken($id, $email, 'verify', 86400);
             return self::ACCEPTED;
+        });
+    }
+
+    public function updateProfile(Principal $actor, array $body): array
+    {
+        Credentials::fields($body, ['displayName']);
+        $name = Credentials::displayName($body['displayName'] ?? null);
+        $this->limits->hit('profile:' . $actor->userId, 30);
+        return $this->db->transaction(function () use ($actor, $name) {
+            $user = $this->db->one('SELECT status FROM users WHERE id = ? FOR UPDATE', [$actor->userId]);
+            if ($user === null || $user['status'] !== 'active') {
+                throw new ApiError(401, 'invalid_credentials', 'Authentication failed.');
+            }
+            $this->db->run('UPDATE users SET display_name = ? WHERE id = ?', [$name, $actor->userId]);
+            return ['displayName' => $name];
         });
     }
 

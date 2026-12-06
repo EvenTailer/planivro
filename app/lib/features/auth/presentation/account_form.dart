@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'account_controller.dart';
+import '../domain/account_models.dart';
 import 'account_messages.dart';
 
 enum AccountFormMode { signIn, register, verify, recover, reset }
@@ -31,6 +32,7 @@ class AccountForm extends StatefulWidget {
 class _AccountFormState extends State<AccountForm> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
+  final _name = TextEditingController();
   final _password = TextEditingController();
   final _token = TextEditingController();
   final _totp = TextEditingController();
@@ -47,7 +49,7 @@ class _AccountFormState extends State<AccountForm> {
 
   @override
   void dispose() {
-    for (final controller in [_email, _password, _token, _totp]) {
+    for (final controller in [_email, _name, _password, _token, _totp]) {
       controller.dispose();
     }
     super.dispose();
@@ -79,7 +81,11 @@ class _AccountFormState extends State<AccountForm> {
           );
           if (mounted) widget.onSignedIn();
         case AccountFormMode.register:
-          await account.register(_email.text, _password.text);
+          await account.register(
+            _email.text,
+            _password.text,
+            displayName: _name.text,
+          );
           if (mounted) {
             setState(
               () => _success = 'Проверьте почту: если адрес можно зарегистрировать, на него придёт письмо. Подтвердите почту и войдите.',
@@ -164,6 +170,22 @@ class _AccountFormState extends State<AccountForm> {
               validator: (value) => value == null || !value.trim().contains('@')
                   ? 'Укажите электронную почту'
                   : null,
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (mode == AccountFormMode.register) ...[
+            TextFormField(
+              key: const ValueKey('registration-display-name'),
+              controller: _name,
+              enabled: !busy,
+              autofillHints: const [AutofillHints.nickname],
+              decoration: const InputDecoration(
+                labelText: 'Имя или никнейм',
+                helperText: 'Так вы будете отображаться в Planivro',
+              ),
+              validator: (value) => value != null && validDisplayName(value)
+                  ? null
+                  : 'Введите имя или никнейм: от 1 до 60 символов',
             ),
             const SizedBox(height: 16),
           ],
