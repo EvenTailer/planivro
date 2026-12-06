@@ -20,11 +20,21 @@ final class OwnerProvisioner
 
     public function bootstrap(string $email, string $password): array
     {
+        return $this->create($email, $password, true);
+    }
+
+    public function createAdditional(string $email, string $password): array
+    {
+        return $this->create($email, $password, false);
+    }
+
+    private function create(string $email, string $password, bool $initial): array
+    {
         $email = Credentials::email($email);
         $hash = Credentials::hash($password, $this->config);
-        return $this->db->transaction(function () use ($email, $hash) {
+        return $this->db->transaction(function () use ($email, $hash, $initial) {
             $this->securityLock();
-            if ($this->db->one('SELECT id FROM users WHERE role = ? LIMIT 1', ['owner']) !== null) {
+            if ($initial && $this->db->one('SELECT id FROM users WHERE role = ? LIMIT 1', ['owner']) !== null) {
                 throw new ApiError(409, 'owner_exists', 'An owner already exists. Use the recovery procedure.');
             }
             if ($this->db->one('SELECT id FROM users WHERE email = ?', [$email]) !== null) {
@@ -33,7 +43,7 @@ final class OwnerProvisioner
             $id = Credentials::id();
             $this->db->run('INSERT INTO users (id,email,password_hash,role,status,email_verified_at,created_at)
                 VALUES (?,?,?,?,?,?,?)', [$id, $email, $hash, 'owner', 'active', $this->clock->now(), $this->clock->now()]);
-            $this->audit($id, 'owner.bootstrap');
+            $this->audit($id, $initial ? 'owner.bootstrap' : 'owner.hosting_create');
             return ['id' => $id, 'email' => $email, 'role' => 'owner', 'requiresMfaEnrollment' => true];
         });
     }

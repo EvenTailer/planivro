@@ -6,6 +6,23 @@ require_once __DIR__ . '/auth_support.php';
 use Planivro\Auth\Principal;
 use Planivro\Auth\Totp;
 
+test('hosting creates an additional owner without replacing the original or bypassing MFA', function () {
+    $fixture = new AuthFixture();
+    $original = $fixture->provisioner->bootstrap('original@example.com', AuthFixture::PASSWORD);
+    $created = $fixture->provisioner->createAdditional('second@example.com', 'Abc123!?');
+    expect($created['role'] === 'owner' && $created['requiresMfaEnrollment']);
+    $row = db()->one('SELECT password_hash,status,email_verified_at FROM users WHERE id = ?', [$created['id']]);
+    expect(password_verify('Abc123!?', $row['password_hash']));
+    expect($row['status'] === 'active' && $row['email_verified_at'] !== null);
+    expect(db()->one('SELECT id FROM users WHERE id = ? AND role = ?', [$original['id'], 'owner']) !== null);
+    expect(db()->one('SELECT id FROM audit_events WHERE action = ? AND target_user_id = ?', ['owner.hosting_create', $created['id']]) !== null);
+    $login = $fixture->sessions->login('second@example.com', 'Abc123!?', 'Owner test', '127.0.0.1');
+    expect($login['requiresMfaEnrollment']);
+    expectError(fn () => $fixture->sessions->authenticate($login['accessToken']), 403, 'owner_mfa_required');
+    expectError(fn () => $fixture->provisioner->createAdditional('second@example.com', 'Different8!'), 409, 'email_in_use');
+    expectError(fn () => $fixture->provisioner->bootstrap('third@example.com', AuthFixture::PASSWORD), 409, 'owner_exists');
+});
+
 test('first owner provisioning is hosting-only and requires MFA before privileged access', function () {
     $fixture = new AuthFixture();
     $created = $fixture->provisioner->bootstrap('owner@example.com', AuthFixture::PASSWORD);

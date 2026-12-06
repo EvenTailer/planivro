@@ -158,7 +158,7 @@ test('Argon2 passwords preserve characters after bcrypt byte 72 and validate len
     $hash = Credentials::hash($password, $fixture->config);
     expect(password_verify($password, $hash));
     expect(!password_verify(str_repeat('я', 40) . 'other', $hash));
-    expectError(fn () => Credentials::hash('too short', $fixture->config), 422);
+    expectError(fn () => Credentials::hash('short', $fixture->config), 422);
 });
 
 test('registration and encrypted verification mail queue commit or roll back together', function () {

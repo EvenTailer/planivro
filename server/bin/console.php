@@ -22,7 +22,7 @@ if ($command === 'key:generate') {
     exit;
 }
 if ($command === 'help') {
-    echo "Commands: key:generate, migrate, owner:bootstrap, owner:recover --confirm, mail:work\n";
+    echo "Commands: key:generate, migrate, owner:bootstrap, owner:create, owner:recover --confirm, mail:work\n";
     echo "Owner commands read PLANIVRO_OWNER_EMAIL/PASSWORD from the process environment.\n";
     exit;
 }
@@ -41,6 +41,12 @@ try {
                 getenv('PLANIVRO_OWNER_EMAIL') ?: '', getenv('PLANIVRO_OWNER_PASSWORD') ?: '',
             );
             echo "Owner created. Sign in and complete MFA enrollment before enabling registration.\n";
+            break;
+        case 'owner:create':
+            (new OwnerProvisioner($db, $clock, $auth))->createAdditional(
+                getenv('PLANIVRO_OWNER_EMAIL') ?: '', getenv('PLANIVRO_OWNER_PASSWORD') ?: '',
+            );
+            echo "Additional owner created. Complete MFA enrollment before using privileged routes.\n";
             break;
         case 'owner:recover':
             if (!in_array('--confirm', $argv, true)) {

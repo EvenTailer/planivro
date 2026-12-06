@@ -20,9 +20,9 @@ final class Credentials
     public static function password(string $password): void
     {
         if (!mb_check_encoding($password, 'UTF-8') || str_contains($password, "\0")
-            || strlen($password) > 1024 || mb_strlen($password, 'UTF-8') < 15
+            || strlen($password) > 1024 || mb_strlen($password, 'UTF-8') < 8
             || mb_strlen($password, 'UTF-8') > 128) {
-            throw new ApiError(422, 'invalid_password', 'Use a password of 15 to 128 characters.');
+            throw new ApiError(422, 'invalid_password', 'Use a password of 8 to 128 characters.');
         }
     }
 

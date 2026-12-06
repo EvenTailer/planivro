@@ -23,7 +23,7 @@ Paths are relative to `/v1` or the configured API base. Send JSON objects with
 | POST `/auth/mfa/confirm` | Six-digit `code`; confirms owner MFA and upgrades the enrollment session. |
 
 Email is ASCII, trimmed and lowercased as a whole, with a unique database index.
-Passwords contain 15–128 UTF-8 characters and at most 1024 bytes. They use Argon2id.
+Passwords contain 8–128 UTF-8 characters and at most 1024 bytes. They use Argon2id.
 Login errors do not distinguish missing/blocked/unverified accounts or incorrect
 passwords. Unknown accounts still perform verification at the configured cost.
 Account/IP throttles survive failed login transactions.
@@ -41,7 +41,8 @@ random, single-use and stored as hashes. Pending mail is encrypted in a durable
 queue; sent payloads are erased. Responses never return action tokens. Real mail
 delivery and the native token/link handler remain to be verified/implemented.
 
-First-owner provisioning/recovery are private CLI operations. Before enrollment,
+First-owner provisioning, additional-owner creation (`owner:create`) and recovery
+are private hosting CLI operations. Before enrollment,
 owner sessions may use only `/auth/me`, logout and MFA-enrollment routes. Once
 configured, owner login requires TOTP; accepted counters cannot be replayed. There
 is no ordinary HTTP route to bypass or clear confirmed MFA.

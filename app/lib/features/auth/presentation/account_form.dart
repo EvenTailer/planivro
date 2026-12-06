@@ -198,7 +198,7 @@ class _AccountFormState extends State<AccountForm> {
                     : 'Пароль',
                 helperText: mode == AccountFormMode.signIn
                     ? null
-                    : 'От 15 до 128 символов',
+                    : 'От 8 до 128 символов',
                 suffixIcon: IconButton(
                   tooltip: _obscure ? 'Показать пароль' : 'Скрыть пароль',
                   onPressed: () => setState(() => _obscure = !_obscure),
@@ -212,8 +212,8 @@ class _AccountFormState extends State<AccountForm> {
               validator: (value) {
                 if (value == null || value.isEmpty) return 'Введите пароль';
                 if (mode != AccountFormMode.signIn &&
-                    (value.runes.length < 15 || value.runes.length > 128)) {
-                  return 'Нужно от 15 до 128 символов';
+                    (value.runes.length < 8 || value.runes.length > 128)) {
+                  return 'Нужно от 8 до 128 символов';
                 }
                 return null;
               },

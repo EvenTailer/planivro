@@ -1,0 +1,11 @@
+# Password policy and local owner enrollment — 2026-12-06
+
+At the owner's explicit request, the minimum password length is eight Unicode characters. The upper bound remains 128 characters, with the existing UTF-8, null-byte and byte-size checks. Argon2id storage, account/session isolation, throttling and owner MFA remain unchanged. Registration/reset forms, error translations and server validation use the same bound; login still verifies existing credentials without applying new-password constraints.
+
+The local application database already had a development owner. A private `owner:create` hosting CLI command was added to create an additional owner without modifying that account. It reuses the provisioner's transaction, security lock, credential validation, password hashing and audit path. It rejects an existing email and retains the first-owner-only behavior of `owner:bootstrap`. No public endpoint was added.
+
+The requested owner account was created in the confirmed loopback/local application database, not the disposable test schema. Password verification and actual local HTTP login plus `/auth/me` confirmed the owner role; verification sessions were logged out. No password, hash or token is included in this report or committed configuration. Full owner access still requires the owner's own MFA enrollment. This is not a hosting deployment, data enrollment or synchronization implementation.
+
+Verification: 50/50 PHP tests passed on the separate `planivro_test` database, including password boundaries, additional owner creation, preservation of the existing owner, duplicate rejection, audit and enforced MFA. Nineteen focused Flutter tests passed for the account forms/controller, including eight-character registration/reset passwords and seven-character rejection. Analysis reported no issues. Existing Windows sign-in accepts the requested password; updated registration/reset help text will be included in the next native build. No native package or Android update was produced in this increment.
+
+Distribution preference: hosting is available; Android installation will initially use manually transferred signed APKs. Hosting URL, stack/access and release signing setup remain to be provided/confirmed before deployment and tablet verification.

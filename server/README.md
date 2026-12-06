@@ -65,6 +65,10 @@ required. These are machine-local setup details, not application configuration.
 Run `owner:bootstrap` from the private hosting CLI with
 `PLANIVRO_OWNER_EMAIL` and `PLANIVRO_OWNER_PASSWORD` in that process's environment.
 It refuses to create another initial owner. Secrets must not be command arguments.
+To add another owner without replacing existing accounts, use the private CLI
+`owner:create` with the same environment variables. It rejects existing emails,
+records `owner.hosting_create`, and still requires MFA enrollment. No public
+registration route can choose the owner role. Passwords contain 8–128 characters.
 Sign in through `/v1/auth/login`, then call `/auth/mfa/setup` with the password and
 `/auth/mfa/confirm` with the authenticator code. Before enrollment the owner session
 can only access the limited enrollment/account routes. After enrollment a new
