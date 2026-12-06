@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 
+import 'note_color_dialog.dart';
+import 'quill_material_theme.dart';
+
 class NoteFormattingToolbar extends StatelessWidget {
   const NoteFormattingToolbar({
     super.key,
@@ -35,7 +38,7 @@ class NoteFormattingToolbar extends StatelessWidget {
             Icons.format_underlined,
           ),
           const SizedBox(width: 4),
-          Expanded(child: _advanced(context)),
+          Expanded(child: QuillMaterialTheme(child: _advanced(context))),
         ],
       ),
     ),
@@ -46,6 +49,10 @@ class NoteFormattingToolbar extends StatelessWidget {
     config: quill.QuillSimpleToolbarConfig(
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       buttonOptions: quill.QuillSimpleToolbarButtonOptions(
+        color: quill.QuillToolbarColorButtonOptions(
+          tooltip: 'Цвет текста',
+          customOnPressedCallback: (_, _) => _pickColor(context),
+        ),
         selectHeaderStyleDropdownButton:
             quill.QuillToolbarSelectHeaderStyleDropdownButtonOptions(
               textStyle: TextStyle(
@@ -66,6 +73,8 @@ class NoteFormattingToolbar extends StatelessWidget {
           ),
         ),
         fontSize: quill.QuillToolbarFontSizeButtonOptions(
+          defaultDisplayText: 'Размер',
+          onSelected: (_) => editorFocus.requestFocus(),
           style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           items: {
             '10': '10',
@@ -114,6 +123,26 @@ class NoteFormattingToolbar extends StatelessWidget {
       multiRowsDisplay: false,
     ),
   );
+
+  Future<void> _pickColor(BuildContext context) async {
+    final selection = controller.selection;
+    final initial =
+        controller
+                .getSelectionStyle()
+                .attributes[quill.Attribute.color.key]
+                ?.value
+            as String?;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => NoteColorDialog(initial: initial),
+    );
+    if (result == null || !context.mounted) return;
+    controller.updateSelection(selection, quill.ChangeSource.local);
+    controller.formatSelection(
+      quill.ColorAttribute(result.isEmpty ? null : result),
+    );
+    editorFocus.requestFocus();
+  }
 
   Widget _toggle(
     BuildContext context,

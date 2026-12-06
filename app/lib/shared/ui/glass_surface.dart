@@ -9,10 +9,12 @@ class GlassSurface extends StatelessWidget {
     required this.child,
     this.enabled = true,
     this.radius = 20,
+    this.showBorder = true,
   });
   final Widget child;
   final bool enabled;
   final double radius;
+  final bool showBorder;
 
   @override
   Widget build(BuildContext context) {
@@ -35,9 +37,11 @@ class GlassSurface extends StatelessWidget {
               ],
               stops: const [0, .46, 1],
             ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: dark ? .32 : .72),
-            ),
+            border: showBorder
+                ? Border.all(
+                    color: Colors.white.withValues(alpha: dark ? .32 : .72),
+                  )
+                : null,
           ),
           child: child,
         ),

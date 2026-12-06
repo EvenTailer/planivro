@@ -20,7 +20,7 @@ DateTime? parseDate(String? value) =>
 
 enum TaskSchedule { unscheduled, day, week }
 
-enum RepeatFrequency { none, daily, weekly }
+enum RepeatFrequency { none, daily, weekly, monthly, yearly }
 
 enum TaskPriority { none, low, medium, high }
 

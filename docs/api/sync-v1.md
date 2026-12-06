@@ -114,8 +114,8 @@ pruning or accommodating substantially larger data volumes.
 - Tasks: trimmed nonempty title up to 300 characters; `unscheduled`, `day`, or
   `week`; calendar dates validated without normalization of nonexistent dates;
   week dates are Mondays. Time uses `HH:MM` and is available only for day tasks.
-  Daily/weekly recurrence belongs to day tasks and supports an inclusive end
-  date. Per-occurrence completion and moves require a matching recurrence date.
+  Daily/weekly/monthly/yearly recurrence belongs to day tasks and supports an inclusive end
+  date (or no end date). Monthly repeats clamp to the last day of shorter months; yearly February 29 repeats use February 28 in non-leap years. Per-occurrence completion and moves require a matching recurrence date.
 - Lists: trimmed nonempty name up to 80 characters, case-insensitive uniqueness
   within the account, and an unsigned 32-bit color value.
 - Notes: title up to 300 characters; `deltaJson` holds a text-only Quill Delta

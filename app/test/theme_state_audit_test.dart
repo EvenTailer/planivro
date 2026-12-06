@@ -4,6 +4,7 @@ import 'package:planivro/app/planivro_theme.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/features/tasks/presentation/task_card.dart';
+import 'package:planivro/features/tasks/presentation/task_priority_ui.dart';
 import 'package:planivro/features/tasks/presentation/planning_cover.dart';
 import 'package:planivro/shared/ui/appearance_catalog.dart';
 import 'package:planivro/shared/ui/planivro_theme_tokens.dart';
@@ -20,7 +21,11 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.runAsync(workspace.close);
       });
-      final active = PlanivroTask(id: 'active', title: 'Активная задача');
+      final active = PlanivroTask(
+        id: 'active',
+        title: 'Активная задача',
+        priority: TaskPriority.high,
+      );
       final done = PlanivroTask(
         id: 'done',
         title: 'Завершённая задача',
@@ -96,6 +101,30 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          final priorityContext = tester.element(find.byType(TaskCard).first);
+          final priorityColors = <Color>{};
+          for (final priority in [
+            TaskPriority.low,
+            TaskPriority.medium,
+            TaskPriority.high,
+          ]) {
+            final color = priorityColor(priority, priorityContext);
+            priorityColors.add(color);
+            final levels = [
+              color.computeLuminance(),
+              Color.alphaBlend(
+                color.withValues(alpha: .10),
+                tokens.taskSurface,
+              ).computeLuminance(),
+            ]..sort();
+            expect(
+              (levels.last + .05) / (levels.first + .05),
+              greaterThanOrEqualTo(4.5),
+              reason: '${appearance.id}/$dark/$priority',
+            );
+          }
+          expect(priorityColors.length, 3);
+          expect(find.byKey(const ValueKey('priority-high')), findsOneWidget);
           final activeBody = tester
               .widget<Material>(find.byKey(const ValueKey('task-card-active')))
               .color;

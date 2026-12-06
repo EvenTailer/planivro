@@ -323,6 +323,7 @@ class _WeekBoardState extends State<WeekBoard> {
     builder: (context, candidates, _) => GlassSurface(
       enabled: PlanivroThemeTokens.of(context).glass,
       radius: 20,
+      showBorder: false,
       child: AnimatedContainer(
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
@@ -338,15 +339,6 @@ class _WeekBoardState extends State<WeekBoard> {
                       : .86,
                 ),
           borderRadius: BorderRadius.circular(16),
-          border: date != null && DateUtils.isSameDay(date, DateTime.now())
-              ? Border.all(
-                  color: PlanivroThemeTokens.of(context).softAccentInk
-                      .withValues(alpha: .3),
-                  width: 2,
-                )
-              : PlanivroThemeTokens.of(context).glass
-              ? Border.all(color: Colors.white.withValues(alpha: .35))
-              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -381,7 +373,7 @@ class _WeekBoardState extends State<WeekBoard> {
                   date == null ? 'unscheduled' : '${date.weekday}',
                   ScrollController.new,
                 ),
-                padding: const EdgeInsets.fromLTRB(6, 0, 6, 88),
+                padding: const EdgeInsets.fromLTRB(10, 16, 10, 88),
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {

@@ -8,6 +8,7 @@ import 'package:planivro/features/settings/presentation/settings_controller.dart
 import 'package:planivro/features/settings/presentation/settings_dialog.dart';
 import 'package:planivro/features/settings/presentation/appearance_gallery.dart';
 import 'package:planivro/features/tasks/domain/task_query.dart';
+import 'package:planivro/features/tasks/presentation/task_card.dart';
 import 'package:planivro/shared/ui/planivro_theme_tokens.dart';
 
 import 'support/workspace_harness.dart';
@@ -58,6 +59,17 @@ void main() {
       expect(
         decoration.color,
         PlanivroThemeTokens.of(tester.element(header)).softAccent,
+      );
+      final column = tester.widget<AnimatedContainer>(
+        find
+            .ancestor(of: header, matching: find.byType(AnimatedContainer))
+            .first,
+      );
+      expect((column.decoration as BoxDecoration).border, isNull);
+      expect(
+        tester.getRect(find.byType(TaskCard).first).top -
+            tester.getRect(header).bottom,
+        greaterThanOrEqualTo(16),
       );
       expect(const TaskQuery().status, TaskStatusFilter.all);
       expect(const TaskQuery().activeFilters, 0);

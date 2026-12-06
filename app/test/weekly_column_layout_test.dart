@@ -99,7 +99,7 @@ void main() {
       await tester.tap(find.byTooltip('Список'));
       await tester.pumpAndSettle();
       await openTaskModal(tester);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Неделя'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'На неделю'));
       await settleWorkspace(tester, workspace);
       await enterTaskModalTitle(tester, workspace, 'Я новая недельная задача');
       await submitTaskModal(tester, workspace, 21);
@@ -152,11 +152,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('План без дня').hitTestable(), findsOneWidget);
       await openTaskModal(tester);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Неделя'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'На неделю'));
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Неделя'))
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'На неделю'))
             .selected,
         isTrue,
       );
@@ -167,8 +167,8 @@ void main() {
       final addMonday = find.byKey(ValueKey('add-${dateKey(monday)}'));
       await tester.ensureVisible(addMonday);
       await openTaskModal(tester, trigger: addMonday);
-      expect(find.widgetWithText(ChoiceChip, 'День'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Неделя'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'На дату'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'На неделю'), findsNothing);
       expect(find.textContaining('Когда сделать'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

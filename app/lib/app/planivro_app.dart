@@ -82,6 +82,9 @@ class _PlanivroAppState extends State<PlanivroApp> {
       supportedLocales: const [Locale('ru'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
+        // Quill 11 still opens legacy Flutter Material menus.
+        // ignore: deprecated_member_use
+        localization.GlobalMaterialLocalizations.delegate,
         localization.GlobalWidgetsLocalizations.delegate,
         cupertino.GlobalCupertinoLocalizations.delegate,
         FlutterQuillLocalizations.delegate,

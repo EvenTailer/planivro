@@ -273,6 +273,8 @@ void main() {
       await tester.ensureVisible(repeatButton);
       await tester.tap(repeatButton);
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Дата окончания'));
+      await tester.pumpAndSettle();
       final until = find.descendant(
         of: find.byType(TaskRepeatDialog),
         matching: find.textContaining('Повторять до'),

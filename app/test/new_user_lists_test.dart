@@ -54,7 +54,7 @@ void main() {
       'Купить дорожную сумку',
     );
     await settleWorkspace(tester, workspace);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Без даты'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Без срока'));
     await settleWorkspace(tester, workspace);
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, 'Добавить задачу').last,
@@ -72,7 +72,7 @@ void main() {
     await settleWorkspace(tester, workspace);
     await tester.enterText(find.byType(TextField).last, 'Билеты на 2035');
     await settleWorkspace(tester, workspace);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'День'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'На дату'));
     await settleWorkspace(tester, workspace);
     final currentDayCaption = tester
         .widgetList<Text>(find.byType(Text))

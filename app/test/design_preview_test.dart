@@ -147,6 +147,7 @@ void main() {
           await workspace.saveTask(
             PlanivroTask(
               title: offset == 5 ? 'Маленькое путешествие' : 'Время для себя',
+              priority: TaskPriority.low,
               listId: workspace.lists[1].id,
               schedule: TaskSchedule.day,
               plannedDate: addCalendarDays(monday, offset),
@@ -155,6 +156,16 @@ void main() {
         }
       });
       tester.view.devicePixelRatio = 1;
+      await tester.runAsync(
+        () => workspace.saveTask(
+          PlanivroTask(
+            title: 'Сверить план на выходные',
+            priority: TaskPriority.medium,
+            schedule: TaskSchedule.day,
+            plannedDate: addCalendarDays(weekStart(DateTime.now()), 4),
+          ),
+        ),
+      );
       final boundaryKey = GlobalKey();
       Future<void> capture(String name, {bool advance = true}) async {
         await tester.runAsync(
@@ -255,6 +266,16 @@ void main() {
         () => find.byType(Dialog).evaluate().isNotEmpty,
       );
       await capture('task-dialog-1440');
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Повтор'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Еженедельно'));
+      await tester.pumpAndSettle();
+      await capture('task-repeat-weekly-1440');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Ежемесячно'));
+      await tester.pumpAndSettle();
+      await capture('task-repeat-monthly-1440');
+      await tester.tap(find.text('Отмена').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Закрыть').first);
       await settleWorkspace(tester, workspace);
       await tester.tap(find.widgetWithText(ListTile, 'Сегодня'));
@@ -272,6 +293,11 @@ void main() {
       await tester.tap(find.text(note.title).first);
       await settleWorkspace(tester, workspace);
       await capture('notes-1440');
+      await tester.tap(find.byTooltip('Цвет текста'));
+      await tester.pumpAndSettle();
+      await capture('note-palette-1440');
+      await tester.tap(find.text('Отмена'));
+      await tester.pumpAndSettle();
       tester.view.physicalSize = const Size(390, 844);
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       await tester.pumpAndSettle();

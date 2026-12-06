@@ -44,7 +44,7 @@ void main() {
     await settleWorkspace(tester, workspace);
     dumpScreen(tester, 'initial');
     await openTaskModal(tester);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Неделя'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'На неделю'));
     await settleWorkspace(tester, workspace);
     await enterTaskModalTitle(tester, workspace, 'Подготовить план недели');
     await submitTaskModal(tester, workspace, 1);

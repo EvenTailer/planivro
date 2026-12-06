@@ -130,8 +130,8 @@ void main() {
         tester,
         trigger: find.byKey(ValueKey('add-${dateKey(monday)}')),
       );
-      expect(find.widgetWithText(ChoiceChip, 'Неделя'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Без даты'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'На неделю'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'Без срока'), findsNothing);
       await enterTaskModalTitle(tester, workspace, 'На выбранный день');
       await submitTaskModal(tester, workspace, 1);
       expect(workspace.tasks.single.plannedDate, monday);

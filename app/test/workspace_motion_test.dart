@@ -64,7 +64,15 @@ void main() {
         ),
       );
       double progress() =>
-          tester.widget<AnimatedIcon>(find.byType(AnimatedIcon)).progress.value;
+          ((tester
+                      .widget<CustomPaint>(
+                        find.byWidgetPredicate(
+                          (w) => w is CustomPaint && w.painter is SidebarGlyph,
+                        ),
+                      )
+                      .painter)
+                  as SidebarGlyph)
+              .progress;
       expect(progress(), 1);
       await tester.tap(find.byTooltip('Скрыть меню'));
       await tester.pump();

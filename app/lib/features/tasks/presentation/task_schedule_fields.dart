@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/calendar_bounds.dart';
 import '../domain/task_draft.dart';
 import '../domain/task_models.dart';
-import '../../../shared/ui/planivro_colors.dart';
+import '../../../shared/ui/planivro_theme_tokens.dart';
 import 'task_repeat_dialog.dart';
 
 class TaskScheduleFields extends StatelessWidget {
@@ -83,7 +83,17 @@ class TaskScheduleFields extends StatelessWidget {
       context: context,
       builder: (_) => TaskRepeatDialog(start: _date, rule: draft.recurrence),
     );
-    if (rule != null) onChanged?.call(draft.copyWith(recurrence: rule));
+    if (rule != null) {
+      onChanged?.call(
+        draft.copyWith(
+          recurrence: rule,
+          schedule: rule.frequency == RepeatFrequency.none
+              ? draft.schedule
+              : TaskSchedule.day,
+          plannedDate: _date,
+        ),
+      );
+    }
   }
 
   @override
@@ -98,9 +108,9 @@ class TaskScheduleFields extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final item in [
-              (TaskSchedule.unscheduled, 'Без даты'),
-              (TaskSchedule.day, 'День'),
-              (TaskSchedule.week, 'Неделя'),
+              (TaskSchedule.unscheduled, 'Без срока'),
+              (TaskSchedule.day, 'На дату'),
+              (TaskSchedule.week, 'На неделю'),
             ])
               Tooltip(
                 message: item.$1 == TaskSchedule.day
@@ -110,11 +120,11 @@ class TaskScheduleFields extends StatelessWidget {
                     : 'Без даты',
                 child: ChoiceChip(
                   label: Text(item.$2),
-                  showCheckmark: false,
-                  selectedColor: Theme.of(context).colorScheme.primaryContainer,
+                  showCheckmark: true,
+                  selectedColor: PlanivroThemeTokens.of(context).softAccent,
                   side: BorderSide(
                     color: draft.schedule == item.$1
-                        ? PlanivroColors.blue
+                        ? PlanivroThemeTokens.of(context).softAccentInk
                         : Theme.of(context).colorScheme.outlineVariant,
                   ),
                   selected: draft.schedule == item.$1,
@@ -162,14 +172,14 @@ class TaskScheduleFields extends StatelessWidget {
               icon: Icon(Icons.close, size: 18),
             ),
           OutlinedButton.icon(
-            onPressed: onChanged == null || draft.schedule != TaskSchedule.day
-                ? null
-                : () => _pickRepeat(context),
+            onPressed: onChanged == null ? null : () => _pickRepeat(context),
             icon: Icon(Icons.repeat, size: 18),
             label: Text(switch (draft.recurrence.frequency) {
               RepeatFrequency.none => 'Повтор',
               RepeatFrequency.daily => 'Каждый день',
-              RepeatFrequency.weekly => 'По дням недели',
+              RepeatFrequency.weekly => 'Каждую неделю',
+              RepeatFrequency.monthly => 'Каждый месяц',
+              RepeatFrequency.yearly => 'Каждый год',
             }),
           ),
         ],
@@ -177,12 +187,12 @@ class TaskScheduleFields extends StatelessWidget {
       SizedBox(height: 8),
       Text(
         draft.schedule == TaskSchedule.week
-            ? 'Одна задача на неделю, без привязки к дню'
+            ? 'Сделать в течение выбранной недели. Конкретный день можно назначить позже.'
             : draft.schedule != TaskSchedule.day
-            ? 'Для времени и повторений выберите день'
+            ? 'В списке будущих дел, без дедлайна. Для времени и повторов выберите «На дату».'
             : draft.recurrence.until != null
             ? 'Повторять до ${DateFormat('d MMM yyyy', 'ru').format(draft.recurrence.until!)} включительно'
-            : 'Выберите время и повторение, если нужно',
+            : 'Задача появится в выбранный день. Время и повторение — по желанию.',
         style: TextStyle(
           fontSize: 12,
           color: Theme.of(context).colorScheme.onSurfaceVariant,

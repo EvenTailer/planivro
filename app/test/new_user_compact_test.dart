@@ -39,7 +39,7 @@ void main() {
         tester.getRect(submit).bottom,
         lessThanOrEqualTo(size.height - 300),
       );
-      final day = find.widgetWithText(ChoiceChip, 'День');
+      final day = find.widgetWithText(ChoiceChip, 'На дату');
       await tester.ensureVisible(day);
       await tester.tap(day);
       await settleWorkspace(tester, workspace);
@@ -49,15 +49,23 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Не повторять').hitTestable());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('По дням недели').hitTestable());
+      await tester.tap(find.text('Еженедельно').hitTestable());
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Пн'));
       await tester.tap(find.text('Пн').hitTestable());
+      await tester.ensureVisible(find.text('Ср'));
       await tester.tap(find.text('Ср').hitTestable());
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.widgetWithText(SwitchListTile, 'Дата окончания'),
+      );
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Дата окончания'));
       await tester.pumpAndSettle();
       final until = find.descendant(
         of: find.byType(TaskRepeatDialog),
         matching: find.textContaining('Повторять до'),
       );
+      await tester.ensureVisible(until);
       expect(until.hitTestable(), findsOneWidget);
       await tester.tap(until);
       await tester.pumpAndSettle();

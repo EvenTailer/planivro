@@ -36,17 +36,7 @@ class TaskCardMetadata extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (task.priority != TaskPriority.none)
-              Text.rich(
-                TextSpan(
-                  children: [
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Icon(Icons.flag_outlined, size: 14, color: ink),
-                    ),
-                    TextSpan(text: ' ${priorityLabel(task.priority)}'),
-                  ],
-                ),
-              ),
+              PriorityBadge(task.priority),
             if (list != null)
               Row(
                 mainAxisSize: MainAxisSize.min,

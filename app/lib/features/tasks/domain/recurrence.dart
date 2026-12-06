@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'task_models.dart';
 
 bool isRecurrenceDate(PlanivroTask task, DateTime day) {
@@ -6,6 +8,15 @@ bool isRecurrenceDate(PlanivroTask task, DateTime day) {
   final until = task.recurrence.until;
   if (until != null && day.isAfter(dateOnly(until))) return false;
   if (task.recurrence.frequency == RepeatFrequency.daily) return true;
+  if (task.recurrence.frequency == RepeatFrequency.monthly ||
+      task.recurrence.frequency == RepeatFrequency.yearly) {
+    if (task.recurrence.frequency == RepeatFrequency.yearly &&
+        day.month != first.month) {
+      return false;
+    }
+    final lastDay = DateTime(day.year, day.month + 1, 0).day;
+    return day.day == math.min(first.day, lastDay);
+  }
   final weekdays = task.recurrence.weekdays;
   return weekdays.isEmpty
       ? day.weekday == first.weekday

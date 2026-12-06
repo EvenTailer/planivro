@@ -94,6 +94,14 @@ final class TaskValidator
         if ($task['recurrence']['frequency'] === 'daily') {
             return true;
         }
+        if (in_array($task['recurrence']['frequency'], ['monthly', 'yearly'], true)) {
+            $first = new DateTimeImmutable($task['plannedDate']);
+            $day = new DateTimeImmutable($date);
+            if ($task['recurrence']['frequency'] === 'yearly' && $day->format('m') !== $first->format('m')) {
+                return false;
+            }
+            return (int)$day->format('d') === min((int)$first->format('d'), (int)$day->format('t'));
+        }
         $weekdays = $task['recurrence']['weekdays'];
         if ($weekdays === []) {
             $weekdays = [(int)(new DateTimeImmutable($task['plannedDate']))->format('N')];
@@ -109,7 +117,7 @@ final class TaskValidator
         Values::fields($rule, ['frequency', 'weekdays', 'until'], ['frequency', 'weekdays']);
         $frequency = $rule['frequency'];
         $days = $rule['weekdays'];
-        if (!in_array($frequency, ['none', 'daily', 'weekly'], true) || !is_array($days)
+        if (!in_array($frequency, ['none', 'daily', 'weekly', 'monthly', 'yearly'], true) || !is_array($days)
             || !array_is_list($days) || count($days) > 7) {
             Values::invalid('Invalid recurrence rule.');
         }
