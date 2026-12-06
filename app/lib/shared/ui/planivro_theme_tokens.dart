@@ -40,6 +40,18 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
   final bool motionEnabled;
   final bool glass;
 
+  bool get _dark => taskSurface.computeLuminance() < .2;
+  Color get softAccent =>
+      Color.lerp(taskSurface, cover, _dark ? .24 : .13)!.withValues(alpha: .86);
+  Color get softAccentInk => Color.lerp(cover, taskInk, _dark ? .80 : .55)!;
+  Color get softCompletion => Color.lerp(
+    taskSurface,
+    completionAccent,
+    _dark ? .30 : .18,
+  )!.withValues(alpha: .88);
+  Color get softCompletionInk =>
+      Color.lerp(completionAccent, taskInk, _dark ? .80 : .55)!;
+
   Color cardSurface(int index) =>
       cardSurfaces[index.abs() % cardSurfaces.length];
   Color cardInk(int index) => cardInks[index.abs() % cardInks.length];

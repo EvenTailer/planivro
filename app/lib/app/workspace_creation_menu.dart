@@ -43,13 +43,9 @@ class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final tokens = PlanivroThemeTokens.of(context);
     final animate =
-        PlanivroThemeTokens.of(context).motionEnabled &&
-        !MediaQuery.disableAnimationsOf(context);
-    final duration = animate
-        ? const Duration(milliseconds: 240)
-        : Duration.zero;
+        tokens.motionEnabled && !MediaQuery.disableAnimationsOf(context);
     return TapRegion(
       onTapOutside: (_) {
         if (_expanded) _dismiss();
@@ -70,102 +66,112 @@ class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
             _dismissed = false;
           }),
           onExit: (_) => setState(() => _hovered = false),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IgnorePointer(
-                ignoring: !_expanded,
-                child: ExcludeFocus(
-                  excluding: !_expanded,
-                  child: AnimatedSwitcher(
-                    duration: duration,
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (child, animation) => AnimatedBuilder(
-                      animation: animation,
-                      child: RepaintBoundary(child: child),
-                      builder: (context, child) => Opacity(
-                        opacity: animation.value,
-                        child: Transform.translate(
-                          offset: Offset(
-                            0,
-                            (12 * (1 - animation.value)).roundToDouble(),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: _expanded ? 1 : 0),
+            duration: animate
+                ? const Duration(milliseconds: 380)
+                : Duration.zero,
+            curve: Curves.easeInOutCubic,
+            builder: (_, progress, _) => SizedBox(
+              // Reserve the hover bridge immediately so a fast move to an
+              // appearing action does not dismiss the menu mid-transition.
+              width: _expanded || progress > 0 ? 220 : 56,
+              height: _expanded || progress > 0 ? 188 : 56,
+              child: Stack(
+                alignment: Alignment.bottomRight,
+                clipBehavior: Clip.none,
+                children: [
+                  if (progress > 0)
+                    Positioned(
+                      right: 0,
+                      bottom: 72,
+                      child: IgnorePointer(
+                        ignoring: !_expanded,
+                        child: ExcludeFocus(
+                          excluding: !_expanded,
+                          child: Column(
+                            key: const ValueKey('global-create-menu'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _reveal(
+                                progress,
+                                .16,
+                                'create-task-motion',
+                                _action(
+                                  'create-task-action',
+                                  'Задача',
+                                  'Добавить задачу',
+                                  Icons.check_circle_outline_rounded,
+                                  widget.onTask,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              _reveal(
+                                progress,
+                                0,
+                                'create-note-motion',
+                                _action(
+                                  'create-note-action',
+                                  'Заметка',
+                                  'Добавить заметку',
+                                  Icons.note_add_outlined,
+                                  widget.onNote,
+                                ),
+                              ),
+                            ],
                           ),
-                          child: child,
                         ),
                       ),
                     ),
-                    child: _expanded
-                        ? Padding(
-                            key: const ValueKey('global-create-menu'),
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Material(
-                              color: scheme.surface,
-                              elevation: 8,
-                              shadowColor: Colors.black.withValues(alpha: .12),
-                              borderRadius: BorderRadius.circular(16),
-                              clipBehavior: Clip.antiAlias,
-                              child: SizedBox(
-                                width: 212,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(6),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _action(
-                                        'create-task-action',
-                                        'Задача',
-                                        'Добавить задачу',
-                                        Icons.check_circle_outline_rounded,
-                                        widget.onTask,
-                                      ),
-                                      _action(
-                                        'create-note-action',
-                                        'Заметка',
-                                        'Добавить заметку',
-                                        Icons.note_add_outlined,
-                                        widget.onNote,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
+                  Semantics(
+                    expanded: _expanded,
+                    child: FloatingActionButton(
+                      key: const ValueKey('global-create-button'),
+                      heroTag: 'workspace-create',
+                      tooltip: 'Создать',
+                      shape: const CircleBorder(),
+                      backgroundColor: tokens.softAccent,
+                      foregroundColor: tokens.softAccentInk,
+                      elevation: 2,
+                      onPressed: () {
+                        setState(() {
+                          if (_pinned) {
+                            _pinned = false;
+                            _dismissed = true;
+                          } else {
+                            _pinned = true;
+                            _dismissed = false;
+                          }
+                        });
+                        if (_pinned) _focus.requestFocus();
+                      },
+                      child: Transform.rotate(
+                        angle: progress * .7853981634,
+                        child: const Icon(Icons.add_rounded, size: 30),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
-              Semantics(
-                expanded: _expanded,
-                child: FloatingActionButton(
-                  key: const ValueKey('global-create-button'),
-                  heroTag: 'workspace-create',
-                  tooltip: 'Создать',
-                  shape: const CircleBorder(),
-                  onPressed: () {
-                    setState(() {
-                      if (_pinned) {
-                        _pinned = false;
-                        _dismissed = true;
-                      } else {
-                        _pinned = true;
-                        _dismissed = false;
-                      }
-                    });
-                    if (_pinned) _focus.requestFocus();
-                  },
-                  child: AnimatedRotation(
-                    turns: _expanded ? .125 : 0,
-                    duration: duration,
-                    curve: Curves.easeOutCubic,
-                    child: const Icon(Icons.add_rounded, size: 30),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _reveal(double progress, double delay, String key, Widget child) {
+    final value = ((progress - delay) / (1 - delay)).clamp(0.0, 1.0);
+    final eased = Curves.easeOutCubic.transform(value);
+    return Opacity(
+      opacity: value,
+      child: Transform.translate(
+        key: ValueKey(key),
+        offset: Offset(24 * (1 - eased) * (1 - eased), 32 * (1 - eased)),
+        child: Transform.scale(
+          scale: .88 + .12 * eased,
+          alignment: Alignment.bottomRight,
+          child: child,
         ),
       ),
     );
@@ -177,31 +183,36 @@ class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
     String tooltip,
     IconData icon,
     VoidCallback action,
-  ) => Tooltip(
-    message: tooltip,
-    child: ListTile(
-      key: ValueKey(key),
-      minTileHeight: 48,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primaryContainer,
-          borderRadius: BorderRadius.circular(10),
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final tokens = PlanivroThemeTokens.of(context);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: scheme.surface.withValues(alpha: .94),
+        elevation: 4,
+        shadowColor: Colors.black.withValues(alpha: .10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .5)),
         ),
-        child: Icon(
-          icon,
-          size: 20,
-          color: Theme.of(context).colorScheme.onPrimaryContainer,
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: 212,
+          child: ListTile(
+            key: ValueKey(key),
+            minTileHeight: 52,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+            leading: Icon(icon, size: 22, color: tokens.softAccentInk),
+            horizontalTitleGap: 12,
+            title: Text(
+              title,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            ),
+            onTap: () => _create(action),
+          ),
         ),
       ),
-      horizontalTitleGap: 10,
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-      ),
-      onTap: () => _create(action),
-    ),
-  );
+    );
+  }
 }

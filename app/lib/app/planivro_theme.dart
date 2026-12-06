@@ -106,16 +106,15 @@ ThemeData planivroTheme({
   final radius = appearance.controlRadius;
   final glass = appearance.id == 'glass_tide';
   final control = scheme.surfaceContainerLow;
+  final tokens = PlanivroThemeTokens.create(
+    scheme,
+    appearance,
+    motionEnabled: motionEnabled,
+  );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    extensions: [
-      PlanivroThemeTokens.create(
-        scheme,
-        appearance,
-        motionEnabled: motionEnabled,
-      ),
-    ],
+    extensions: [tokens],
     canvasColor: scheme.surface,
     cardColor: scheme.surface,
     iconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 18),
@@ -123,8 +122,8 @@ ThemeData planivroTheme({
     fontFamily: 'Manrope',
     visualDensity: VisualDensity.standard,
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: scheme.primary,
-      foregroundColor: scheme.onPrimary,
+      backgroundColor: tokens.softAccent,
+      foregroundColor: tokens.softAccentInk,
       elevation: 4,
       shape: const CircleBorder(),
     ),
@@ -183,8 +182,8 @@ ThemeData planivroTheme({
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: Size(44, desktop ? 40 : 44),
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        backgroundColor: tokens.softAccent,
+        foregroundColor: tokens.softAccentInk,
         padding: EdgeInsets.symmetric(horizontal: 18),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
@@ -232,12 +231,12 @@ ThemeData planivroTheme({
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? scheme.onPrimary
+            ? tokens.softAccentInk
             : scheme.onSurfaceVariant,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? scheme.primary
+            ? tokens.softAccent
             : scheme.surfaceContainerHigh,
       ),
     ),
@@ -249,7 +248,7 @@ ThemeData planivroTheme({
     ),
     chipTheme: ChipThemeData(
       backgroundColor: control,
-      selectedColor: scheme.primaryContainer,
+      selectedColor: tokens.softAccent,
       side: BorderSide(color: scheme.outlineVariant),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radius),
@@ -262,8 +261,8 @@ ThemeData planivroTheme({
       style: SegmentedButton.styleFrom(
         foregroundColor: scheme.onSurfaceVariant,
         backgroundColor: control,
-        selectedForegroundColor: scheme.onPrimaryContainer,
-        selectedBackgroundColor: scheme.primaryContainer,
+        selectedForegroundColor: tokens.softAccentInk,
+        selectedBackgroundColor: tokens.softAccent,
         minimumSize: Size(44, desktop ? 40 : 44),
         side: BorderSide(
           color: glass

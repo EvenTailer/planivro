@@ -340,7 +340,8 @@ class _WeekBoardState extends State<WeekBoard> {
           borderRadius: BorderRadius.circular(16),
           border: date != null && DateUtils.isSameDay(date, DateTime.now())
               ? Border.all(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: PlanivroThemeTokens.of(context).softAccentInk
+                      .withValues(alpha: .3),
                   width: 2,
                 )
               : PlanivroThemeTokens.of(context).glass
@@ -358,7 +359,7 @@ class _WeekBoardState extends State<WeekBoard> {
               ),
               decoration: BoxDecoration(
                 color: date != null && DateUtils.isSameDay(date, DateTime.now())
-                    ? Theme.of(context).colorScheme.primary
+                    ? PlanivroThemeTokens.of(context).softAccent
                     : PlanivroThemeTokens.of(context).glass
                     ? Theme.of(context).colorScheme.surface
                           .withValues(alpha: .8)

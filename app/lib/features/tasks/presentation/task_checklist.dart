@@ -23,7 +23,7 @@ class TaskChecklist extends StatefulWidget {
 
 class _TaskChecklistState extends State<TaskChecklist> {
   bool _expanded = false;
-  bool _collapsed = false;
+  bool _collapsed = true;
 
   @override
   Widget build(BuildContext context) {

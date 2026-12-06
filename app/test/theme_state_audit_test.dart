@@ -34,10 +34,21 @@ void main() {
           final tokens = theme.extension<PlanivroThemeTokens>()!;
           controls.add(theme.colorScheme.primaryContainer);
           completionColors.add(tokens.completionAccent);
-          expect(
-            1.05 / (tokens.completionAccent.computeLuminance() + .05),
-            greaterThanOrEqualTo(4.5),
-          );
+          for (final pair in [
+            (tokens.softAccent, tokens.softAccentInk),
+            (tokens.softCompletion, tokens.softCompletionInk),
+          ]) {
+            expect(pair.$1.a, lessThan(1));
+            final levels = [
+              Color.alphaBlend(pair.$1, tokens.taskSurface).computeLuminance(),
+              pair.$2.computeLuminance(),
+            ]..sort();
+            expect(
+              (levels.last + .05) / (levels.first + .05),
+              greaterThanOrEqualTo(4.5),
+              reason: '${appearance.id}/$dark',
+            );
+          }
           final luminances = [
             tokens.taskSurface.computeLuminance(),
             tokens.taskInk.computeLuminance(),
@@ -110,7 +121,7 @@ void main() {
                       )
                       .decoration
                   as BoxDecoration;
-          expect(doneHeader.color, tokens.completionAccent);
+          expect(doneHeader.color, tokens.softCompletion);
           expect(activeHeader.color, isNot(doneHeader.color));
           expect(find.text('Выполнено'), findsOneWidget);
           expect(find.text('В работе'), findsOneWidget);

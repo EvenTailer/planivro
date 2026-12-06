@@ -232,9 +232,7 @@ class WorkspaceSidebar extends StatelessWidget {
     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
     child: Material(
       color: section == id
-          ? Theme.of(context).brightness == Brightness.dark
-                ? Theme.of(context).colorScheme.primaryContainer
-                : Theme.of(context).colorScheme.primary
+          ? PlanivroThemeTokens.of(context).softAccent
           : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: ListTile(
@@ -246,9 +244,7 @@ class WorkspaceSidebar extends StatelessWidget {
           icon,
           size: 18,
           color: section == id
-              ? Theme.of(context).brightness == Brightness.dark
-                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                    : Theme.of(context).colorScheme.onPrimary
+              ? PlanivroThemeTokens.of(context).softAccentInk
               : _secondaryInk(context),
         ),
         title: Text(
@@ -257,9 +253,7 @@ class WorkspaceSidebar extends StatelessWidget {
             fontSize: 14,
             fontWeight: section == id ? FontWeight.w600 : FontWeight.w400,
             color: section == id
-                ? Theme.of(context).brightness == Brightness.dark
-                      ? Theme.of(context).colorScheme.onPrimaryContainer
-                      : Theme.of(context).colorScheme.onPrimary
+                ? PlanivroThemeTokens.of(context).softAccentInk
                 : Theme.of(context).colorScheme.onSurface,
           ),
         ),

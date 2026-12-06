@@ -41,7 +41,7 @@ class TaskCard extends StatelessWidget {
     final completed = occurrence.completed && !seriesOnly;
     final scheme = Theme.of(context).colorScheme;
     final ink = tokens.taskInk;
-    final headerInk = completed ? Colors.white : ink;
+    final headerInk = completed ? tokens.softCompletionInk : ink;
     final compact = MediaQuery.sizeOf(context).width < 650;
     return Material(
       key: ValueKey('task-card-${task.id}'),
@@ -65,7 +65,7 @@ class TaskCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
                 color: completed
-                    ? tokens.completionAccent
+                    ? tokens.softCompletion
                     : tokens.cardSurface(index).withValues(alpha: .65),
                 border: Border(
                   bottom: BorderSide(
@@ -88,10 +88,8 @@ class TaskCard extends StatelessWidget {
                             ),
                           )
                         : Checkbox(
-                            activeColor: completed ? Colors.white : ink,
-                            checkColor: completed
-                                ? tokens.completionAccent
-                                : null,
+                            activeColor: headerInk,
+                            checkColor: completed ? tokens.taskSurface : null,
                             shape: const CircleBorder(),
                             value: occurrence.completed,
                             semanticLabel: occurrence.completed

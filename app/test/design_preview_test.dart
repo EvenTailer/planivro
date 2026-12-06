@@ -156,11 +156,11 @@ void main() {
       });
       tester.view.devicePixelRatio = 1;
       final boundaryKey = GlobalKey();
-      Future<void> capture(String name) async {
+      Future<void> capture(String name, {bool advance = true}) async {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
-        await tester.pump(const Duration(milliseconds: 200));
+        if (advance) await tester.pump(const Duration(milliseconds: 200));
         final boundary =
             boundaryKey.currentContext!.findRenderObject()!
                 as RenderRepaintBoundary;
@@ -209,6 +209,9 @@ void main() {
           await tester.pumpAndSettle();
           await capture('planning-dark-1440');
           await tester.tap(globalCreateButton);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 140));
+          await capture('creation-menu-opening-1440', advance: false);
           await tester.pumpAndSettle();
           await capture('creation-menu-1440');
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -390,9 +393,11 @@ void main() {
       await showBoardStart(tester);
       await tester.tap(find.byTooltip('К сегодняшнему дню'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Скрыть подзадачи').first);
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Показать подзадачи'), findsWidgets);
       await capture('subtasks-collapsed-1440');
+      await tester.tap(find.byTooltip('Показать подзадачи').first);
+      await tester.pumpAndSettle();
+      await capture('subtasks-expanded-1440');
       await tester.tap(find.text('Войти в аккаунт'));
       await waitForWorkspaceUI(
         tester,

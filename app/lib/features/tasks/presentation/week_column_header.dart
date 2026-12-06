@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/task_models.dart';
+import '../../../shared/ui/planivro_theme_tokens.dart';
 
 class WeekColumnHeader extends StatelessWidget {
   const WeekColumnHeader({
@@ -20,8 +21,9 @@ class WeekColumnHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final day = date;
     final today = day != null && DateUtils.isSameDay(day, DateTime.now());
+    final tokens = PlanivroThemeTokens.of(context);
     final foreground = today
-        ? Theme.of(context).colorScheme.onPrimary
+        ? tokens.softAccentInk
         : Theme.of(context).colorScheme.onSurface;
     final scheme = Theme.of(context).colorScheme;
     final key = weekly

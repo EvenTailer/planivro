@@ -82,7 +82,7 @@ class PlanningCover extends StatelessWidget {
                 iconButtonTheme: IconButtonThemeData(
                   style: IconButton.styleFrom(
                     foregroundColor: Color.lerp(tokens.cover, Colors.black, .5),
-                    backgroundColor: Colors.white.withValues(alpha: .86),
+                    backgroundColor: Colors.white.withValues(alpha: .64),
                     minimumSize: const Size(40, 40),
                     side: BorderSide(
                       color: Colors.white.withValues(alpha: .22),
@@ -95,7 +95,7 @@ class PlanningCover extends StatelessWidget {
                 textButtonTheme: TextButtonThemeData(
                   style: TextButton.styleFrom(
                     foregroundColor: Color.lerp(tokens.cover, Colors.black, .5),
-                    backgroundColor: Colors.white.withValues(alpha: .86),
+                    backgroundColor: Colors.white.withValues(alpha: .64),
                     minimumSize: const Size(40, 40),
                     side: BorderSide(
                       color: Colors.white.withValues(alpha: .22),

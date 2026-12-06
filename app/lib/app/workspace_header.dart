@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/lists/presentation/list_actions.dart';
+import 'sidebar_toggle.dart';
 
 class WorkspaceHeader extends StatelessWidget {
   const WorkspaceHeader({
@@ -40,36 +41,17 @@ class WorkspaceHeader extends StatelessWidget {
           ),
         ),
       ),
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 12 : 28,
-        vertical: 10,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
         children: [
           Row(
             children: [
-              IconButton(
-                key: const ValueKey('toggle-sidebar'),
-                tooltip: desktop
-                    ? (sidebarVisible ? 'Скрыть меню' : 'Показать меню')
-                    : 'Открыть меню',
+              SidebarToggle(
+                visible: sidebarVisible,
+                desktop: desktop,
                 onPressed: onMenu,
-                style: IconButton.styleFrom(
-                  backgroundColor: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerLow
-                      .withValues(alpha: .72),
-                  side: BorderSide(
-                    color: Theme.of(context).colorScheme.outlineVariant
-                        .withValues(alpha: .65),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: const Icon(Icons.menu_rounded, size: 22),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,

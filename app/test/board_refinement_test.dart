@@ -111,9 +111,6 @@ void main() {
         ),
       ),
     );
-    expect(find.text(item.title), findsOneWidget);
-    await tester.tap(find.byTooltip('Скрыть подзадачи'));
-    await tester.pumpAndSettle();
     expect(find.text(item.title), findsNothing);
     expect(find.textContaining('0/1'), findsOneWidget);
     expect(find.byTooltip('Показать подзадачи'), findsOneWidget);
@@ -121,5 +118,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
     expect(toggled, 1);
+    await tester.tap(find.byTooltip('Скрыть подзадачи'));
+    await tester.pumpAndSettle();
+    expect(find.text(item.title), findsNothing);
   });
 }

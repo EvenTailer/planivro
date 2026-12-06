@@ -8,12 +8,13 @@ import 'package:planivro/features/settings/presentation/settings_controller.dart
 import 'package:planivro/features/settings/presentation/settings_dialog.dart';
 import 'package:planivro/features/settings/presentation/appearance_gallery.dart';
 import 'package:planivro/features/tasks/domain/task_query.dart';
+import 'package:planivro/shared/ui/planivro_theme_tokens.dart';
 
 import 'support/workspace_harness.dart';
 
 void main() {
   testWidgets(
-    'fresh workspace shows active and completed tasks, with a solid today header',
+    'fresh workspace shows active and completed tasks, with a softly highlighted today header',
     (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1;
@@ -56,7 +57,7 @@ void main() {
           tester.widget<DecoratedBox>(header).decoration as BoxDecoration;
       expect(
         decoration.color,
-        Theme.of(tester.element(header)).colorScheme.primary,
+        PlanivroThemeTokens.of(tester.element(header)).softAccent,
       );
       expect(const TaskQuery().status, TaskStatusFilter.all);
       expect(const TaskQuery().activeFilters, 0);
