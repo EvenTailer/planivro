@@ -83,7 +83,10 @@ void main() {
       expect(find.byKey(const ValueKey('global-create-menu')), findsNothing);
       await tester.tap(find.byTooltip('Скрыть меню'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListTile, 'Заметки'), findsNothing);
+      expect(
+        find.widgetWithText(ListTile, 'Заметки').hitTestable(),
+        findsNothing,
+      );
       await tester.tap(find.byTooltip('Показать меню'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListTile, 'Заметки'), findsOneWidget);

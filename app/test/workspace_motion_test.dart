@@ -5,9 +5,69 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_theme.dart';
 import 'package:planivro/app/sidebar_toggle.dart';
+import 'package:planivro/app/sidebar_transition.dart';
 import 'package:planivro/app/workspace_creation_menu.dart';
 
 void main() {
+  for (final motion in [true, false]) {
+    testWidgets(
+      'sidebar moves continuously and reverses without losing its child; motion=$motion',
+      (tester) async {
+        var visible = true;
+        final draft = TextEditingController(text: 'Сохранённый ввод');
+        addTearDown(draft.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: planivroTheme(motionEnabled: motion),
+            home: StatefulBuilder(
+              builder: (_, update) => Scaffold(
+                body: Row(
+                  children: [
+                    SidebarTransition(
+                      visible: visible,
+                      child: TextField(controller: draft),
+                    ),
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => update(() => visible = !visible),
+                        child: const Text('Переключить'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        double width() => tester
+            .getSize(find.byKey(const ValueKey('sidebar-viewport')))
+            .width;
+        expect(width(), 240);
+        await tester.tap(find.text('Переключить'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 160));
+        if (motion) {
+          expect(width(), inExclusiveRange(0, 240));
+          final intermediate = width();
+          await tester.tap(find.text('Переключить'));
+          await tester.pump();
+          expect(width(), closeTo(intermediate, .1));
+          await tester.pumpAndSettle();
+          expect(width(), 240);
+          await tester.tap(find.text('Переключить'));
+          await tester.pumpAndSettle();
+        }
+        expect(width(), 0);
+        expect(find.byType(TextField).hitTestable(), findsNothing);
+        await tester.tap(find.text('Переключить'));
+        await tester.pumpAndSettle();
+        expect(width(), 240);
+        expect(draft.text, 'Сохранённый ввод');
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'fast pointer movement to an appearing action keeps the hover menu open',
     (tester) async {

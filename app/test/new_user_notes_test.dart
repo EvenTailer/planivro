@@ -131,7 +131,7 @@ void main() {
           .first['attributes'],
       containsPair('bold', true),
     );
-    await tester.tap(find.text('Размер шрифта'));
+    await tester.tap(find.text('Размер'));
     await tester.pump();
     inventory('SIZE MENU');
     final size = find.text('20');

@@ -11,7 +11,7 @@ void main() {
   setUpAll(() => initializeDateFormatting('ru'));
   for (final scale in [1.0, 2.0]) {
     testWidgets(
-      'weekly column keeps card controls visible with a long title at scale $scale',
+      'weekly column keeps card controls reachable with a long title at scale $scale',
       (tester) async {
         tester.view.physicalSize = const Size(600, 900);
         tester.view.devicePixelRatio = 1;
@@ -66,6 +66,10 @@ void main() {
           find.byTooltip('Действия с задачей').hitTestable(),
           findsOneWidget,
         );
+        // Enlarged labels can extend below the column viewport; scroll the
+        // existing day list rather than introducing a nested card scroller.
+        await tester.ensureVisible(find.widgetWithText(TextButton, 'Заметка'));
+        await tester.pumpAndSettle();
         expect(
           find.widgetWithText(TextButton, 'Заметка').hitTestable(),
           findsOneWidget,

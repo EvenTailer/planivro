@@ -29,11 +29,13 @@ class SidebarToggle extends StatelessWidget {
       style: IconButton.styleFrom(
         foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
         backgroundColor: tokens.softAccent.withValues(alpha: .55),
+        minimumSize: const Size(44, 40),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: BorderSide.none,
       ),
       icon: TweenAnimationBuilder<double>(
         tween: Tween(end: desktop && visible ? 1 : 0),
-        duration: motion ? const Duration(milliseconds: 320) : Duration.zero,
+        duration: motion ? const Duration(milliseconds: 420) : Duration.zero,
         curve: Curves.easeInOutCubic,
         builder: (_, value, _) => SizedBox(
           width: 24,
@@ -84,11 +86,11 @@ class SidebarGlyph extends CustomPainter {
           ..strokeWidth = 1.5,
       );
     }
-    for (var i = 0; i < 3; i++) {
-      final y = 6.0 + i * 6 + (1 - i) * 2 * progress;
+    for (var i = 0; i < 2; i++) {
+      final y = 8.0 + i * 8 - i * 2 * progress;
       canvas.drawLine(
         Offset(4 + 7 * progress, y),
-        Offset(20 - 2 * progress, y),
+        Offset(20 - (2 + i * 2) * progress, y),
         stroke,
       );
     }

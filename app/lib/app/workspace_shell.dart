@@ -16,6 +16,7 @@ import 'workspace_sidebar.dart';
 import 'workspace_header.dart';
 import 'workspace_search.dart';
 import 'workspace_creation_menu.dart';
+import 'sidebar_transition.dart';
 
 final _applicationVersion = String.fromEnvironment(
   'FLUTTER_BUILD_NAME',
@@ -243,8 +244,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             body: SafeArea(
               child: Row(
                 children: [
-                  if (desktop && _sidebarVisible)
-                    SizedBox(width: 240, child: _sidebar()),
+                  if (desktop)
+                    SidebarTransition(
+                      visible: _sidebarVisible,
+                      child: _sidebar(),
+                    ),
                   Expanded(
                     child: Column(
                       children: [

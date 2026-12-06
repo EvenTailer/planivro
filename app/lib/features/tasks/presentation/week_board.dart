@@ -44,6 +44,32 @@ class _WeekBoardState extends State<WeekBoard> {
   String? _revealOccurrenceKey;
   String? _lastRequest;
   String? _positionedWeek;
+  double? _viewportWidth;
+
+  void _preserveViewport(double viewport) {
+    final previous = _viewportWidth;
+    _viewportWidth = viewport;
+    if (previous == null || previous == viewport || !_horizontal.hasClients) {
+      return;
+    }
+    final identity = dateKey(widget.week);
+    if (_positionedWeek != identity) return;
+    // The window's right edge stays fixed while the sidebar releases space.
+    // Preserve that board edge, except when the user is anchored at Monday.
+    final offset = _horizontal.offset <= .5
+        ? 0.0
+        : _horizontal.offset + previous - viewport;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          _horizontal.hasClients &&
+          _viewportWidth == viewport &&
+          _positionedWeek == identity) {
+        _horizontal.jumpTo(
+          offset.clamp(0.0, _horizontal.position.maxScrollExtent),
+        );
+      }
+    });
+  }
 
   void _positionToday(
     List<DateTime?> days,
@@ -175,6 +201,7 @@ class _WeekBoardState extends State<WeekBoard> {
           _reveal(target!, columnOf(target), width);
         }
         if (target == null && search.isEmpty) {
+          _preserveViewport(bounds.maxWidth);
           _positionToday(days, width, bounds.maxWidth);
         }
         _lastRequest = request;
