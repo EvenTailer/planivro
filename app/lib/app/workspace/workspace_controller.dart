@@ -49,10 +49,20 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> initialize() async {
     await refresh();
     _taskDraft = await store.loadDraft();
-    if (_taskDraft?.listId != null &&
-        !_lists.any((list) => list.id == _taskDraft!.listId)) {
-      await saveTaskDraft(_taskDraft!.copyWith(clearList: true));
+    if (_taskDraft != null) {
+      final normalized = _normalizeDraftLinks(_taskDraft!);
+      if (!identical(normalized, _taskDraft)) await saveTaskDraft(normalized);
     }
+  }
+
+  TaskDraft _normalizeDraftLinks(TaskDraft draft) {
+    final clearList =
+        draft.listId != null && !_lists.any((list) => list.id == draft.listId);
+    final clearNote =
+        draft.noteId != null && !_notes.any((note) => note.id == draft.noteId);
+    return clearList || clearNote
+        ? draft.copyWith(clearList: clearList, clearNote: clearNote)
+        : draft;
   }
 
   void _apply(WorkspaceSnapshot snapshot) {
@@ -74,11 +84,7 @@ class WorkspaceController extends ChangeNotifier {
     _taskDraftDirty = true;
     return _commit(() async {
       try {
-        final stored =
-            draft.listId != null &&
-                !_lists.any((list) => list.id == draft.listId)
-            ? draft.copyWith(clearList: true)
-            : draft;
+        final stored = _normalizeDraftLinks(draft);
         await store.saveDraft(stored);
         if (identical(_taskDraft, draft)) {
           _taskDraft = stored;
@@ -296,11 +302,27 @@ class WorkspaceController extends ChangeNotifier {
     await store.saveNote(validateNoteDocument(note));
   });
 
-  Future<void> deleteNote(String id) => _commit(() async {
-    final note = _notes.where((value) => value.id == id).firstOrNull;
-    if (note == null) throw StateError('Заметка не найдена');
-    await store.deleteNote(note);
-  });
+  Future<void> deleteNote(String id) {
+    TaskDraft? before;
+    TaskDraft? cleared;
+    return _commit(
+      () async {
+        final note = _notes.where((value) => value.id == id).firstOrNull;
+        if (note == null) throw StateError('Заметка не найдена');
+        before = _taskDraft;
+        cleared = before?.noteId == id
+            ? before!.copyWith(clearNote: true)
+            : null;
+        await store.deleteNote(note);
+        if (cleared != null) await store.saveDraft(cleared!);
+      },
+      onCommitted: () {
+        if (cleared != null && identical(_taskDraft, before)) {
+          _taskDraft = cleared;
+        }
+      },
+    );
+  }
 
   Future<void> close() =>
       _closeFuture ??= _writeTail.then((_) => store.close());

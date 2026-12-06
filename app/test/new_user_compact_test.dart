@@ -1,33 +1,17 @@
-import 'support/workspace_database.dart';
-import 'support/workspace_harness.dart';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
-import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
+import 'package:planivro/core/database/planivro_database.dart';
+import 'package:planivro/features/tasks/presentation/task_repeat_dialog.dart';
 
-void describeScreen(WidgetTester tester, String stage) {
-  final labels = <String>[];
-  for (final element in find.byType(Text).evaluate()) {
-    final text = element.widget as Text;
-    final value = text.data ?? text.textSpan?.toPlainText() ?? '';
-    final render = element.renderObject;
-    if (render is RenderBox && render.hasSize) {
-      final offset = render.localToGlobal(Offset.zero);
-      labels.add('$value @ ${offset.dx.round()},${offset.dy.round()}');
-    }
-  }
-  final tips = tester
-      .widgetList<Tooltip>(find.byType(Tooltip))
-      .map((e) => e.message)
-      .toList();
-  debugPrint('SCREEN $stage: $labels TOOLTIP: $tips');
-}
+import 'support/task_modal_harness.dart';
+import 'support/workspace_database.dart';
+import 'support/workspace_harness.dart';
 
 void main() {
   for (final size in [const Size(390, 844), const Size(1024, 768)]) {
-    testWidgets('new user compact ${size.width.toInt()}', (tester) async {
+    testWidgets('new user compact modal ${size.width.toInt()}', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -42,97 +26,112 @@ void main() {
       });
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'initial');
-      await tester.tap(
-        find.byTooltip('Добавить задачу из строки').hitTestable(),
-      );
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'empty submit');
-      final field = find.byKey(const ValueKey('quick-task-title'));
-      await tester.enterText(field, 'Записаться на плавание');
+      await openTaskModal(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Добавить задачу'));
+      await tester.pumpAndSettle();
+      expect(find.text('Введите название задачи'), findsOneWidget);
+      await enterTaskModalTitle(tester, workspace, 'Записаться на плавание');
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'keyboard');
+      await tester.pumpAndSettle();
+      final submit = find.widgetWithText(FilledButton, 'Добавить задачу');
+      expect(submit.hitTestable(), findsOneWidget);
       expect(
-        find.byTooltip('Добавить задачу из строки').hitTestable(),
-        findsOneWidget,
+        tester.getRect(submit).bottom,
+        lessThanOrEqualTo(size.height - 300),
       );
-      await tester.tap(find.byTooltip('Выбрать дату задачи').hitTestable());
+      final day = find.widgetWithText(ChoiceChip, 'День');
+      await tester.ensureVisible(day);
+      await tester.tap(day);
       await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'date options');
-      await tester.tap(find.text('Сегодня').hitTestable().last);
-      await settleWorkspace(tester, workspace);
-      expect(find.text('Время').hitTestable(), findsOneWidget);
-      expect(find.text('Повтор').hitTestable(), findsOneWidget);
-      await tester.tap(find.text('Повтор').hitTestable());
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'repeat options');
+      final repeat = find.widgetWithText(OutlinedButton, 'Повтор');
+      await tester.ensureVisible(repeat);
+      await tester.tap(repeat);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Не повторять').hitTestable());
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'repeat frequency');
+      await tester.pumpAndSettle();
       await tester.tap(find.text('По дням недели').hitTestable());
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'weekdays');
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Пн').hitTestable());
       await tester.tap(find.text('Ср').hitTestable());
-      await settleWorkspace(tester, workspace);
-      expect(find.textContaining('Повторять до').hitTestable(), findsOneWidget);
-      await tester.tap(find.textContaining('Повторять до').hitTestable());
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'end date');
+      await tester.pumpAndSettle();
+      final until = find.descendant(
+        of: find.byType(TaskRepeatDialog),
+        matching: find.textContaining('Повторять до'),
+      );
+      expect(until.hitTestable(), findsOneWidget);
+      await tester.tap(until);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ОК').hitTestable());
-      await settleWorkspace(tester, workspace);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Применить').hitTestable());
-      await settleWorkspace(tester, workspace);
-      await tester.tap(find.text('Время').hitTestable());
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'time');
+      await tester.pumpAndSettle();
+      final time = find.widgetWithText(OutlinedButton, 'Время');
+      await tester.ensureVisible(time);
+      await tester.tap(time);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ОК').hitTestable());
-      await settleWorkspace(tester, workspace);
+      await tester.pumpAndSettle();
       tester.view.resetViewInsets();
-      await settleWorkspace(tester, workspace);
-      await tester.tap(
-        find.byTooltip('Добавить задачу из строки').hitTestable(),
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await waitForWorkspaceUI(
+        tester,
+        () => workspace.tasks.length == 1 && taskModalTitle.evaluate().isEmpty,
+        description: 'compact task saved with time and repeat',
       );
       await settleWorkspace(tester, workspace);
-      debugPrint(
-        'SAVED ${size.width}: ${workspace.tasks.map((e) => e.title).toList()}',
+      expect(workspace.tasks.single.scheduledTime, isNotNull);
+      expect(
+        workspace.tasks.single.recurrence.frequency,
+        RepeatFrequency.weekly,
       );
-      expect(workspace.tasks, hasLength(1));
+      expect(workspace.tasks.single.recurrence.until, isNotNull);
       await tester.ensureVisible(find.byTooltip('Следующая неделя'));
-      await settleWorkspace(tester, workspace);
       await tester.tap(find.byTooltip('Следующая неделя').hitTestable());
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'future week');
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byTooltip('Предыдущая неделя'));
-      await settleWorkspace(tester, workspace);
       await tester.tap(find.byTooltip('Предыдущая неделя').hitTestable());
-      await settleWorkspace(tester, workspace);
+      await tester.pumpAndSettle();
       final search = find.widgetWithText(TextField, 'Найти задачу');
       await tester.enterText(search, 'плавание');
-      await settleWorkspace(tester, workspace);
-      describeScreen(tester, 'searched');
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Очистить поиск').hitTestable());
-      await settleWorkspace(tester, workspace);
-      await tester.enterText(field, 'Не потерять ввод');
+      await tester.pumpAndSettle();
+
+      await openTaskModal(tester);
+      await enterTaskModalTitle(tester, workspace, 'Не потерять ввод');
       await pumpWorkspaceOperation(
         tester,
         () => databaseOf(workspace).customStatement(
           "CREATE TEMP TRIGGER fail_compact BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'compact-write-error'); END",
         ),
       );
-      await tester.tap(
-        find.byTooltip('Добавить задачу из строки').hitTestable(),
+      await tester.tap(submit);
+      await waitForWorkspaceUI(
+        tester,
+        () => find
+            .text('Не удалось сохранить изменения. Повторите попытку.')
+            .evaluate()
+            .isNotEmpty,
+        description: 'failed task remains editable',
       );
       await settleWorkspace(tester, workspace);
       expect(workspace.tasks, hasLength(1));
       expect(
-        tester.widget<TextField>(field).controller!.text,
+        tester.widget<TextFormField>(taskModalTitle).controller!.text,
         'Не потерять ввод',
       );
       expect(
-        find.textContaining('Не удалось добавить задачу.'),
-        findsOneWidget,
+        tester
+            .widget<TextField>(
+              find.descendant(
+                of: taskModalTitle,
+                matching: find.byType(TextField),
+              ),
+            )
+            .focusNode!
+            .hasFocus,
+        isTrue,
       );
       expect(find.textContaining('compact-write-error'), findsNothing);
       await pumpWorkspaceOperation(
@@ -140,14 +139,14 @@ void main() {
         () =>
             databaseOf(workspace).customStatement('DROP TRIGGER fail_compact'),
       );
-      await tester.tap(
-        find.byTooltip('Добавить задачу из строки').hitTestable(),
+      await tester.tap(submit);
+      await waitForWorkspaceUI(
+        tester,
+        () => workspace.tasks.length == 2 && taskModalTitle.evaluate().isEmpty,
+        description: 'retry saves once after storage recovers',
       );
-      await settleWorkspace(tester, workspace);
-      expect(workspace.tasks, hasLength(2));
-      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(workspace.taskDraft!.title, isEmpty);
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
     });
   }
 }

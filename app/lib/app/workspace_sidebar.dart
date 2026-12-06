@@ -14,6 +14,9 @@ class WorkspaceSidebar extends StatelessWidget {
     required this.onRenameList,
     required this.onDeleteList,
     required this.onAbout,
+    this.onProfile,
+    this.accountLabel = 'Профиль',
+    this.accountStatus = 'Локальное пространство',
   });
   final String section;
   final String? listId;
@@ -23,6 +26,9 @@ class WorkspaceSidebar extends StatelessWidget {
   final ValueChanged<TaskList> onRenameList;
   final ValueChanged<TaskList> onDeleteList;
   final VoidCallback onAbout;
+  final VoidCallback? onProfile;
+  final String accountLabel;
+  final String accountStatus;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -103,7 +109,7 @@ class WorkspaceSidebar extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Material(
                     color: listId == list.id
-                        ? const Color(0xFFDCE5FF)
+                        ? PlanivroColors.blueSoft
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                     child: ListTile(
@@ -150,35 +156,49 @@ class WorkspaceSidebar extends StatelessWidget {
         ),
         const Divider(indent: 20, endIndent: 20),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            child: ListTile(
+              onTap: onProfile,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 4,
+              ),
+              leading: const CircleAvatar(
+                backgroundColor: PlanivroColors.blueSoft,
+                foregroundColor: PlanivroColors.blue,
+                child: Icon(Icons.person_outline_rounded),
+              ),
+              title: Text(
+                accountLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                accountStatus,
+                maxLines: 2,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: PlanivroColors.muted,
+                ),
+              ),
+              trailing: onProfile == null
+                  ? null
+                  : const Icon(Icons.chevron_right, size: 20),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
-                children: [
-                  Icon(
-                    Icons.storage_outlined,
-                    size: 16,
-                    color: PlanivroColors.muted,
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Локальное пространство',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 5),
-              const Text(
-                'Данные на этом устройстве',
-                style: TextStyle(fontSize: 11, color: PlanivroColors.muted),
-              ),
-              const SizedBox(height: 10),
               TextButton.icon(
                 onPressed: onAbout,
                 icon: const Icon(Icons.info_outline, size: 17),
@@ -194,21 +214,21 @@ class WorkspaceSidebar extends StatelessWidget {
   Widget _navigation(String id, String title, IconData icon) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
     child: Material(
-      color: section == id ? const Color(0xFFDCE5FF) : Colors.transparent,
+      color: section == id ? PlanivroColors.blue : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: ListTile(
         minTileHeight: 48,
         leading: Icon(
           icon,
           size: 21,
-          color: section == id ? PlanivroColors.blue : PlanivroColors.muted,
+          color: section == id ? Colors.white : PlanivroColors.muted,
         ),
         title: Text(
           title,
           style: TextStyle(
             fontSize: 14,
             fontWeight: section == id ? FontWeight.w600 : FontWeight.w400,
-            color: section == id ? PlanivroColors.blue : PlanivroColors.ink,
+            color: section == id ? Colors.white : PlanivroColors.ink,
           ),
         ),
         onTap: () => onNavigate(id),

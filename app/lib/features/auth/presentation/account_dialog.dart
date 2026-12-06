@@ -1,0 +1,270 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'account_controller.dart';
+import 'account_form.dart';
+import 'account_messages.dart';
+import 'account_sessions.dart';
+import 'mfa_enrollment.dart';
+
+Future<void> showAccountDialog(
+  BuildContext context,
+  AccountController account, {
+  required Future<bool> Function() beforeIdentityChange,
+}) => showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => _AccountDialog(
+    account: account,
+    beforeIdentityChange: beforeIdentityChange,
+  ),
+);
+
+class _AccountDialog extends StatefulWidget {
+  const _AccountDialog({
+    required this.account,
+    required this.beforeIdentityChange,
+  });
+  final AccountController account;
+  final Future<bool> Function() beforeIdentityChange;
+
+  @override
+  State<_AccountDialog> createState() => _AccountDialogState();
+}
+
+class _AccountDialogState extends State<_AccountDialog> {
+  final _server = TextEditingController();
+  AccountFormMode _mode = AccountFormMode.signIn;
+  bool _switchAccount = false;
+  bool _working = false;
+  String? _serverError;
+
+  @override
+  void initState() {
+    super.initState();
+    _server.text = widget.account.server?.toString() ?? '';
+  }
+
+  @override
+  void dispose() {
+    _server.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _configure() async {
+    if (widget.account.user != null ||
+        widget.account.server?.toString() == _server.text.trim()) {
+      return true;
+    }
+    try {
+      await widget.account.configureServer(_server.text);
+      if (mounted) setState(() => _serverError = null);
+      return true;
+    } catch (error) {
+      if (mounted) setState(() => _serverError = accountFailureMessage(error));
+      return false;
+    }
+  }
+
+  Future<bool> _beforeSignIn() async {
+    if (!await _configure()) return false;
+    return widget.beforeIdentityChange();
+  }
+
+  Future<void> _logout() async {
+    setState(() => _working = true);
+    try {
+      if (!await widget.beforeIdentityChange()) return;
+      await widget.account.logout();
+      if (mounted) setState(() => _switchAccount = false);
+    } catch (error) {
+      if (mounted) setState(() => _serverError = accountFailureMessage(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.account,
+    builder: (context, _) {
+      final account = widget.account;
+      final user = account.user;
+      final busy = account.busy || _working;
+      final profile = user != null && !_switchAccount;
+      final dimensions = MediaQuery.sizeOf(context);
+      return PopScope(
+        canPop: !busy,
+        child: Dialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 520,
+              maxHeight: dimensions.height - 32,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.person_outline, size: 24),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Аккаунт Planivro',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Закрыть',
+                        onPressed: busy ? null : () => Navigator.pop(context),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  if (account.notice != null) ...[
+                    Text(account.notice!),
+                    const SizedBox(height: 16),
+                  ],
+                  if (profile) ...[
+                    Text(
+                      user.email,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      user.role == 'owner'
+                          ? 'Владелец системы'
+                          : 'Личный аккаунт',
+                    ),
+                    const SizedBox(height: 20),
+                    if (account.requiresMfaEnrollment)
+                      MfaEnrollment(
+                        account: account,
+                        beforeIdentityChange: widget.beforeIdentityChange,
+                        onWorkingChanged: (value) =>
+                            setState(() => _working = value),
+                      )
+                    else if (account.requiresSignIn)
+                      FilledButton(
+                        onPressed: () => setState(() => _switchAccount = true),
+                        child: const Text('Подтвердить вход'),
+                      )
+                    else ...[
+                      const Text(
+                        'Задачи и заметки этого аккаунта хранятся отдельно на этом устройстве.',
+                      ),
+                      const SizedBox(height: 20),
+                      AccountSessions(
+                        account: account,
+                        beforeIdentityChange: widget.beforeIdentityChange,
+                        onWorkingChanged: (value) =>
+                            setState(() => _working = value),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() => _switchAccount = true),
+                      child: const Text('Войти в другой аккаунт'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: busy ? null : _logout,
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Выйти из аккаунта'),
+                    ),
+                  ] else
+                    AccountForm(
+                      key: ValueKey(_mode),
+                      account: account,
+                      mode: _mode,
+                      beforeSignIn: _beforeSignIn,
+                      beforeAction: _configure,
+                      onSignedIn: () => setState(() => _switchAccount = false),
+                      onWorkingChanged: (value) =>
+                          setState(() => _working = value),
+                      onModeChanged: (mode) => setState(() => _mode = mode),
+                    ),
+                  const SizedBox(height: 20),
+                  const Divider(),
+                  ExpansionTile(
+                    key: ValueKey(account.server == null),
+                    tilePadding: EdgeInsets.zero,
+                    initiallyExpanded: account.server == null,
+                    title: const Text('Настройки подключения'),
+                    subtitle: Text(
+                      account.server?.host ?? 'Укажите сервер для входа',
+                    ),
+                    children: [
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _server,
+                        enabled: user == null && !busy,
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        decoration: const InputDecoration(
+                          labelText: 'Адрес API',
+                          hintText: 'https://example.com/v1',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (user == null)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: OutlinedButton(
+                            onPressed: busy ? null : _configure,
+                            child: const Text('Сохранить адрес'),
+                          ),
+                        ),
+                      if (account.server?.host == '127.0.0.1' ||
+                          account.server?.host == 'localhost') ...[
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Локальная проверка: сервер запущен на этом компьютере. Данные никуда не публикуются.',
+                        ),
+                        if (const String.fromEnvironment(
+                              'PLANIVRO_MAIL_VIEWER_URL',
+                            ) !=
+                            '') ...[
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: () => Clipboard.setData(
+                              const ClipboardData(
+                                text: String.fromEnvironment(
+                                  'PLANIVRO_MAIL_VIEWER_URL',
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.copy_outlined, size: 18),
+                            label: const Text(
+                              'Скопировать адрес тестовой почты',
+                            ),
+                          ),
+                        ],
+                      ],
+                    ],
+                  ),
+                  if (_serverError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        _serverError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

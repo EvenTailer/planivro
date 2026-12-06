@@ -85,7 +85,7 @@ The initial size scan found no handwritten application file above 500 lines: `ta
 
 Size compliance is not proof of SOLID compliance. The subsequent [SOLID audit](reviews/solid-audit-2026-12-06.md) moved workspace composition into `WorkspaceFactory`, introduced an injected transactional store boundary, extracted feature-domain validation and corrected write/read failure handling. Authentication and synchronization have separate server services; they must not become additional responsibilities of the local workspace facade.
 
-The PHP API now implements registration, server-side authorization/owner administration and the content synchronization protocol. Native Flutter enrollment, secure credentials, account switching and sync integration remain unimplemented. The source rules do not by themselves establish completion of those product flows.
+The PHP API now implements registration, server-side authorization/owner administration and the content synchronization protocol. Native Flutter sign-in/profile, secure session storage and account switching are implemented; content enrollment and sync integration remain outstanding. The source rules do not by themselves establish completion of those product flows.
 
 ## Verification of this change
 

@@ -19,6 +19,8 @@ enum TaskSchedule { unscheduled, day, week }
 
 enum RepeatFrequency { none, daily, weekly }
 
+enum TaskPriority { none, low, medium, high }
+
 class RecurrenceRule {
   const RecurrenceRule({
     this.frequency = RepeatFrequency.none,
@@ -52,6 +54,7 @@ class PlanivroTask {
     DateTime? plannedDate,
     this.recurrence = const RecurrenceRule(),
     this.completed = false,
+    this.priority = TaskPriority.none,
     this.noteId,
     this.scheduledTime,
     this.reminderAt,
@@ -67,6 +70,7 @@ class PlanivroTask {
   final DateTime? plannedDate;
   final RecurrenceRule recurrence;
   final bool completed;
+  final TaskPriority priority;
   final String? noteId;
   final String? scheduledTime;
   final DateTime? reminderAt;
@@ -83,6 +87,7 @@ class PlanivroTask {
     bool clearDate = false,
     RecurrenceRule? recurrence,
     bool? completed,
+    TaskPriority? priority,
     String? noteId,
     bool clearNote = false,
     String? scheduledTime,
@@ -98,6 +103,7 @@ class PlanivroTask {
     plannedDate: clearDate ? null : plannedDate ?? this.plannedDate,
     recurrence: recurrence ?? this.recurrence,
     completed: completed ?? this.completed,
+    priority: priority ?? this.priority,
     noteId: clearNote ? null : noteId ?? this.noteId,
     scheduledTime: clearTime ? null : scheduledTime ?? this.scheduledTime,
     reminderAt: clearReminder ? null : reminderAt ?? this.reminderAt,
@@ -112,6 +118,7 @@ class PlanivroTask {
     'plannedDate': plannedDate == null ? null : dateKey(plannedDate!),
     'recurrence': recurrence.toJson(),
     'completed': completed,
+    'priority': priority.name,
     'noteId': noteId,
     'scheduledTime': scheduledTime,
     'reminderAt': reminderAt?.toUtc().toIso8601String(),
@@ -128,6 +135,7 @@ class PlanivroTask {
       json['recurrence'] as Map<String, dynamic>,
     ),
     completed: json['completed'] as bool,
+    priority: TaskPriority.values.byName(json['priority'] as String? ?? 'none'),
     noteId: json['noteId'] as String?,
     scheduledTime: json['scheduledTime'] as String?,
     reminderAt: json['reminderAt'] == null

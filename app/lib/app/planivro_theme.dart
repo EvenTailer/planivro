@@ -11,20 +11,20 @@ ThemeData planivroTheme() {
       ).copyWith(
         primary: PlanivroColors.blue,
         onPrimary: Colors.white,
-        primaryContainer: const Color(0xFFE5ECFF),
+        primaryContainer: PlanivroColors.blueSoft,
         onPrimaryContainer: const Color(0xFF2449C6),
         secondary: const Color(0xFF526079),
         onSecondary: Colors.white,
-        secondaryContainer: const Color(0xFFE8EDF5),
+        secondaryContainer: const Color(0xFFEEF0ED),
         onSecondaryContainer: PlanivroColors.ink,
         tertiary: const Color(0xFF526079),
         tertiaryContainer: const Color(0xFFE8EDF5),
         onTertiaryContainer: PlanivroColors.ink,
         surfaceContainerLowest: Colors.white,
-        surfaceContainerLow: const Color(0xFFF6F8FC),
-        surfaceContainer: const Color(0xFFF0F3F8),
-        surfaceContainerHigh: const Color(0xFFEAF0F7),
-        surfaceContainerHighest: const Color(0xFFE3E9F2),
+        surfaceContainerLow: const Color(0xFFF7F7F5),
+        surfaceContainer: const Color(0xFFF0F1EE),
+        surfaceContainerHigh: const Color(0xFFECEEE9),
+        surfaceContainerHighest: const Color(0xFFE1E5E1),
       );
   return ThemeData(
     useMaterial3: true,
@@ -32,6 +32,12 @@ ThemeData planivroTheme() {
     scaffoldBackgroundColor: PlanivroColors.canvas,
     fontFamily: 'Segoe UI',
     visualDensity: VisualDensity.standard,
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: PlanivroColors.blue,
+      foregroundColor: Colors.white,
+      elevation: 4,
+      shape: CircleBorder(),
+    ),
     textTheme: const TextTheme(
       headlineMedium: TextStyle(
         fontSize: 28,
@@ -95,7 +101,11 @@ ThemeData planivroTheme() {
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+          fontFamily: 'Segoe UI',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -119,7 +129,7 @@ ThemeData planivroTheme() {
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

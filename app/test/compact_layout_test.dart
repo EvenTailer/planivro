@@ -4,6 +4,8 @@ import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
 
+import 'support/task_modal_harness.dart';
+
 void main() {
   testWidgets(
     'weekly search brings a Saturday result into view without empty days',
@@ -63,37 +65,48 @@ void main() {
     },
   );
 
-  testWidgets('weekly plan and bottom entry fit above an on-screen keyboard', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetViewInsets);
-    final workspace = (await tester.runAsync(
-      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
-    ))!;
-    addTearDown(() => tester.runAsync(workspace.close));
-    await tester.pumpWidget(PlanivroApp(controller: workspace));
-    await tester.pumpAndSettle();
-    final composer = find.byKey(const ValueKey('quick-task-composer'));
-    expect(tester.getRect(composer).bottom, lessThanOrEqualTo(544));
-    expect(
-      find.byTooltip('Добавить задачу из строки').hitTestable(),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Выбрать дату задачи').hitTestable());
-    await tester.pumpAndSettle();
-    expect(find.byType(SimpleDialog), findsOneWidget);
-    expect(
-      tester.getRect(find.text('Выбрать день…')).bottom,
-      lessThanOrEqualTo(544),
-    );
-    expect(find.text('Выбрать день…').hitTestable(), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+  testWidgets(
+    'weekly add button and task modal fit above an on-screen keyboard',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final workspace = (await tester.runAsync(
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+      ))!;
+      addTearDown(() => tester.runAsync(workspace.close));
+      await tester.pumpWidget(PlanivroApp(controller: workspace));
+      await tester.pumpAndSettle();
+      final add = find.byKey(const ValueKey('add-task-floating'));
+      expect(tester.getRect(add).bottom, lessThanOrEqualTo(544));
+      expect(find.byTooltip('Добавить задачу').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await openTaskModal(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        tester
+            .getRect(
+              find
+                  .descendant(
+                    of: find.byType(AlertDialog),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .bottom,
+        lessThanOrEqualTo(544),
+      );
+      expect(taskModalTitle.hitTestable(), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Добавить задачу').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

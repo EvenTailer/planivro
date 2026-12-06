@@ -14,16 +14,20 @@ class WeekList extends StatefulWidget {
     required this.week,
     required this.items,
     required this.onAdd,
+    this.onAddWeekly,
     this.onOpenNote,
     this.query = '',
+    this.filtering = false,
     this.revealTaskId,
   });
   final WorkspaceController workspace;
   final DateTime week;
   final List<TaskOccurrence> items;
   final ValueChanged<DateTime> onAdd;
+  final VoidCallback? onAddWeekly;
   final ValueChanged<String>? onOpenNote;
   final String query;
+  final bool filtering;
   final String? revealTaskId;
 
   @override
@@ -36,10 +40,17 @@ class _WeekListState extends State<WeekList> {
 
   @override
   Widget build(BuildContext context) {
+    final weekly = widget.items.where((item) => item.isWeekTask).toList();
+    final hasQuery = widget.filtering || widget.query.trim().isNotEmpty;
+    final weeklyTarget = weekly.indexWhere(
+      (item) => item.task.id == widget.revealTaskId,
+    );
+    if (weeklyTarget > 0) weekly.insert(0, weekly.removeAt(weeklyTarget));
+    final includeWeekly = widget.onAddWeekly != null || weekly.isNotEmpty;
     final days = supportedWeekDays(widget.week)
         .where(
           (day) =>
-              widget.query.trim().isEmpty ||
+              !hasQuery ||
               widget.items.any(
                 (item) =>
                     item.task.schedule == TaskSchedule.day &&
@@ -47,35 +58,32 @@ class _WeekListState extends State<WeekList> {
               ),
         )
         .toList();
-    if (days.isEmpty) {
-      if (widget.items.any((item) => item.task.schedule == TaskSchedule.week)) {
-        return const Center(
-          child: Text(
-            'Совпадения — в задачах на неделю выше',
-            style: TextStyle(color: PlanivroColors.muted),
-          ),
-        );
-      }
+    if (days.isEmpty && weekly.isEmpty) {
       return const EmptyState(
         icon: Icons.search,
         title: 'Ничего не найдено',
         message: 'Попробуйте другое название или другую неделю.',
       );
     }
-    final matches =
-        widget.items
-            .where(
-              (item) =>
-                  item.task.schedule == TaskSchedule.day &&
-                  item.date != null &&
-                  isSupportedDate(item.date!) &&
-                  (widget.query.trim().isNotEmpty ||
-                      item.task.id == widget.revealTaskId),
-            )
-            .toList()
-          ..sort((a, b) => a.date!.compareTo(b.date!));
-    final target = matches.firstOrNull;
-    final centerDay = target?.date ?? days.first;
+    final matches = widget.items
+        .where(
+          (item) =>
+              item.task.schedule == TaskSchedule.day &&
+              item.date != null &&
+              isSupportedDate(item.date!) &&
+              (hasQuery || item.task.id == widget.revealTaskId),
+        )
+        .toList();
+    TaskOccurrence? target;
+    for (final item in matches) {
+      if (target == null || item.date!.isBefore(target.date!)) target = item;
+    }
+    final centerDay = target?.date ?? days.firstOrNull;
+    final centerWeekly =
+        includeWeekly &&
+        (target == null ||
+            (hasQuery && weekly.isNotEmpty) ||
+            weekly.any((item) => item.task.id == widget.revealTaskId));
     final request = target == null
         ? null
         : '${widget.week}/${widget.query}/${target.key}';
@@ -93,10 +101,68 @@ class _WeekListState extends State<WeekList> {
     }
     return CustomScrollView(
       key: ValueKey('${widget.week}/${widget.revealTaskId}/${widget.query}'),
-      center: ValueKey('week-list-${dateKey(centerDay)}'),
-      slivers: [for (final day in days) ..._day(day, centerDay, target)],
+      center: centerWeekly
+          ? const ValueKey('week-list-weekly')
+          : ValueKey('week-list-${dateKey(centerDay!)}'),
+      slivers: [
+        if (includeWeekly)
+          ..._weekly(centerWeekly ? weekly : weekly.reversed.toList()),
+        for (final day in days) ..._day(day, centerDay!, target),
+      ],
     );
   }
+
+  List<Widget> _weekly(List<TaskOccurrence> items) => [
+    SliverToBoxAdapter(
+      key: const ValueKey('week-list-weekly'),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.date_range_outlined,
+            size: 20,
+            color: PlanivroColors.blue,
+          ),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'На неделю',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton.icon(
+            key: const ValueKey('add-weekly'),
+            onPressed: widget.onAddWeekly,
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Добавить'),
+          ),
+        ],
+      ),
+    ),
+    if (items.isEmpty)
+      const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: 12),
+          child: Text(
+            'Задачи без конкретного дня',
+            style: TextStyle(fontSize: 13, color: PlanivroColors.muted),
+          ),
+        ),
+      ),
+    SliverList(
+      delegate: SliverChildBuilderDelegate(
+        (_, index) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: TaskCard(
+            occurrence: items[index],
+            workspace: widget.workspace,
+            onOpenNote: widget.onOpenNote,
+          ),
+        ),
+        childCount: items.length,
+      ),
+    ),
+    const SliverToBoxAdapter(child: SizedBox(height: 16)),
+  ];
 
   List<Widget> _day(DateTime day, DateTime centerDay, TaskOccurrence? target) {
     final dayItems = widget.items
@@ -158,7 +224,9 @@ class _WeekListState extends State<WeekList> {
           childCount: ordered.length,
         ),
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: 20)),
+      SliverToBoxAdapter(
+        child: SizedBox(height: day.weekday == DateTime.sunday ? 88 : 20),
+      ),
     ];
   }
 }

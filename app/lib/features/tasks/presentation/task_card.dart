@@ -6,6 +6,7 @@ import '../../../app/workspace/workspace_controller.dart';
 import '../domain/calendar_bounds.dart';
 import '../../../shared/ui/empty_state.dart';
 import 'task_dialog.dart';
+import 'task_priority_ui.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
@@ -33,7 +34,11 @@ class TaskCard extends StatelessWidget {
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: PlanivroColors.border),
+        side: BorderSide(
+          color: task.priority == TaskPriority.none
+              ? PlanivroColors.border
+              : priorityColor(task.priority).withValues(alpha: .4),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -59,6 +64,9 @@ class TaskCard extends StatelessWidget {
                             ),
                           )
                         : Checkbox(
+                            activeColor: task.priority == TaskPriority.none
+                                ? PlanivroColors.blue
+                                : priorityColor(task.priority),
                             value: occurrence.completed,
                             semanticLabel: occurrence.completed
                                 ? 'Вернуть в работу: ${task.title}'
@@ -77,17 +85,23 @@ class TaskCard extends StatelessWidget {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(top: 12, bottom: 10),
-                      child: Text(
-                        task.title,
-                        style: TextStyle(
-                          fontSize: 16,
-                          height: 1.45,
-                          color: occurrence.completed
-                              ? PlanivroColors.muted
-                              : PlanivroColors.ink,
-                          decoration: occurrence.completed
-                              ? TextDecoration.lineThrough
-                              : null,
+                      child: Tooltip(
+                        message: task.title,
+                        child: Text(
+                          task.title,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            height: 1.45,
+                            color: occurrence.completed
+                                ? PlanivroColors.muted
+                                : PlanivroColors.ink,
+                            decoration: occurrence.completed
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
                         ),
                       ),
                     ),
@@ -134,7 +148,8 @@ class TaskCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (task.scheduledTime != null ||
+              if (task.priority != TaskPriority.none ||
+                  task.scheduledTime != null ||
                   list != null ||
                   task.recurrence.frequency != RepeatFrequency.none ||
                   task.noteId != null ||
@@ -146,6 +161,28 @@ class TaskCard extends StatelessWidget {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
+                      if (task.priority != TaskPriority.none)
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Icon(
+                                  Icons.flag,
+                                  size: 13,
+                                  color: priorityColor(task.priority),
+                                ),
+                              ),
+                              TextSpan(
+                                text: ' ${priorityLabel(task.priority)}',
+                              ),
+                            ],
+                          ),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: priorityColor(task.priority),
+                          ),
+                        ),
                       if (list != null)
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -238,48 +275,6 @@ class TaskCard extends StatelessWidget {
                     ],
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton(
-                      onPressed: () => _action(context, 'edit'),
-                      child: const Text('Изменить'),
-                    ),
-                    if (!seriesOnly)
-                      PopupMenuButton<String>(
-                        tooltip: 'Выбрать перенос задачи',
-                        onSelected: (action) => _action(context, action),
-                        itemBuilder: (_) => [
-                          if (task.schedule == TaskSchedule.week)
-                            const PopupMenuItem(
-                              value: 'assign',
-                              child: Text('Назначить день…'),
-                            ),
-                          PopupMenuItem(
-                            value: 'move',
-                            child: Text(
-                              task.schedule == TaskSchedule.week
-                                  ? 'На другую неделю…'
-                                  : 'На другой день…',
-                            ),
-                          ),
-                        ],
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 13,
-                          ),
-                          child: Text(
-                            'Перенести',
-                            style: TextStyle(color: PlanivroColors.blue),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),

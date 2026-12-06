@@ -1,0 +1,224 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:planivro/app/planivro_app.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
+import 'package:planivro/core/database/planivro_database.dart';
+import 'package:planivro/features/tasks/presentation/week_board.dart';
+
+import 'support/task_modal_harness.dart';
+import 'support/workspace_harness.dart';
+
+void main() {
+  testWidgets('filtering a scrolled weekly list reveals the matching day', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final workspace = (await tester.runAsync(
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+    ))!;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(workspace.close);
+    });
+    final monday = weekStart(DateTime.now());
+    await tester.runAsync(() async {
+      await workspace.saveTask(
+        PlanivroTask(
+          title: 'Monday priority match',
+          schedule: TaskSchedule.day,
+          plannedDate: monday,
+          priority: TaskPriority.high,
+        ),
+      );
+      for (var index = 0; index < 20; index++) {
+        await workspace.saveTask(
+          PlanivroTask(
+            title: 'Sunday task $index',
+            schedule: TaskSchedule.day,
+            plannedDate: addCalendarDays(monday, 6),
+            priority: TaskPriority.low,
+          ),
+        );
+      }
+    });
+    await tester.pumpWidget(PlanivroApp(controller: workspace));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Список'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Sunday task 19'),
+      600,
+      scrollable: find.byType(Scrollable).last,
+      maxScrolls: 40,
+    );
+    await tester.tap(find.byKey(const ValueKey('task-filters')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Высокий').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Применить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monday priority match').hitTestable(), findsOneWidget);
+    expect(find.text('воскресенье'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'the twenty-first weekly task appears immediately in weekly list view',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final workspace = (await tester.runAsync(
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+      ))!;
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpWorkspaceOperation(tester, workspace.close);
+      });
+      final monday = weekStart(DateTime.now());
+      await tester.runAsync(() async {
+        for (var index = 0; index < 20; index++) {
+          await workspace.saveTask(
+            PlanivroTask(
+              title: 'Архивная задача ${index.toString().padLeft(2, '0')}',
+              schedule: TaskSchedule.week,
+              plannedDate: monday,
+            ),
+          );
+        }
+      });
+      await tester.pumpWidget(PlanivroApp(controller: workspace));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Список'));
+      await tester.pumpAndSettle();
+      await openTaskModal(tester);
+      await enterTaskModalTitle(tester, workspace, 'Я новая недельная задача');
+      await submitTaskModal(tester, workspace, 21);
+      expect(
+        workspace.tasks
+            .singleWhere((task) => task.title == 'Я новая недельная задача')
+            .schedule,
+        TaskSchedule.week,
+      );
+      expect(
+        find.text('Я новая недельная задача').hitTestable(),
+        findsOneWidget,
+        reason: 'A committed weekly task must be visible without scrolling past twenty older tasks.',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'phone gives the board space and keeps weekly and day add distinct',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final workspace = (await tester.runAsync(
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+      ))!;
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpWorkspaceOperation(tester, workspace.close);
+      });
+      final monday = weekStart(DateTime.now());
+      await tester.runAsync(
+        () => workspace.saveTask(
+          PlanivroTask(
+            title: 'План без дня',
+            schedule: TaskSchedule.week,
+            plannedDate: monday,
+          ),
+        ),
+      );
+      await tester.pumpWidget(PlanivroApp(controller: workspace));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(WeekBoard)).height, greaterThan(350));
+      expect(find.text('План без дня').hitTestable(), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('board-weekly')).hitTestable(),
+        findsOneWidget,
+      );
+      await openTaskModal(
+        tester,
+        trigger: find.byKey(const ValueKey('add-weekly')),
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Неделя'))
+            .selected,
+        isTrue,
+      );
+      await closeTaskModal(tester, workspace);
+      final board = find.byType(WeekBoard);
+      await tester.drag(board, const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      final addMonday = find.byKey(ValueKey('add-${dateKey(monday)}'));
+      await tester.ensureVisible(addMonday);
+      await openTaskModal(tester, trigger: addMonday);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'День'))
+            .selected,
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('dragging from day to week and back changes planning scope', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final workspace = (await tester.runAsync(
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+    ))!;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpWorkspaceOperation(tester, workspace.close);
+    });
+    final monday = weekStart(DateTime.now());
+    await tester.runAsync(
+      () => workspace.saveTask(
+        PlanivroTask(
+          title: 'Перераспределить',
+          schedule: TaskSchedule.day,
+          plannedDate: monday,
+        ),
+      ),
+    );
+    await tester.pumpWidget(PlanivroApp(controller: workspace));
+    await tester.pumpAndSettle();
+    Future<void> moveTo(Finder destination) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Перераспределить')),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await gesture.moveTo(
+        tester.getTopLeft(destination) + const Offset(80, 120),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await gesture.up();
+      await settleWorkspace(tester, workspace);
+    }
+
+    await moveTo(find.byKey(const ValueKey('board-weekly')));
+    expect(workspace.tasks.single.schedule, TaskSchedule.week);
+    expect(workspace.tasks.single.plannedDate, monday);
+    await moveTo(find.byKey(ValueKey('board-${dateKey(monday)}')));
+    expect(workspace.tasks.single.schedule, TaskSchedule.day);
+    expect(workspace.tasks.single.plannedDate, monday);
+    expect(tester.takeException(), isNull);
+  });
+}

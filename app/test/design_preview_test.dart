@@ -1,0 +1,187 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:planivro/app/planivro_app.dart';
+import 'package:planivro/app/workspace/workspace_factory.dart';
+import 'package:planivro/core/database/planivro_database.dart';
+import 'package:planivro/features/auth/presentation/account_dialog.dart';
+
+import 'support/workspace_harness.dart';
+import 'support/auth_fakes.dart';
+
+void main() {
+  final output = Platform.environment['PLANIVRO_RENDER_DIR'];
+  testWidgets(
+    'renders the real planning interface and modal at desktop and compact widths',
+    (tester) async {
+      final previousShadowSetting = debugDisableShadows;
+      debugDisableShadows = false;
+      addTearDown(() => debugDisableShadows = previousShadowSetting);
+      await tester.runAsync(() async {
+        for (final family in ['Segoe UI', 'Roboto', 'Ahem']) {
+          final fonts = FontLoader(family);
+          for (final path in [
+            'C:/Windows/Fonts/segoeui.ttf',
+            'C:/Windows/Fonts/seguisb.ttf',
+          ]) {
+            fonts.addFont(
+              Future.value(
+                ByteData.sublistView(await File(path).readAsBytes()),
+              ),
+            );
+          }
+          await fonts.load();
+        }
+        final icons = FontLoader('MaterialIcons')
+          ..addFont(
+            Future.value(
+              ByteData.sublistView(
+                await File(
+                  'D:/program/progrmming/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+                ).readAsBytes(),
+              ),
+            ),
+          );
+        await icons.load();
+      });
+      final workspace = (await tester.runAsync(
+        () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+      ))!;
+      final account = authController(
+        FakeAuthTransport((_) => authLoginResponse()),
+        FakeAccountVault(),
+      );
+      await tester.runAsync(account.initialize);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(workspace.close);
+        account.dispose();
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.runAsync(() async {
+        await workspace.saveList(name: 'Видео и творчество', color: 0xFF26745E);
+        final list = workspace.lists.single;
+        final monday = weekStart(DateTime.now());
+        await workspace.saveTask(
+          PlanivroTask(
+            title: 'Допилить структуру сценария',
+            listId: list.id,
+            schedule: TaskSchedule.week,
+            plannedDate: monday,
+            priority: TaskPriority.medium,
+          ),
+        );
+        await workspace.saveTask(
+          PlanivroTask(
+            title: 'Написать первые 30 секунд',
+            listId: list.id,
+            schedule: TaskSchedule.day,
+            plannedDate: monday,
+            priority: TaskPriority.high,
+          ),
+        );
+        await workspace.saveTask(
+          PlanivroTask(
+            title: 'Собрать визуальные референсы',
+            listId: list.id,
+            schedule: TaskSchedule.day,
+            plannedDate: addCalendarDays(monday, 1),
+            priority: TaskPriority.low,
+          ),
+        );
+        await workspace.saveTask(
+          PlanivroTask(
+            title: 'Записать пробный дубль',
+            listId: list.id,
+            schedule: TaskSchedule.day,
+            plannedDate: addCalendarDays(monday, 2),
+            scheduledTime: '18:30',
+          ),
+        );
+      });
+      tester.view.devicePixelRatio = 1;
+      final boundaryKey = GlobalKey();
+      Future<void> capture(String name) async {
+        await tester.pump(const Duration(milliseconds: 200));
+        final boundary =
+            boundaryKey.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 1);
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          final directory = Directory(output!);
+          await directory.create(recursive: true);
+          await File('${directory.path}/$name.png')
+              .writeAsBytes(data!.buffer.asUint8List());
+          image.dispose();
+        });
+        expect(tester.takeException(), isNull);
+      }
+
+      for (final size in [
+        const Size(1440, 900),
+        const Size(900, 1100),
+        const Size(390, 844),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundaryKey,
+            child: PlanivroApp(
+              controller: workspace,
+              accountLabel: 'Войти в аккаунт',
+              onProfile: (context, flush) => showAccountDialog(
+                context,
+                account,
+                beforeIdentityChange: flush,
+              ),
+            ),
+          ),
+        );
+        await settleWorkspace(tester, workspace);
+        await capture('planning-${size.width.toInt()}');
+      }
+      await tester.tap(find.byKey(const ValueKey('add-task-floating')));
+      await waitForWorkspaceUI(
+        tester,
+        () => find.byType(Dialog).evaluate().isNotEmpty,
+        description: 'task modal for visual review',
+      );
+      await capture('task-dialog-390');
+      await tester.tap(find.byTooltip('Закрыть').first);
+      await waitForWorkspaceUI(
+        tester,
+        () => find.byType(Dialog).evaluate().isEmpty,
+        description: 'closed task modal after visual review',
+      );
+      tester.view.physicalSize = const Size(1440, 900);
+      await tester.pumpAndSettle();
+      final note = PlanivroNote(
+        title: 'Маленькие привычки: начало',
+        deltaJson: '[{"insert":"Открывающая сцена","attributes":{"bold":true}},{"insert":"\\nПоказать маленькое действие, с которого начинается день.\\n"}]',
+      );
+      await tester.runAsync(() => workspace.saveNote(note));
+      await tester.tap(find.widgetWithText(ListTile, 'Заметки'));
+      await settleWorkspace(tester, workspace);
+      await tester.tap(find.text(note.title).first);
+      await settleWorkspace(tester, workspace);
+      await capture('notes-1440');
+      await tester.tap(find.text('Войти в аккаунт'));
+      await waitForWorkspaceUI(
+        tester,
+        () => find.byType(Dialog).evaluate().isNotEmpty,
+        description: 'account dialog visual review',
+      );
+      await capture('profile-1440');
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+      await capture('profile-390');
+    },
+    skip: output == null,
+  );
+}

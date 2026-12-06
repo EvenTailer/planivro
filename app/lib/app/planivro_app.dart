@@ -25,8 +25,20 @@ const _applicationVersion = String.fromEnvironment(
 );
 
 class PlanivroApp extends StatelessWidget {
-  const PlanivroApp({super.key, required this.controller});
+  const PlanivroApp({
+    super.key,
+    required this.controller,
+    this.onProfile,
+    this.onWorkspaceFlushChanged,
+    this.accountLabel = 'Профиль',
+    this.accountStatus = 'Локальное пространство',
+  });
   final WorkspaceController controller;
+  final Future<void> Function(BuildContext, Future<bool> Function())? onProfile;
+  final void Function(WorkspaceController, Future<bool> Function()?)?
+  onWorkspaceFlushChanged;
+  final String accountLabel;
+  final String accountStatus;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Planivro',
@@ -40,13 +52,30 @@ class PlanivroApp extends StatelessWidget {
       cupertino.GlobalCupertinoLocalizations.delegate,
       FlutterQuillLocalizations.delegate,
     ],
-    home: _WorkspaceShell(workspace: controller),
+    home: _WorkspaceShell(
+      workspace: controller,
+      onProfile: onProfile,
+      onWorkspaceFlushChanged: onWorkspaceFlushChanged,
+      accountLabel: accountLabel,
+      accountStatus: accountStatus,
+    ),
   );
 }
 
 class _WorkspaceShell extends StatefulWidget {
-  const _WorkspaceShell({required this.workspace});
+  const _WorkspaceShell({
+    required this.workspace,
+    this.onProfile,
+    this.onWorkspaceFlushChanged,
+    required this.accountLabel,
+    required this.accountStatus,
+  });
   final WorkspaceController workspace;
+  final Future<void> Function(BuildContext, Future<bool> Function())? onProfile;
+  final void Function(WorkspaceController, Future<bool> Function()?)?
+  onWorkspaceFlushChanged;
+  final String accountLabel;
+  final String accountStatus;
   @override
   State<_WorkspaceShell> createState() => _WorkspaceShellState();
 }
@@ -78,10 +107,12 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
             : AppExitResponse.cancel;
       },
     );
+    widget.onWorkspaceFlushChanged?.call(widget.workspace, _flushWorkspace);
   }
 
   @override
   void dispose() {
+    widget.onWorkspaceFlushChanged?.call(widget.workspace, null);
     _lifecycle.dispose();
     _searchController.dispose();
     _searchFocus.removeListener(_searchFocusChanged);
@@ -370,21 +401,12 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
     ),
   );
   List<Widget> _creationButtons({bool expand = false}) {
-    final task = FilledButton.icon(
-      onPressed: _addTask,
-      icon: const Icon(Icons.add, size: 20),
-      label: const Text('Добавить задачу'),
-    );
     final note = OutlinedButton.icon(
       onPressed: _addNote,
       icon: const Icon(Icons.note_add_outlined, size: 19),
       label: const Text('Добавить заметку'),
     );
-    return [
-      if (expand) Expanded(child: task) else task,
-      const SizedBox(width: 10),
-      if (expand) Expanded(child: note) else note,
-    ];
+    return [if (expand) Expanded(child: note) else note];
   }
 
   TaskList? get _selectedList =>
@@ -412,13 +434,18 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
     onRenameList: (list) =>
         showListDialog(context, widget.workspace, list: list),
     onDeleteList: _deleteList,
+    accountLabel: widget.accountLabel,
+    accountStatus: widget.accountStatus,
+    onProfile: widget.onProfile == null
+        ? null
+        : () => widget.onProfile!(context, _flushWorkspace),
     onAbout: () => showAboutDialog(
       context: context,
       applicationName: 'Planivro',
       applicationVersion: '$_applicationVersion · ранняя версия',
       children: [
         const Text(
-          'Задачи, планы на неделю и заметки работают без интернета. Данные хранятся на этом устройстве. Регистрация, синхронизация и обновления через интернет находятся в разработке.',
+          'Задачи и заметки работают без интернета. Вход и профиль доступны при подключении к серверу. Данные пока хранятся на устройстве; синхронизация и обновления через интернет ещё не подключены.',
         ),
       ],
     ),

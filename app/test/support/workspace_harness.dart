@@ -63,7 +63,7 @@ Future<void> waitForWorkspaceUI(
 }) async {
   final elapsed = Stopwatch()..start();
   do {
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 5)),
     );

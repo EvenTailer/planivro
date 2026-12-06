@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
-import '../domain/calendar_bounds.dart';
+import '../../../shared/ui/planivro_colors.dart';
+import 'task_priority_ui.dart';
+import 'task_schedule_fields.dart';
 
 Future<PlanivroTask?> showTaskDialog(
   BuildContext context,
@@ -15,7 +17,8 @@ Future<PlanivroTask?> showTaskDialog(
   String? listId,
 }) => showDialog<PlanivroTask>(
   context: context,
-  builder: (context) => _TaskDialog(
+  barrierDismissible: false,
+  builder: (_) => _TaskDialog(
     workspace: workspace,
     task: task,
     date: date,
@@ -43,415 +46,356 @@ class _TaskDialog extends StatefulWidget {
 
 class _TaskDialogState extends State<_TaskDialog> {
   final _form = GlobalKey<FormState>();
-  late final TextEditingController _title = TextEditingController(
-    text: widget.task?.title ?? '',
-  );
-  late TaskSchedule _schedule =
-      widget.task?.schedule ??
-      widget.schedule ??
-      (widget.date == null ? TaskSchedule.unscheduled : TaskSchedule.day);
-  late DateTime _date =
-      widget.task?.plannedDate ?? widget.date ?? DateTime.now();
-  late String? _listId = widget.task?.listId ?? widget.listId;
-  late String? _noteId = widget.task?.noteId;
-  late RepeatFrequency _frequency =
-      widget.task?.recurrence.frequency ?? RepeatFrequency.none;
-  late Set<int> _weekdays = {...?widget.task?.recurrence.weekdays};
-  late DateTime _until =
-      widget.task?.recurrence.until ??
-      clampToSupportedDate(addCalendarDays(_date, 30));
-  late String? _time = widget.task?.scheduledTime;
+  final _titleFocus = FocusNode();
+  late TaskDraft _draft;
+  late final TextEditingController _title;
   bool _saving = false;
+  bool _closing = false;
+  String? _draftError;
+  bool get _creating => widget.task == null;
 
   @override
-  void dispose() {
-    _title.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    final task = widget.task;
+    final existing = widget.workspace.taskDraft;
+    _draft = task != null
+        ? TaskDraft(
+            title: task.title,
+            schedule: task.schedule,
+            plannedDate: task.plannedDate,
+            listId: task.listId,
+            noteId: task.noteId,
+            scheduledTime: task.scheduledTime,
+            priority: task.priority,
+            recurrence: task.recurrence,
+          )
+        : existing != null && (existing.userEdited || existing.title.isNotEmpty)
+        ? existing
+        : TaskDraft(
+            schedule:
+                widget.schedule ??
+                (widget.date == null
+                    ? TaskSchedule.unscheduled
+                    : TaskSchedule.day),
+            plannedDate: widget.date ?? dateOnly(DateTime.now()),
+            listId: widget.listId,
+            userEdited: false,
+          );
+    _title = TextEditingController(text: _draft.title);
   }
 
-  Future<void> _pickDate({bool until = false}) async {
-    final initial = until ? (_until.isBefore(_date) ? _date : _until) : _date;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: clampToSupportedDate(initial),
-      firstDate: until ? clampToSupportedDate(_date) : firstSupportedDate,
-      lastDate: lastSupportedDate,
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        if (until) {
-          _until = picked;
-        } else {
-          _date = picked;
-          if (_until.isBefore(_date)) _until = _date;
-        }
-      });
+  void _change(TaskDraft draft) {
+    if (!mounted || _saving) return;
+    setState(() => _draft = draft.copyWith(userEdited: true));
+    if (_creating) unawaited(_persist(_draft));
+  }
+
+  Future<void> _persist(TaskDraft draft) async {
+    try {
+      await widget.workspace.saveTaskDraft(draft);
+      if (mounted && identical(_draft, draft)) {
+        setState(() => _draftError = null);
+      }
+    } catch (_) {
+      if (mounted && identical(_draft, draft)) {
+        setState(
+          () => _draftError = 'Черновик не сохранён. Не закрывайте приложение, попробуйте ещё раз.',
+        );
+      }
     }
+  }
+
+  Future<void> _close() async {
+    if (_saving || _closing) return;
+    setState(() => _closing = true);
+    if (_creating) {
+      try {
+        await widget.workspace.flushPendingWrites();
+      } catch (error) {
+        if (mounted) {
+          setState(() => _closing = false);
+          showFailure(context, error);
+        }
+        return;
+      }
+    }
+    _finish();
+  }
+
+  void _finish([PlanivroTask? result]) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    Navigator.pop(context, result);
   }
 
   Future<void> _save() async {
-    if (_saving) return;
-    if (!_form.currentState!.validate()) return;
-    if (_frequency == RepeatFrequency.weekly && _weekdays.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Выберите хотя бы один день повторения')),
-      );
-      return;
-    }
+    if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      final task = PlanivroTask(
-        id: widget.task?.id,
-        title: _title.text.trim(),
-        listId: _listId,
-        schedule: _schedule,
-        plannedDate: _schedule == TaskSchedule.unscheduled ? null : _date,
-        recurrence: RecurrenceRule(
-          frequency: _frequency,
-          weekdays: _weekdays,
-          until: _frequency == RepeatFrequency.none ? null : _until,
-        ),
-        completed: widget.task?.completed ?? false,
-        noteId: _noteId,
-        scheduledTime: _schedule == TaskSchedule.day ? _time : null,
-        reminderAt:
-            _schedule == TaskSchedule.day && _frequency == RepeatFrequency.none
-            ? widget.task?.reminderAt
-            : null,
-      );
-      await widget.workspace.saveTask(task);
-      if (mounted) Navigator.pop(context, task);
+      final PlanivroTask saved;
+      if (_creating) {
+        await widget.workspace.saveTaskDraft(_draft);
+        saved = await widget.workspace.submitTaskDraft(
+          widget.workspace.taskDraft!,
+        );
+      } else {
+        final task = widget.task!.copyWith(
+          title: _draft.title.trim(),
+          schedule: _draft.schedule,
+          plannedDate: _draft.plannedDate,
+          clearDate: _draft.schedule == TaskSchedule.unscheduled,
+          listId: _draft.listId,
+          clearList: _draft.listId == null,
+          noteId: _draft.noteId,
+          clearNote: _draft.noteId == null,
+          priority: _draft.priority,
+          recurrence: _draft.recurrence,
+          scheduledTime: _draft.scheduledTime,
+          clearTime: _draft.scheduledTime == null,
+          clearReminder:
+              _draft.schedule != TaskSchedule.day ||
+              _draft.recurrence.frequency != RepeatFrequency.none,
+        );
+        await widget.workspace.saveTask(task);
+        saved = widget.workspace.tasks.firstWhere(
+          (value) => value.id == task.id,
+        );
+      }
+      _finish(saved);
     } catch (error) {
       if (mounted) {
         setState(() => _saving = false);
         showFailure(context, error);
+        _titleFocus.requestFocus();
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Row(
-      children: [
-        Expanded(
-          child: Text(
-            widget.task == null ? 'Добавить задачу' : 'Изменить задачу',
+  void dispose() {
+    _title.dispose();
+    _titleFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) unawaited(_close());
+    },
+    child: AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      title: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: PlanivroColors.blueSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.task_alt_rounded,
+              color: PlanivroColors.blue,
+              size: 22,
+            ),
           ),
-        ),
-        IconButton(
-          tooltip: 'Закрыть',
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          icon: const Icon(Icons.close),
-        ),
-      ],
-    ),
-    content: SizedBox(
-      width: 520,
-      child: SingleChildScrollView(
-        child: Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _title,
-                autofocus: true,
-                maxLength: 300,
-                minLines: 1,
-                maxLines: 3,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Что нужно сделать',
-                  hintText: 'Название задачи',
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(_creating ? 'Добавить задачу' : 'Изменить задачу'),
+          ),
+          IconButton(
+            tooltip: 'Закрыть',
+            onPressed: _saving ? null : _close,
+            icon: const Icon(Icons.close, size: 20),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  key: const ValueKey('task-dialog-title'),
+                  controller: _title,
+                  focusNode: _titleFocus,
+                  enabled: !_saving,
+                  autofocus: true,
+                  maxLength: 300,
+                  minLines: 1,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _save(),
+                  textCapitalization: TextCapitalization.sentences,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    height: 1.4,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Что нужно сделать',
+                    hintText: 'Название задачи',
+                  ),
+                  onChanged: (value) => _change(_draft.copyWith(title: value)),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Введите название задачи'
+                      : null,
                 ),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? 'Введите название задачи'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Когда сделать',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _scheduleChip(
-                    TaskSchedule.unscheduled,
-                    'Без даты',
-                    Icons.inbox_outlined,
-                  ),
-                  _scheduleChip(
-                    TaskSchedule.day,
-                    'В определённый день',
-                    Icons.today_outlined,
-                  ),
-                  _scheduleChip(
-                    TaskSchedule.week,
-                    'На всю неделю',
-                    Icons.date_range_outlined,
-                  ),
-                ],
-              ),
-              if (_schedule != TaskSchedule.day)
-                Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: OutlinedButton.icon(
-                    onPressed: null,
-                    icon: Icon(Icons.schedule, size: 18),
-                    label: Text('Время · выберите день'),
-                  ),
-                ),
-              if (_schedule != TaskSchedule.unscheduled) ...[
-                const SizedBox(height: 14),
-                OutlinedButton.icon(
-                  onPressed: () => _pickDate(),
-                  icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                  label: Text(
-                    _schedule == TaskSchedule.week
-                        ? 'Неделя ${_weekLabel(_date)}'
-                        : DateFormat('d MMMM yyyy', 'ru').format(_date),
-                  ),
-                ),
-                if (_schedule == TaskSchedule.day)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Wrap(
-                      spacing: 8,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final parts = _time?.split(':');
-                            final picked = await showTimePicker(
-                              context: context,
-                              initialEntryMode:
-                                  defaultTargetPlatform ==
-                                      TargetPlatform.windows
-                                  ? TimePickerEntryMode.input
-                                  : TimePickerEntryMode.dial,
-                              initialTime: parts == null
-                                  ? TimeOfDay.now()
-                                  : TimeOfDay(
-                                      hour: int.parse(parts[0]),
-                                      minute: int.parse(parts[1]),
-                                    ),
-                            );
-                            if (picked != null && mounted) {
-                              setState(
-                                () => _time =
-                                    '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}',
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.schedule, size: 18),
-                          label: Text(_time ?? 'Добавить время'),
-                        ),
-                        if (_time != null)
-                          IconButton(
-                            tooltip: 'Убрать время',
-                            onPressed: () => setState(() => _time = null),
-                            icon: const Icon(Icons.close, size: 18),
-                          ),
-                      ],
-                    ),
-                  ),
-                if (_schedule == TaskSchedule.week)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text(
-                      'Одна задача на неделю — выберите день выполнения позже.',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF667287)),
-                    ),
-                  ),
-              ],
-              const SizedBox(height: 20),
-              DropdownButtonFormField<String>(
-                initialValue: _listId ?? '',
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Список'),
-                items: [
-                  const DropdownMenuItem<String>(
-                    value: '',
-                    child: Text('Без списка'),
-                  ),
-                  ...widget.workspace.lists.map(
-                    (list) => DropdownMenuItem(
-                      value: list.id,
-                      child: Text(list.name, overflow: TextOverflow.ellipsis),
-                    ),
-                  ),
-                ],
-                onChanged: (value) =>
-                    setState(() => _listId = value == '' ? null : value),
-              ),
-              const SizedBox(height: 16),
-              const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.notifications_none,
-                  color: Color(0xFF667287),
-                ),
-                title: Text('Напомнить', style: TextStyle(fontSize: 14)),
-                subtitle: Text(
-                  'Системные уведомления ещё не подключены.',
-                  style: TextStyle(fontSize: 12),
-                ),
-                enabled: false,
-              ),
-              DropdownButtonFormField<RepeatFrequency>(
-                key: ValueKey(_frequency),
-                initialValue: _frequency,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Повторение'),
-                items: const [
-                  DropdownMenuItem(
-                    value: RepeatFrequency.none,
-                    child: Text('Не повторять'),
-                  ),
-                  DropdownMenuItem(
-                    value: RepeatFrequency.daily,
-                    child: Text('Каждый день'),
-                  ),
-                  DropdownMenuItem(
-                    value: RepeatFrequency.weekly,
-                    child: Text('По дням недели'),
-                  ),
-                ],
-                onChanged: _schedule != TaskSchedule.day
-                    ? null
-                    : (value) => setState(() {
-                        _frequency = value!;
-                        if (_frequency == RepeatFrequency.weekly &&
-                            _weekdays.isEmpty) {
-                          _weekdays = {_date.weekday};
-                        }
-                      }),
-              ),
-              if (_schedule != TaskSchedule.day)
-                Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Для повторений выберите «В определённый день».',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF667287)),
-                  ),
-                ),
-              if (_frequency == RepeatFrequency.weekly) ...[
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: List.generate(
-                    7,
-                    (index) => FilterChip(
-                      label: Text(
-                        const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][index],
-                      ),
-                      selected: _weekdays.contains(index + 1),
-                      onSelected: (value) => setState(() {
-                        if (value) {
-                          _weekdays.add(index + 1);
-                        } else {
-                          _weekdays.remove(index + 1);
-                        }
-                      }),
-                    ),
-                  ),
-                ),
-              ],
-              if (_frequency != RepeatFrequency.none) ...[
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => _pickDate(until: true),
-                  icon: const Icon(Icons.event_available_outlined, size: 18),
-                  label: Text(
-                    'Повторять до ${DateFormat('d MMMM yyyy', 'ru').format(_until)}',
-                  ),
+                const SizedBox(height: 16),
+                TaskScheduleFields(
+                  draft: _draft,
+                  onChanged: _saving ? null : _change,
                 ),
                 const Padding(
-                  padding: EdgeInsets.only(top: 6),
-                  child: Text(
-                    'Включая указанную дату. Каждый повтор отмечается отдельно.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF667287)),
-                  ),
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Divider(height: 1),
                 ),
-              ],
-              if (widget.workspace.notes.isNotEmpty) ...[
-                const SizedBox(height: 16),
+                TaskPriorityPicker(
+                  value: _draft.priority,
+                  onChanged: _saving
+                      ? null
+                      : (value) => _change(_draft.copyWith(priority: value)),
+                ),
+                const SizedBox(height: 20),
                 DropdownButtonFormField<String>(
-                  initialValue: _noteId ?? '',
+                  initialValue: _draft.listId ?? '',
                   isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: 'Связанная заметка',
+                    labelText: 'Список',
+                    prefixIcon: Icon(Icons.list_alt_outlined, size: 20),
                   ),
                   items: [
-                    const DropdownMenuItem<String>(
+                    const DropdownMenuItem(
                       value: '',
-                      child: Text('Без заметки'),
+                      child: Text('Без списка'),
                     ),
-                    ...widget.workspace.notes.map(
-                      (note) => DropdownMenuItem(
-                        value: note.id,
-                        child: Text(
-                          note.title.isEmpty ? 'Без названия' : note.title,
-                          overflow: TextOverflow.ellipsis,
+                    for (final list in widget.workspace.lists)
+                      DropdownMenuItem(
+                        value: list.id,
+                        child: Text(list.name, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (value) => _change(
+                          _draft.copyWith(
+                            listId: value,
+                            clearList: value == '',
+                          ),
+                        ),
+                ),
+                if (widget.workspace.notes.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _draft.noteId ?? '',
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Связанная заметка',
+                      prefixIcon: Icon(Icons.description_outlined, size: 20),
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('Без заметки'),
+                      ),
+                      for (final note in widget.workspace.notes)
+                        DropdownMenuItem(
+                          value: note.id,
+                          child: Text(
+                            note.title,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: _saving
+                        ? null
+                        : (value) => _change(
+                            _draft.copyWith(
+                              noteId: value,
+                              clearNote: value == '',
+                            ),
+                          ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.notifications_none,
+                      size: 18,
+                      color: PlanivroColors.muted,
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Системные напоминания ещё не подключены',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PlanivroColors.muted,
                         ),
                       ),
                     ),
                   ],
-                  onChanged: (value) =>
-                      setState(() => _noteId = value == '' ? null : value),
                 ),
-              ],
-              if (widget.task?.recurrence.frequency != null &&
-                  widget.task!.recurrence.frequency != RepeatFrequency.none)
-                const Padding(
-                  padding: EdgeInsets.only(top: 16),
-                  child: Text(
-                    'Изменения применятся ко всей серии задач.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF667287)),
+                if (widget.task?.repeats ?? false)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Text(
+                      'Изменения применятся ко всей серии задач.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: PlanivroColors.muted,
+                      ),
+                    ),
                   ),
-                ),
-            ],
+                if (_draftError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      _draftError!,
+                      style: const TextStyle(color: PlanivroColors.coral),
+                    ),
+                  ),
+                if (_creating)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Text(
+                      'Незавершённая задача сохранится как черновик на этом устройстве',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: PlanivroColors.muted,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: _saving ? null : () => Navigator.pop(context),
-        child: const Text('Отмена'),
-      ),
-      FilledButton.icon(
-        onPressed: _saving ? null : _save,
-        icon: const Icon(Icons.check, size: 18),
-        label: Text(
-          _saving
-              ? 'Сохранение…'
-              : widget.task == null
-              ? 'Добавить задачу'
-              : 'Сохранить',
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : _close,
+          child: const Text('Отмена'),
         ),
-      ),
-    ],
+        FilledButton.icon(
+          onPressed: _saving ? null : _save,
+          icon: const Icon(Icons.check, size: 18),
+          label: Text(
+            _saving
+                ? 'Сохранение…'
+                : _creating
+                ? 'Добавить задачу'
+                : 'Сохранить',
+          ),
+        ),
+      ],
+    ),
   );
-
-  Widget _scheduleChip(TaskSchedule value, String label, IconData icon) =>
-      ChoiceChip(
-        label: Text(label),
-        avatar: Icon(icon, size: 17),
-        selected: _schedule == value,
-        onSelected: (_) => setState(() {
-          _schedule = value;
-          if (value != TaskSchedule.day) _frequency = RepeatFrequency.none;
-        }),
-      );
-
-  String _weekLabel(DateTime day) {
-    final monday = weekStart(day);
-    final end = addCalendarDays(monday, 6);
-    return '${DateFormat('d MMM', 'ru').format(monday)} — ${DateFormat('d MMM', 'ru').format(end)}';
-  }
 }

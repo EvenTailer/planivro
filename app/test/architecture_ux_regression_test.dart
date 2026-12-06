@@ -6,25 +6,9 @@ import 'package:planivro/app/workspace_sidebar.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
 
-Future<void> enterPersistedDraft(
-  WidgetTester tester,
-  Finder field,
-  String text,
-  WorkspaceController workspace,
-) async {
-  await tester.showKeyboard(field);
-  await tester.pump();
-  await tester.runAsync(() async {
-    tester.testTextInput.updateEditingValue(
-      TextEditingValue(
-        text: text,
-        selection: TextSelection.collapsed(offset: text.length),
-      ),
-    );
-    await workspace.flushPendingWrites();
-  });
-  await tester.pumpAndSettle();
-}
+import 'support/task_modal_harness.dart';
+import 'support/workspace_harness.dart';
+import 'support/calendar_harness.dart';
 
 Future<void> navigateSection(
   WidgetTester tester,
@@ -61,7 +45,10 @@ void main() {
       final workspace = (await tester.runAsync(
         () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
-      addTearDown(() => tester.runAsync(workspace.close));
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpWorkspaceOperation(tester, workspace.close);
+      });
       late TaskDraft draft;
       await tester.runAsync(() async {
         await workspace.saveList(name: 'Будущие сценарии');
@@ -81,8 +68,10 @@ void main() {
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
       debugPrint('Round3: parameter draft mounted');
-      final input = find.byKey(const ValueKey('quick-task-title'));
-      expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+      await openTaskModal(tester);
+      final input = taskModalTitle;
+      expect(tester.widget<TextFormField>(input).controller!.text, isEmpty);
+      await closeTaskModal(tester, workspace);
       expect(
         workspace.taskDraft!.toJson(),
         draft.toJson(),
@@ -103,12 +92,13 @@ void main() {
               '$section must not replace an explicit draft with its defaults',
         );
       }
-      await enterPersistedDraft(
+      await openTaskModal(tester);
+      await enterTaskModalTitle(
         tester,
-        input,
-        'Текст после выбора параметров',
         workspace,
+        'Текст после выбора параметров',
       );
+      await closeTaskModal(tester, workspace);
       debugPrint('Round3: entered draft title');
       await tester.pumpAndSettle();
       await tester.runAsync(workspace.flushPendingWrites);
@@ -116,10 +106,12 @@ void main() {
       for (final section in [('Заметки', 'notes'), ('Сегодня', 'today')]) {
         await navigateSection(tester, section.$1, section.$2);
       }
+      await openTaskModal(tester);
       expect(
-        tester.widget<TextField>(input).controller!.text,
+        tester.widget<TextFormField>(input).controller!.text,
         'Текст после выбора параметров',
       );
+      await closeTaskModal(tester, workspace);
       expect(workspace.taskDraft!.plannedDate, draft.plannedDate);
       expect(workspace.taskDraft!.scheduledTime, draft.scheduledTime);
       expect(
@@ -141,7 +133,10 @@ void main() {
       final workspace = (await tester.runAsync(
         () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
-      addTearDown(() => tester.runAsync(workspace.close));
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpWorkspaceOperation(tester, workspace.close);
+      });
       await tester.runAsync(
         () => workspace.saveTaskDraft(const TaskDraft(userEdited: false)),
       );
@@ -151,18 +146,9 @@ void main() {
         () => tester.tap(find.widgetWithText(ListTile, 'Сегодня')),
       );
       await tester.pumpAndSettle();
-      await enterPersistedDraft(
-        tester,
-        find.byKey(const ValueKey('quick-task-title')),
-        'Действительно сегодня',
-        workspace,
-      );
-      await tester.pumpAndSettle();
-      await tester.runAsync(() async {
-        await tester.tap(find.byTooltip('Добавить задачу из строки'));
-        await workspace.flushPendingWrites();
-      });
-      await tester.pumpAndSettle();
+      await openTaskModal(tester);
+      await enterTaskModalTitle(tester, workspace, 'Действительно сегодня');
+      await submitTaskModal(tester, workspace, 1);
       expect(workspace.tasks.single.schedule, TaskSchedule.day);
       expect(workspace.tasks.single.plannedDate, dateOnly(DateTime.now()));
       expect(tester.takeException(), isNull);
@@ -178,7 +164,10 @@ void main() {
     final workspace = (await tester.runAsync(
       () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
     ))!;
-    addTearDown(() => tester.runAsync(workspace.close));
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpWorkspaceOperation(tester, workspace.close);
+    });
     final selectedDate = weekStart(DateTime(2035, 6, 11));
     await tester.runAsync(
       () => workspace.saveTask(
@@ -191,15 +180,9 @@ void main() {
     );
     await tester.pumpWidget(PlanivroApp(controller: workspace));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Выбрать неделю'));
+    await tester.tap(find.byTooltip('Выбрать неделю'));
     await tester.pumpAndSettle();
-    final dialog = find.byType(DatePickerDialog);
-    expect(dialog, findsOneWidget);
-    final dateInput = find.descendant(
-      of: dialog,
-      matching: find.byType(TextFormField),
-    );
-    expect(dateInput, findsOneWidget);
+    final dateInput = await calendarDateInput(tester);
     await tester.enterText(dateInput, '11.06.2035');
     await tester.tap(find.text('Показать неделю'));
     await tester.pumpAndSettle();
@@ -218,7 +201,10 @@ void main() {
       final workspace = (await tester.runAsync(
         () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
       ))!;
-      addTearDown(() => tester.runAsync(workspace.close));
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpWorkspaceOperation(tester, workspace.close);
+      });
       final destination = addCalendarDays(weekStart(DateTime(2035, 6, 11)), 6);
       await tester.runAsync(() async {
         for (var i = 0; i < 20; i++) {
@@ -236,18 +222,9 @@ void main() {
       });
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
-      await enterPersistedDraft(
-        tester,
-        find.byKey(const ValueKey('quick-task-title')),
-        'Новая карточка21',
-        workspace,
-      );
-      await tester.pumpAndSettle();
-      await tester.runAsync(() async {
-        await tester.tap(find.byTooltip('Добавить задачу из строки'));
-        await workspace.flushPendingWrites();
-      });
-      await tester.pumpAndSettle();
+      await openTaskModal(tester);
+      await enterTaskModalTitle(tester, workspace, 'Новая карточка21');
+      await submitTaskModal(tester, workspace, 21);
       expect(workspace.tasks, hasLength(21));
       final created = workspace.tasks.singleWhere(
         (task) => task.title == 'Новая карточка21',

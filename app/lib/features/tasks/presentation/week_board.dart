@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
-import 'package:intl/intl.dart';
+
+import 'week_column_header.dart';
 
 import '../../../shared/ui/planivro_colors.dart';
 import '../../../app/workspace/workspace_controller.dart';
@@ -15,6 +16,7 @@ class WeekBoard extends StatefulWidget {
     required this.week,
     required this.items,
     required this.onAdd,
+    this.onAddWeekly,
     this.includeUnscheduled = false,
     this.query = '',
     this.revealTaskId,
@@ -24,6 +26,7 @@ class WeekBoard extends StatefulWidget {
   final DateTime week;
   final List<TaskOccurrence> items;
   final ValueChanged<DateTime?> onAdd;
+  final VoidCallback? onAddWeekly;
   final bool includeUnscheduled;
   final String query;
   final String? revealTaskId;
@@ -41,7 +44,7 @@ class _WeekBoardState extends State<WeekBoard> {
   DateTime? _lastSearchWeek;
   String? _lastRevealedTask;
   DateTime? _lastRevealedWeek;
-  DateTime get _today => dateOnly(DateTime.now());
+
   @override
   void dispose() {
     _horizontal.dispose();
@@ -61,7 +64,9 @@ class _WeekBoardState extends State<WeekBoard> {
     void revealVertical() {
       if (!mounted || _revealOccurrenceKey != target.key) return;
       final controller =
-          _columns[target.date == null
+          _columns[target.task.schedule == TaskSchedule.week
+              ? 'weekly'
+              : target.date == null
               ? 'unscheduled'
               : '${target.date!.weekday}'];
       if (controller?.hasClients ?? false) controller!.jumpTo(0);
@@ -92,7 +97,10 @@ class _WeekBoardState extends State<WeekBoard> {
   Widget build(BuildContext context) {
     final items = widget.items;
     final withUnscheduled = widget.includeUnscheduled;
+    final withWeekly =
+        widget.onAddWeekly != null || items.any((item) => item.isWeekTask);
     final days = <DateTime?>[
+      if (withWeekly) null,
       if (withUnscheduled) null,
       ...supportedWeekDays(widget.week),
     ];
@@ -100,19 +108,21 @@ class _WeekBoardState extends State<WeekBoard> {
     return LayoutBuilder(
       builder: (context, bounds) {
         final width = ((bounds.maxWidth - (count - 1) * 12) / count).clamp(
-          220.0,
+          200.0,
           double.infinity,
         );
         final query = widget.query.trim();
-        int columnOf(TaskOccurrence item) =>
-            days.indexWhere((date) => DateUtils.isSameDay(date, item.date));
-        final candidates = items
-            .where(
-              (item) =>
-                  item.task.schedule != TaskSchedule.week &&
-                  columnOf(item) >= 0,
-            )
-            .toList();
+        int columnOf(TaskOccurrence item) {
+          if (item.isWeekTask) return withWeekly ? 0 : -1;
+          if (item.date == null) {
+            return withUnscheduled ? (withWeekly ? 1 : 0) : -1;
+          }
+          return days.indexWhere(
+            (date) => date != null && DateUtils.isSameDay(date, item.date),
+          );
+        }
+
+        final candidates = items.where((item) => columnOf(item) >= 0).toList();
         TaskOccurrence? reveal;
         var shouldReveal = false;
         if (query.isNotEmpty) {
@@ -188,9 +198,12 @@ class _WeekBoardState extends State<WeekBoard> {
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   final date = days[index];
+                  final weekly = withWeekly && index == 0;
                   final dayItems = items
                       .where(
-                        (item) => date == null
+                        (item) => weekly
+                            ? item.isWeekTask
+                            : date == null
                             ? item.task.schedule == TaskSchedule.unscheduled
                             : item.task.schedule == TaskSchedule.day &&
                                   DateUtils.isSameDay(item.date, date),
@@ -202,12 +215,19 @@ class _WeekBoardState extends State<WeekBoard> {
                   if (target > 0) dayItems.insert(0, dayItems.removeAt(target));
                   return SizedBox(
                     key: ValueKey(
-                      date == null
+                      weekly
+                          ? 'board-weekly'
+                          : date == null
                           ? 'board-unscheduled'
                           : 'board-${dateKey(date)}',
                     ),
                     width: width,
-                    child: _boardColumn(context, date, dayItems),
+                    child: _boardColumn(
+                      context,
+                      date,
+                      dayItems,
+                      weekly: weekly,
+                    ),
                   );
                 },
               ),
@@ -234,13 +254,31 @@ class _WeekBoardState extends State<WeekBoard> {
   Widget _boardColumn(
     BuildContext context,
     DateTime? date,
-    List<TaskOccurrence> items,
-  ) => DragTarget<TaskOccurrence>(
-    onWillAcceptWithDetails: (details) =>
-        date != null || !details.data.task.repeats,
+    List<TaskOccurrence> items, {
+    bool weekly = false,
+  }) => DragTarget<TaskOccurrence>(
+    onWillAcceptWithDetails: (details) => weekly
+        ? !details.data.task.repeats
+        : date != null || !details.data.task.repeats,
     onAcceptWithDetails: (details) async {
       try {
-        await widget.workspace.moveOccurrence(details.data, date);
+        final task = details.data.task;
+        if (weekly) {
+          await widget.workspace.saveTask(
+            task.copyWith(
+              schedule: TaskSchedule.week,
+              plannedDate: widget.week,
+              clearTime: true,
+              clearReminder: true,
+            ),
+          );
+        } else if (task.schedule == TaskSchedule.week && date != null) {
+          await widget.workspace.saveTask(
+            task.copyWith(schedule: TaskSchedule.day, plannedDate: date),
+          );
+        } else {
+          await widget.workspace.moveOccurrence(details.data, date);
+        }
       } catch (error) {
         if (context.mounted) showFailure(context, error);
       }
@@ -251,42 +289,31 @@ class _WeekBoardState extends State<WeekBoard> {
           : const Duration(milliseconds: 160),
       decoration: BoxDecoration(
         color: candidates.isNotEmpty
-            ? const Color(0xFFEAF0FF)
-            : Colors.transparent,
+            ? PlanivroColors.blueSoft
+            : const Color(0xFFF0F1EE),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (date != null)
-            _dayHeading(date, items.length)
-          else
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Без даты',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                Text(
-                  '${items.length}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: PlanivroColors.muted,
-                  ),
-                ),
-                _addToColumn(null),
-              ],
-            ),
+          WeekColumnHeader(
+            date: date,
+            weekly: weekly,
+            count: items.length,
+            onAdd: weekly ? widget.onAddWeekly : () => widget.onAdd(date),
+          ),
           const SizedBox(height: 12),
           Expanded(
             child: ListView.separated(
               controller: _columns.putIfAbsent(
-                date == null ? 'unscheduled' : '${date.weekday}',
+                weekly
+                    ? 'weekly'
+                    : date == null
+                    ? 'unscheduled'
+                    : '${date.weekday}',
                 ScrollController.new,
               ),
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, 88),
               itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
@@ -315,71 +342,4 @@ class _WeekBoardState extends State<WeekBoard> {
       ),
     ),
   );
-
-  Widget _addToColumn(DateTime? date) => IconButton(
-    key: ValueKey(date == null ? 'add-unscheduled' : 'add-${dateKey(date)}'),
-    tooltip: date == null
-        ? 'Добавить задачу без даты'
-        : 'Добавить на ${DateFormat('d MMMM', 'ru').format(date)}',
-    onPressed: () => widget.onAdd(date),
-    icon: const Icon(Icons.add, size: 20),
-  );
-  Widget _dayHeading(DateTime date, int count) {
-    final today = DateUtils.isSameDay(date, _today);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 44,
-            decoration: BoxDecoration(
-              color: today ? PlanivroColors.blue : Colors.white,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              '${date.day}',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: today ? Colors.white : PlanivroColors.ink,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  DateFormat('EEEE', 'ru').format(date),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  today ? 'Сегодня' : DateFormat('MMMM', 'ru').format(date),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: today ? PlanivroColors.blue : PlanivroColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            '$count',
-            style: const TextStyle(fontSize: 13, color: PlanivroColors.muted),
-          ),
-          _addToColumn(date),
-        ],
-      ),
-    );
-  }
 }

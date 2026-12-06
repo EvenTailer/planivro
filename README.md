@@ -12,7 +12,7 @@ docs/      Architecture, API contract, and release documentation
 
 The application uses a feature-based architecture. Authentication, tasks, notes, search, settings, and owner administration own their presentation and data code. Shared infrastructure lives in `app/lib/core`, and reusable interface components live in `app/lib/shared/ui`.
 
-The architecture supports multiple accounts with separate personal data and cross-device sync. The PHP API implements registration, sessions, account isolation and audited `owner` administration. Connecting these capabilities to the native Flutter interface remains necessary; local workspace selection does not authenticate an account.
+The architecture supports multiple accounts with separate personal data and cross-device sync. The PHP API implements registration, sessions, account isolation and audited `owner` administration. Native profile, sign-in, verification/recovery and protected sessions now connect to the API. Account switching preserves separate local stores; guest workspace selection is not authentication.
 
 See [the architecture document](docs/architecture.md) for boundaries, dependency rules, and offline-first requirements.
 
@@ -20,7 +20,7 @@ See [the architecture document](docs/architecture.md) for boundaries, dependency
 
 The first local Flutter application is being implemented in `app/`: tasks, weekly planning, user-created lists, and rich-text notes backed by SQLite. This is an early development version, not a production release.
 
-The native app is still an offline local workspace. Its mutation queue does not upload data. The [server API](server/README.md) now provides authentication, owner policies, content history and a revision-based sync protocol, but native account/session/sync integration and deployment are pending. System reminders, signed online updates and full-system backup recovery remain unimplemented.
+The native app supports offline editing, colored priorities, task/note filters, modal task creation and server-backed accounts. Its mutation queue does not upload content yet. The [server API](server/README.md) now provides authentication, owner policies, content history and a revision-based sync protocol, with native account/session integration verified against the local development stack. Content sync integration and hosting deployment remain pending. System reminders, signed online updates and full-system backup recovery remain unimplemented.
 
 ## Interactive design prototype
 

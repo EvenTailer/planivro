@@ -8,6 +8,9 @@ import '../../../shared/ui/planivro_colors.dart';
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import 'note_formatting_toolbar.dart';
+import '../domain/note_query.dart';
+import 'note_filters.dart';
+import 'notes_list_pane.dart';
 
 class NotesView extends StatefulWidget {
   const NotesView({
@@ -40,6 +43,7 @@ class NotesViewState extends State<NotesView> {
   int _pending = 0;
   String _lastSnapshot = '';
   Future<void> _tail = Future.value();
+  NoteQuery _query = const NoteQuery();
 
   @override
   void initState() {
@@ -164,13 +168,7 @@ class NotesViewState extends State<NotesView> {
 
   @override
   Widget build(BuildContext context) {
-    final notes = widget.workspace.notes
-        .where(
-          (n) => '${n.title} ${n.plainText}'.toLowerCase().contains(
-            widget.search.toLowerCase(),
-          ),
-        )
-        .toList();
+    final notes = _query.apply(widget.workspace.notes, search: widget.search);
     if (widget.workspace.notes.isEmpty) {
       return EmptyState(
         icon: Icons.edit_note_outlined,
@@ -183,61 +181,43 @@ class NotesViewState extends State<NotesView> {
         ),
       );
     }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final narrow = constraints.maxWidth < 700;
-        final list = ListView.separated(
-          padding: const EdgeInsets.only(right: 12, bottom: 16),
-          itemCount: notes.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 6),
-          itemBuilder: (_, index) {
-            final note = notes[index];
-            return Material(
-              color: note.id == widget.selectedId
-                  ? const Color(0xFFE5ECFF)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                selected: note.id == widget.selectedId,
-                title: Text(
-                  note.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  note.plainText.trim().isEmpty
-                      ? 'Пустая заметка'
-                      : note.plainText.trim(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                onTap: () => _select(note.id),
-              ),
-            );
-          },
-        );
-        if (narrow && _note == null) return list;
-        return Row(
-          children: [
-            if (!narrow) SizedBox(width: 230, child: list),
-            if (!narrow) const VerticalDivider(width: 25),
-            Expanded(
-              child: _note == null
-                  ? const EmptyState(
-                      icon: Icons.description_outlined,
-                      title: 'Выберите заметку',
-                      message: 'Ваши заметки находятся слева.',
-                    )
-                  : _document(narrow),
-            ),
-          ],
-        );
-      },
+    return Column(
+      children: [
+        NoteFilters(
+          query: _query,
+          resultCount: notes.length,
+          onChanged: (query) => setState(() => _query = query),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 700;
+              final list = NotesListPane(
+                notes: notes,
+                selectedId: widget.selectedId,
+                onSelected: _select,
+              );
+              if (narrow && _note == null) return list;
+              return Row(
+                children: [
+                  if (!narrow) SizedBox(width: 230, child: list),
+                  if (!narrow) const VerticalDivider(width: 25),
+                  Expanded(
+                    child: _note == null
+                        ? const EmptyState(
+                            icon: Icons.description_outlined,
+                            title: 'Выберите заметку',
+                            message: 'Ваши заметки находятся слева.',
+                          )
+                        : _document(narrow),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 

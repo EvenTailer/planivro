@@ -1,8 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../app/workspace/workspace_controller.dart';
+import '../../../shared/ui/planivro_colors.dart';
 import '../domain/calendar_bounds.dart';
+import '../domain/task_models.dart';
 
 class WeekNavigation extends StatelessWidget {
   const WeekNavigation({
@@ -19,7 +20,6 @@ class WeekNavigation extends StatelessWidget {
       initialDate: clampToSupportedDate(week),
       firstDate: firstSupportedDate,
       lastDate: lastSupportedDate,
-      initialEntryMode: DatePickerEntryMode.input,
       helpText: 'Любая дата нужной недели',
       confirmText: 'Показать неделю',
     );
@@ -27,50 +27,90 @@ class WeekNavigation extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          IconButton(
-            tooltip: 'Предыдущая неделя',
-            onPressed: isSupportedDate(addCalendarDays(week, -7))
-                ? () => onChanged(addCalendarDays(week, -7))
-                : null,
-            icon: const Icon(Icons.chevron_left),
-          ),
-          Expanded(
-            child: Text(
-              '${DateFormat('d MMM', 'ru').format(week)} — ${DateFormat('d MMM yyyy', 'ru').format(clampToSupportedDate(addCalendarDays(week, 6)))}',
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) {
+    final end = clampToSupportedDate(addCalendarDays(week, 6));
+    final compact = MediaQuery.sizeOf(context).width < 700;
+    final range = compact
+        ? '${DateFormat('d.M', 'ru').format(week)} — ${DateFormat('d.M.yyyy', 'ru').format(end)}'
+        : '${DateFormat('d MMM', 'ru').format(week)} — ${DateFormat('d MMM yyyy', 'ru').format(end)}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Row(
+          children: [
+            IconButton.outlined(
+              tooltip: 'Предыдущая неделя',
+              onPressed: isSupportedDate(addCalendarDays(week, -7))
+                  ? () => onChanged(addCalendarDays(week, -7))
+                  : null,
+              style: _arrowStyle,
+              icon: const Icon(Icons.chevron_left_rounded, size: 26),
             ),
-          ),
-          IconButton(
-            tooltip: 'Следующая неделя',
-            onPressed: isSupportedDate(addCalendarDays(week, 7))
-                ? () => onChanged(addCalendarDays(week, 7))
-                : null,
-            icon: const Icon(Icons.chevron_right),
-          ),
-        ],
+            const SizedBox(width: 4),
+            Expanded(
+              child: Tooltip(
+                message: 'Выбрать неделю',
+                child: OutlinedButton(
+                  onPressed: () => _choose(context),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_month_outlined,
+                        size: 18,
+                        color: PlanivroColors.blue,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          range,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          semanticsLabel:
+                              'Неделя с ${DateFormat('d MMMM yyyy', 'ru').format(week)}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton.outlined(
+              tooltip: 'Следующая неделя',
+              onPressed: isSupportedDate(addCalendarDays(week, 7))
+                  ? () => onChanged(addCalendarDays(week, 7))
+                  : null,
+              style: _arrowStyle,
+              icon: const Icon(Icons.chevron_right_rounded, size: 26),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: 'Эта неделя',
+              onPressed: () => onChanged(weekStart(DateTime.now())),
+              icon: const Icon(
+                Icons.today_outlined,
+                color: PlanivroColors.blue,
+                size: 21,
+              ),
+            ),
+          ],
+        ),
       ),
-      Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          TextButton.icon(
-            onPressed: () => _choose(context),
-            icon: const Icon(Icons.calendar_month_outlined, size: 18),
-            label: const Text('Выбрать неделю'),
-          ),
-          TextButton(
-            onPressed: () => onChanged(weekStart(DateTime.now())),
-            child: const Text('Эта неделя'),
-          ),
-        ],
-      ),
-    ],
+    );
+  }
+
+  ButtonStyle get _arrowStyle => IconButton.styleFrom(
+    minimumSize: const Size(48, 48),
+    backgroundColor: Colors.white,
+    foregroundColor: PlanivroColors.blue,
   );
 }

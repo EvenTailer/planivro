@@ -12,12 +12,16 @@ final class TaskValidator
     {
         Values::fields($data, [
             'id', 'title', 'listId', 'schedule', 'plannedDate', 'recurrence',
-            'completed', 'noteId', 'scheduledTime', 'reminderAt', 'updatedAt',
+            'completed', 'priority', 'noteId', 'scheduledTime', 'reminderAt', 'updatedAt',
         ], ['id', 'title', 'schedule', 'recurrence', 'completed']);
         if (($data['id'] ?? null) !== $id || !is_bool($data['completed'])) {
             Values::invalid('Invalid task identity or completion state.');
         }
         $schedule = $data['schedule'];
+        $priority = array_key_exists('priority', $data) ? $data['priority'] : 'none';
+        if (!in_array($priority, ['none', 'low', 'medium', 'high'], true)) {
+            Values::invalid('Invalid task priority.');
+        }
         if (!in_array($schedule, ['unscheduled', 'day', 'week'], true)) {
             Values::invalid('Invalid task schedule.');
         }
@@ -49,6 +53,7 @@ final class TaskValidator
             'listId' => $data['listId'] ?? null, 'schedule' => $schedule,
             'plannedDate' => $date, 'recurrence' => $rule,
             'completed' => $rule['frequency'] === 'none' ? $data['completed'] : false,
+            'priority' => $priority,
             'noteId' => $data['noteId'] ?? null, 'scheduledTime' => $time,
             'reminderAt' => $reminder, 'updatedAt' => $data['updatedAt'] ?? null,
         ];

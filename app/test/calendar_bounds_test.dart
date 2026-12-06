@@ -8,7 +8,6 @@ import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/features/tasks/domain/calendar_bounds.dart';
 import 'package:planivro/features/tasks/domain/task_validation.dart';
-import 'package:planivro/features/tasks/presentation/quick_task_composer.dart';
 import 'package:planivro/features/tasks/presentation/task_card.dart';
 import 'package:planivro/features/tasks/presentation/task_dialog.dart';
 import 'package:planivro/features/tasks/presentation/task_repeat_dialog.dart';
@@ -32,6 +31,7 @@ Widget calendarHost(Widget child) => MaterialApp(
 Future<void> closeCalendar(WidgetTester tester, DateTime expected) async {
   final dialog = tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
   expect(dialog.initialDate, expected);
+  expect(dialog.initialEntryMode, DatePickerEntryMode.calendar);
   expect(dialog.lastDate, lastSupportedDate);
   expect(tester.takeException(), isNull);
   Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
@@ -246,12 +246,6 @@ void main() {
                   child: const Text('Открыть задачу'),
                 ),
                 WeekNavigation(week: weekStart(date), onChanged: (_) {}),
-                QuickTaskComposer(
-                  workspace: workspace,
-                  week: weekStart(date),
-                  date: date,
-                  defaultSchedule: TaskSchedule.day,
-                ),
                 TaskCard(
                   workspace: workspace,
                   occurrence: TaskOccurrence(
@@ -274,7 +268,14 @@ void main() {
       await tester.tap(find.text(DateFormat('d MMMM yyyy', 'ru').format(date)));
       await tester.pumpAndSettle();
       await closeCalendar(tester, date);
-      final until = find.textContaining('Повторять до');
+      final repeatButton = find.widgetWithText(OutlinedButton, 'Каждый день');
+      await tester.ensureVisible(repeatButton);
+      await tester.tap(repeatButton);
+      await tester.pumpAndSettle();
+      final until = find.descendant(
+        of: find.byType(TaskRepeatDialog),
+        matching: find.textContaining('Повторять до'),
+      );
       await tester.ensureVisible(until);
       await tester.tap(until);
       await tester.pumpAndSettle();
@@ -282,29 +283,14 @@ void main() {
         tester,
         clampToSupportedDate(addCalendarDays(date, 30)),
       );
+      Navigator.of(tester.element(find.byType(TaskRepeatDialog))).pop();
+      await tester.pumpAndSettle();
       Navigator.of(tester.element(find.text('Изменить задачу'))).pop();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Выбрать неделю'));
+      await tester.tap(find.byTooltip('Выбрать неделю'));
       await tester.pumpAndSettle();
       await closeCalendar(tester, weekStart(date));
-
-      await tester.tap(find.byTooltip('Выбрать дату задачи'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Выбрать день…'));
-      await tester.pumpAndSettle();
-      await closeCalendar(tester, date);
-
-      await tester.tap(find.text('Каждый день').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Повторять до'));
-      await tester.pumpAndSettle();
-      await closeCalendar(
-        tester,
-        clampToSupportedDate(addCalendarDays(date, 30)),
-      );
-      Navigator.of(tester.element(find.byType(TaskRepeatDialog))).pop();
-      await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('Действия с задачей'));
       await tester.pumpAndSettle();

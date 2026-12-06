@@ -1,9 +1,7 @@
 # Planivro API
 
 A modular PHP API for the Windows/Android application's accounts and personal
-content. This is server code with integration tests, not a hosted deployment or a
-completed Flutter account interface. The native app still edits its local SQLite
-workspace and does not call these endpoints.
+content. The native account interface now calls these endpoints against the local development stack. Task/note content remains in local SQLite; the API has not been deployed to hosting.
 
 ## Implemented boundaries
 
@@ -83,8 +81,7 @@ Run `php bin/console.php mail:work` from the hosting CRON scheduler, normally on
 per minute. Verify real delivery, sender configuration and retry behavior on the
 hosting account before setting the mail-delivery flag. Development tests use an
 in-memory mail transport and send no email. Authentication email links keep tokens
-in fragments to avoid HTTP access logs; a native deep-link/account handler remains
-to be implemented. The API accepts the received token in a POST JSON body.
+in fragments to avoid HTTP access logs; native forms accept the pasted verification/reset link. OS-level deep-link routing remains to be implemented. The API accepts the received token in a POST JSON body.
 
 Owner actions require password/MFA reauthentication within the preceding five
 minutes. Owners can reset/revoke access, never retrieve existing passwords or
@@ -137,8 +134,7 @@ are recorded in [the audit report](../docs/reviews/solid-audit-2026-12-06.md).
 
 ## Remaining product work
 
-Flutter registration/login/recovery/MFA screens, platform-secure token storage,
-account switching with isolated local stores, enrollment of existing local data,
+Flutter registration/login/recovery/MFA, secure tokens and isolated account switching now connect to the API. Content enrollment of existing local data,
 sync leasing/server revision migration and client-side conflict resolution remain
 necessary before users can sign in and synchronize through the app. The legacy
 local outbox must not be uploaded directly as this API's `baseRevision`.

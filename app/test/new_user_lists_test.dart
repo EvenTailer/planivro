@@ -1,4 +1,5 @@
 import 'support/workspace_harness.dart';
+import 'support/task_modal_harness.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,20 +46,30 @@ void main() {
     await tester.tap(find.text('Поездка 2035').first);
     await settleWorkspace(tester, workspace);
 
-    await tester.tap(find.text('Добавить задачу').first);
+    await tester.tap(find.byType(FloatingActionButton));
     await settleWorkspace(tester, workspace);
 
     await tester.enterText(
       find.byType(TextField).last,
       'Купить дорожную сумку',
     );
-    await tester.tap(find.text('Добавить задачу').last);
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Добавить задачу').last,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Добавить задачу').last);
+    await settleWorkspace(tester, workspace);
+    await waitForWorkspaceUI(
+      tester,
+      () => taskModalTitle.evaluate().isEmpty,
+      description: 'first task saved',
+    );
     await settleWorkspace(tester, workspace);
     expect(find.text('Купить дорожную сумку'), findsOneWidget);
-    await tester.tap(find.text('Добавить задачу').first);
+    await tester.tap(find.byType(FloatingActionButton));
     await settleWorkspace(tester, workspace);
     await tester.enterText(find.byType(TextField).last, 'Билеты на 2035');
-    await tester.tap(find.text('В определённый день'));
+    await settleWorkspace(tester, workspace);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'День'));
     await settleWorkspace(tester, workspace);
     final currentDayCaption = tester
         .widgetList<Text>(find.byType(Text))
@@ -73,10 +84,18 @@ void main() {
     await tester.tap(find.byTooltip('Переключиться на ручной ввод'));
     await settleWorkspace(tester, workspace);
     await tester.enterText(find.byType(TextField).last, '15.06.2035');
-    await tester.tap(find.text('ОК'));
+    await tester.tap(find.text('ОК', findRichText: true).last);
     await settleWorkspace(tester, workspace);
 
-    await tester.tap(find.text('Добавить задачу').last);
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Добавить задачу').last,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Добавить задачу').last);
+    await waitForWorkspaceUI(
+      tester,
+      () => taskModalTitle.evaluate().isEmpty,
+      description: 'future task saved',
+    );
     await settleWorkspace(tester, workspace);
     expect(find.text('Билеты на 2035'), findsOneWidget);
     await tester.tap(find.text('Канбан'));

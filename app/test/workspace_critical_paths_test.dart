@@ -62,10 +62,7 @@ void main() {
           isNull,
           reason: 'Initial week must render without overflow',
         );
-        expect(
-          find.widgetWithText(FilledButton, 'Добавить задачу'),
-          findsOneWidget,
-        );
+        expect(find.byType(FloatingActionButton), findsOneWidget);
         expect(
           find.widgetWithText(OutlinedButton, 'Добавить заметку'),
           findsOneWidget,
@@ -112,7 +109,7 @@ void main() {
             }
           }
         }
-        await tester.tap(find.widgetWithText(FilledButton, 'Добавить задачу'));
+        await tester.tap(find.byType(FloatingActionButton));
         debugPrint('QA task composer opened at $size');
         await settleWorkspace(tester, workspace);
         await waitForWorkspaceUI(

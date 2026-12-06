@@ -9,6 +9,8 @@ import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/features/tasks/presentation/tasks_view.dart';
 import 'package:planivro/features/tasks/presentation/week_navigation.dart';
 
+import 'support/calendar_harness.dart';
+
 Widget host(Widget child) => MaterialApp(
   theme: planivroTheme(),
   locale: const Locale('ru'),
@@ -37,15 +39,9 @@ void main() {
         ),
       );
       await settle(tester);
-      await tester.tap(find.text('Выбрать неделю'));
+      await tester.tap(find.byTooltip('Выбрать неделю'));
       await settle(tester);
-      await tester.enterText(
-        find.descendant(
-          of: find.byType(DatePickerDialog),
-          matching: find.byType(TextField),
-        ),
-        '15.06.2035',
-      );
+      await tester.enterText(await calendarDateInput(tester), '15.06.2035');
       await tester.tap(find.text('Показать неделю'));
       await settle(tester);
       expect(selected, weekStart(DateTime(2035, 6, 15)));
@@ -55,7 +51,7 @@ void main() {
       await tester.tap(find.byTooltip('Предыдущая неделя'));
       await settle(tester);
       expect(selected, weekStart(DateTime(2035, 6, 15)));
-      await tester.tap(find.text('Эта неделя'));
+      await tester.tap(find.byTooltip('Эта неделя'));
       await settle(tester);
       expect(selected, weekStart(DateTime.now()));
       expect(tester.takeException(), isNull);
@@ -127,7 +123,7 @@ void main() {
         weekStart(sunday),
       );
       await tester.tap(
-        find.descendant(of: card, matching: find.text('Изменить')),
+        find.descendant(of: card, matching: find.text('Новая видимая задача')),
       );
       await settle(tester);
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -135,10 +131,18 @@ void main() {
       await tester.tap(find.text('Отмена'));
       await settle(tester);
       await tester.tap(
-        find.descendant(of: card, matching: find.text('Перенести')),
+        find.descendant(
+          of: card,
+          matching: find.byTooltip('Действия с задачей'),
+        ),
       );
       await settle(tester);
-      expect(find.text('На другой день…'), findsOneWidget);
+      expect(find.text('Перенести на день…'), findsOneWidget);
+      await tester.tap(find.text('Перенести на день…'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       debugPrint('navigation fixture: close');
       await tester.pumpWidget(const SizedBox.shrink());
@@ -173,15 +177,9 @@ void main() {
         ),
       );
       await settle(tester);
-      await tester.tap(find.text('Выбрать неделю'));
+      await tester.tap(find.byTooltip('Выбрать неделю'));
       await settle(tester);
-      await tester.enterText(
-        find.descendant(
-          of: find.byType(DatePickerDialog),
-          matching: find.byType(TextField),
-        ),
-        '15.06.2035',
-      );
+      await tester.enterText(await calendarDateInput(tester), '15.06.2035');
       await tester.tap(find.text('Показать неделю'));
       await settle(tester);
       await tester.tap(find.text('Список'));
@@ -289,18 +287,28 @@ void main() {
               .hitTestable(),
           findsOneWidget,
         );
-        expect(
-          find
-              .descendant(of: card, matching: find.text('Изменить'))
-              .hitTestable(),
-          findsOneWidget,
+        await tester.tap(
+          find.descendant(
+            of: card,
+            matching: find.text('Новая карточка в недельном списке'),
+          ),
         );
-        expect(
-          find
-              .descendant(of: card, matching: find.text('Перенести'))
-              .hitTestable(),
-          findsOneWidget,
+        await settle(tester);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tap(find.text('Отмена'));
+        await settle(tester);
+        await tester.tap(
+          find.descendant(
+            of: card,
+            matching: find.byTooltip('Действия с задачей'),
+          ),
         );
+        await settle(tester);
+        await tester.tap(find.text('Перенести на день…'));
+        await tester.pumpAndSettle();
+        expect(find.byType(DatePickerDialog), findsOneWidget);
+        Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.runAsync(workspace.flushPendingWrites);

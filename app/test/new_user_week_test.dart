@@ -1,10 +1,12 @@
 import 'support/workspace_harness.dart';
+import 'support/task_modal_harness.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
+import 'package:planivro/features/tasks/presentation/week_board.dart';
 
 void dumpScreen(WidgetTester tester, String stage) {
   final texts = tester
@@ -41,35 +43,44 @@ void main() {
     );
     await settleWorkspace(tester, workspace);
     dumpScreen(tester, 'initial');
-    final field = find.byKey(const ValueKey('quick-task-title'));
-    await tester.enterText(field, 'Подготовить план недели');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await settleWorkspace(tester, workspace);
+    await openTaskModal(tester);
+    await enterTaskModalTitle(tester, workspace, 'Подготовить план недели');
+    await submitTaskModal(tester, workspace, 1);
     expect(workspace.tasks.single.title, 'Подготовить план недели');
     dumpScreen(tester, 'weekly task created');
 
     await tester.tap(find.text('Подготовить план недели'));
     await settleWorkspace(tester, workspace);
     dumpScreen(tester, 'task opened');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Подготовить план недели'),
-      'Уточнить план недели',
-    );
-    await tester.tap(find.text('Сохранить'));
-    await settleWorkspace(tester, workspace);
+    await tester.enterText(taskModalTitle, 'Уточнить план недели');
+    await submitTaskModal(tester, workspace, 1);
     expect(workspace.tasks.single.title, 'Уточнить план недели');
-    await tester.tap(find.byTooltip('Выбрать дату задачи'));
-    await settleWorkspace(tester, workspace);
-    dumpScreen(tester, 'composer date menu');
-    await tester.tap(find.text('Завтра'));
-    await settleWorkspace(tester, workspace);
+    final saturday = addCalendarDays(weekStart(DateTime.now()), 5);
+    final addToSaturday = find.byKey(ValueKey('add-${dateKey(saturday)}'));
     for (var index = 1; index <= 21; index++) {
-      await tester.enterText(field, 'Субботнее дело $index');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await settleWorkspace(tester, workspace);
+      if (addToSaturday.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          addToSaturday,
+          300,
+          scrollable: find
+              .descendant(
+                of: find.byType(WeekBoard),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+      }
+      await tester.ensureVisible(addToSaturday);
+      await openTaskModal(tester, trigger: addToSaturday);
+      await enterTaskModalTitle(tester, workspace, 'Субботнее дело $index');
+      await submitTaskModal(tester, workspace, index + 1);
     }
     expect(workspace.tasks, hasLength(22));
-    dumpScreen(tester, '21 tasks tomorrow before scroll');
+    expect(
+      workspace.tasks.where((task) => task.plannedDate == saturday),
+      hasLength(21),
+    );
+    dumpScreen(tester, '21 Saturday tasks before scroll');
 
     await tester.ensureVisible(find.text('Список').first);
     await settleWorkspace(tester, workspace);
