@@ -11,7 +11,7 @@ class SyncStatusButton extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) => IconButton(
-      tooltip: controller.busy
+      tooltip: controller.showProgress
           ? 'Синхронизация…'
           : controller.error ??
                 (controller.conflicts.isNotEmpty
@@ -20,7 +20,7 @@ class SyncStatusButton extends StatelessWidget {
                     ? 'Ожидают отправки: ${controller.pendingCount}'
                     : 'Синхронизация с сервером'),
       onPressed: () => _showStatus(context),
-      icon: controller.busy
+      icon: controller.showProgress
           ? const SizedBox(
               width: 18,
               height: 18,
@@ -120,7 +120,9 @@ class SyncStatusButton extends StatelessWidget {
             child: const Text('Закрыть'),
           ),
           FilledButton(
-            onPressed: controller.busy ? null : controller.synchronize,
+            onPressed: controller.busy
+                ? null
+                : () => controller.synchronize(userInitiated: true),
             child: const Text('Повторить обмен'),
           ),
         ],

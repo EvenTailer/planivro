@@ -114,25 +114,50 @@ class _AccountPanelState extends State<AccountPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.person_outline, size: 24),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Аккаунт Planivro',
-                          style: Theme.of(context).textTheme.titleLarge,
+                  if (!widget.embedded || profile)
+                    Row(
+                      children: [
+                        const Icon(Icons.person_outline, size: 24),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Аккаунт Planivro',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                         ),
-                      ),
-                      if (!widget.embedded)
-                        IconButton(
-                          tooltip: 'Закрыть',
-                          onPressed: busy ? null : () => Navigator.pop(context),
-                          icon: const Icon(Icons.close),
-                        ),
-                    ],
-                  ),
+                        if (!widget.embedded)
+                          IconButton(
+                            tooltip: 'Закрыть',
+                            onPressed: busy
+                                ? null
+                                : () => Navigator.pop(context),
+                            icon: const Icon(Icons.close),
+                          ),
+                      ],
+                    ),
                   const SizedBox(height: 20),
+                  if (widget.embedded &&
+                      !profile &&
+                      (_mode == AccountFormMode.signIn ||
+                          _mode == AccountFormMode.register)) ...[
+                    SegmentedButton<AccountFormMode>(
+                      segments: const [
+                        ButtonSegment(
+                          value: AccountFormMode.signIn,
+                          label: Text('Вход'),
+                        ),
+                        ButtonSegment(
+                          value: AccountFormMode.register,
+                          label: Text('Регистрация'),
+                        ),
+                      ],
+                      selected: {_mode},
+                      onSelectionChanged: busy
+                          ? null
+                          : (value) => setState(() => _mode = value.single),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                   if (account.notice != null) ...[
                     Text(account.notice!),
                     const SizedBox(height: 16),

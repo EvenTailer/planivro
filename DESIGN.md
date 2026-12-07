@@ -1,5 +1,19 @@
 # Planivro — creative week
 
+## Startup and quiet status, 2026-12-07
+
+The welcome screen keeps the existing Manrope, vector mark and palette, following
+Unslop polish guidance (Damir Sokolovsky, attribution below). The startup mark
+fades and rises by 12px during one 850ms entrance, then reveals the actual screen;
+disabled motion skips the entrance. Initialization stays mounted underneath it.
+Signed-out users see a responsive sign-in/registration panel, with a quiet weekly
+motif on spacious screens. The same form state survives keyboard and layout
+changes. Saved authenticated sessions continue to their workspace.
+
+Background synchronization uses a stable cloud action. Progress animation belongs
+to an explicit retry; errors, conflicts and pending changes retain visible status.
+Creating a task in an already-visible day keeps the board's horizontal position.
+
 ## Android interaction and rendering, 2026-12-07
 
 Following Unslop polish guidance (Damir Sokolovsky, attribution below), Android

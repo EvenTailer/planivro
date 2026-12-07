@@ -54,7 +54,7 @@ class SyncEngine {
       await _prepareApply();
       await store.applyPage(page);
       more = page['hasMore'] as bool;
-      await onApplied();
+      if ((page['changes'] as List).isNotEmpty) await onApplied();
     }
   }
 

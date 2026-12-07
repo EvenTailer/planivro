@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/planivro_theme.dart';
-import '../../../shared/ui/planivro_brand.dart';
 import '../../settings/presentation/settings_controller.dart';
 import 'account_controller.dart';
-import 'account_dialog.dart';
+import 'welcome_screen.dart';
 
 /// Production access is authenticated; local review is an explicit build option.
 class WorkspaceAccessGate extends StatelessWidget {
@@ -36,27 +35,7 @@ class WorkspaceAccessGate extends StatelessWidget {
           dark: true,
           appearanceId: settings.appearanceId,
         ),
-        home: Scaffold(
-          body: SafeArea(
-            child: Column(
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 24, bottom: 8),
-                  child: SizedBox(width: 200, child: PlanivroBrand()),
-                ),
-                Expanded(
-                  child: Center(
-                    child: AccountPanel(
-                      embedded: true,
-                      account: account,
-                      beforeIdentityChange: () async => true,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        home: WelcomeScreen(account: account),
       );
     },
   );

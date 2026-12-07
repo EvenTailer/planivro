@@ -40,7 +40,6 @@ class WeekBoard extends StatefulWidget {
 class _WeekBoardState extends State<WeekBoard> {
   final _horizontal = ScrollController();
   final _columns = <String, ScrollController>{};
-  final _revealKey = GlobalKey();
   String? _revealOccurrenceKey;
   String? _lastRequest;
   String? _positionedWeek;
@@ -119,23 +118,24 @@ class _WeekBoardState extends State<WeekBoard> {
           !_horizontal.hasClients) {
         return;
       }
-      _horizontal.jumpTo(
-        (column * (width + 12)).clamp(
-          0.0,
-          _horizontal.position.maxScrollExtent,
-        ),
-      );
-      final controller =
-          _columns[target.date == null
-              ? 'unscheduled'
-              : '${target.date!.weekday}'];
-      if (controller?.hasClients ?? false) controller!.jumpTo(0);
+      final left = column * (width + 12);
+      final position = _horizontal.position;
+      final right = left + width;
+      final offset = left < position.pixels
+          ? left
+          : right > position.pixels + position.viewportDimension
+          ? right - position.viewportDimension
+          : position.pixels;
+      if ((offset - position.pixels).abs() > .5) {
+        _horizontal.jumpTo(offset.clamp(0.0, position.maxScrollExtent));
+      }
       void revealCard() {
         if (!mounted || _revealOccurrenceKey != target.key) return;
-        final targetContext = _revealKey.currentContext;
-        if (targetContext != null) {
-          Scrollable.ensureVisible(targetContext, alignment: 0);
-        }
+        final controller =
+            _columns[target.date == null
+                ? 'unscheduled'
+                : '${target.date!.weekday}'];
+        if (controller?.hasClients ?? false) controller!.jumpTo(0);
       }
 
       revealCard();
@@ -404,12 +404,7 @@ class _WeekBoardState extends State<WeekBoard> {
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final card = KeyedSubtree(
-                    key: items[index].key == _revealOccurrenceKey
-                        ? _revealKey
-                        : null,
-                    child: _card(items[index]),
-                  );
+                  final card = _card(items[index]);
                   return LongPressDraggable<TaskOccurrence>(
                     data: items[index],
                     delay: const Duration(milliseconds: 220),

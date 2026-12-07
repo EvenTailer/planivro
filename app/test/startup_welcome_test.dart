@@ -1,0 +1,112 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:planivro/app/startup_transition.dart';
+import 'package:planivro/features/auth/presentation/workspace_access_gate.dart';
+import 'package:planivro/features/settings/presentation/settings_controller.dart';
+
+import 'support/auth_fakes.dart';
+
+void main() {
+  testWidgets(
+    'brand appears once before content, and reduced motion skips the entrance',
+    (tester) async {
+      final settings = SettingsController();
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(
+        StartupTransition(
+          settings: settings,
+          child: const MaterialApp(home: Text('Ready')),
+        ),
+      );
+      expect(find.byKey(const ValueKey('startup-brand')), findsOneWidget);
+      expect(find.text('Ready').hitTestable(), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.text('Ready'), findsOneWidget);
+      await tester.pumpWidget(
+        StartupTransition(
+          settings: settings,
+          child: const MaterialApp(home: Text('Still ready')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('startup-brand')), findsNothing);
+      expect(find.text('Still ready'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      settings.motionEnabled = false;
+      await tester.pumpWidget(
+        StartupTransition(
+          settings: settings,
+          child: const MaterialApp(home: Text('Reduced')),
+        ),
+      );
+      expect(find.text('Reduced'), findsOneWidget);
+      expect(find.byKey(const ValueKey('startup-brand')), findsNothing);
+    },
+  );
+
+  for (final size in [
+    const Size(1200, 900),
+    const Size(840, 1260),
+    const Size(390, 844),
+  ]) {
+    testWidgets('welcome supports sign-in and real registration at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final transport = FakeAuthTransport((call) => {'accepted': true});
+      final account = authController(transport, FakeAccountVault());
+      final settings = SettingsController();
+      await account.initialize();
+      addTearDown(account.dispose);
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(
+        WorkspaceAccessGate(
+          account: account,
+          settings: settings,
+          child: const MaterialApp(home: Text('Private')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Private'), findsNothing);
+      expect(find.textContaining('владельца'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Войти'), findsOneWidget);
+      final email = find.widgetWithText(TextFormField, 'Электронная почта');
+      await tester.enterText(email, 'draft@example.com');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(email).controller!.text,
+        'draft@example.com',
+      );
+      tester.view.viewInsets = const FakeViewPadding();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Регистрация'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Электронная почта'),
+        'new@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('registration-display-name')),
+        'Новый пользователь',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Пароль'),
+        'test password',
+      );
+      final submit = find.widgetWithText(FilledButton, 'Зарегистрироваться');
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(transport.calls.single.path, 'auth/register');
+      expect(transport.calls.single.body['email'], 'new@example.com');
+      expect(transport.calls.single.body.containsKey('role'), isFalse);
+      expect(find.text('Private'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

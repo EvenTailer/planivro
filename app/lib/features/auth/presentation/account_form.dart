@@ -156,9 +156,16 @@ class _AccountFormState extends State<AccountForm> {
         children: [
           Text(title, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          const Text(
-            'Войдите, чтобы открыть своё пространство. Данные каждого аккаунта хранятся отдельно.',
-          ),
+          Text(switch (mode) {
+            AccountFormMode.signIn =>
+              'Продолжите свои планы на любом устройстве.',
+            AccountFormMode.register =>
+              'Создайте личное пространство для задач и заметок.',
+            AccountFormMode.verify => 'Подтвердите адрес по ссылке из письма.',
+            AccountFormMode.recover =>
+              'Отправим инструкции на почту вашего аккаунта.',
+            AccountFormMode.reset => 'Задайте новый пароль для входа.',
+          }),
           const SizedBox(height: 24),
           if (hasEmail) ...[
             TextFormField(
@@ -246,10 +253,7 @@ class _AccountFormState extends State<AccountForm> {
           if (mode == AccountFormMode.signIn) ...[
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: const Text('Код аутентификатора'),
-              subtitle: const Text(
-                'Для аккаунта владельца с настроенной защитой',
-              ),
+              title: const Text('Двухэтапный вход'),
               children: [
                 TextFormField(
                   controller: _totp,
