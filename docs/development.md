@@ -1,6 +1,8 @@
 # Windows and Android development
 
-Ordinary builds require sign-in (`PLANIVRO_LOCAL_REVIEW` defaults to false). For the owner's local testing only, a separate build may explicitly use `--dart-define=PLANIVRO_LOCAL_REVIEW=true`; its sidebar is labelled as local review. Keep this artifact separate from ordinary releases and restore the generated configuration to false after review builds. Runtime `--review-database` does not bypass authentication. The normal entry reuses registration/recovery and requires a configured API endpoint; this UI increment does not deploy a server.
+User builds connect exclusively to `https://api.gramilya.xyz/v1`, require sign-in and hide connection settings. Saved sessions for another server require a new sign-in; their local databases are preserved. Existing sessions for the production server retain their workspace identity. Release/profile builds ignore developer URL and anonymous-review flags. Runtime `--review-database` does not bypass authentication.
+
+Debug builds may explicitly enable `--dart-define=PLANIVRO_DEVELOPER_TOOLS=true` to expose connection settings and honor `PLANIVRO_API_URL`. Anonymous local review additionally requires `--dart-define=PLANIVRO_LOCAL_REVIEW=true`; neither flag enables this in release builds. These switches are development tools, not owner authorization. Client content synchronization remains unconnected.
 
 ## Toolchain baseline
 

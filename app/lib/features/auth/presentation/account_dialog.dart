@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/client_configuration.dart';
+
 import 'account_controller.dart';
 import 'account_form.dart';
 import 'account_messages.dart';
@@ -56,6 +58,7 @@ class _AccountPanelState extends State<AccountPanel> {
   }
 
   Future<bool> _configure() async {
+    if (!developerToolsEnabled) return true;
     if (widget.account.user != null ||
         widget.account.server?.toString() == _server.text.trim()) {
       return true;
@@ -195,65 +198,67 @@ class _AccountPanelState extends State<AccountPanel> {
                           setState(() => _working = value),
                       onModeChanged: (mode) => setState(() => _mode = mode),
                     ),
-                  const SizedBox(height: 20),
-                  const Divider(),
-                  ExpansionTile(
-                    key: ValueKey(account.server == null),
-                    tilePadding: EdgeInsets.zero,
-                    initiallyExpanded: account.server == null,
-                    title: const Text('Настройки подключения'),
-                    subtitle: Text(
-                      account.server?.host ?? 'Укажите сервер для входа',
-                    ),
-                    children: [
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _server,
-                        enabled: user == null && !busy,
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Адрес API',
-                          hintText: 'https://example.com/v1',
-                        ),
+                  if (developerToolsEnabled) ...[
+                    const SizedBox(height: 20),
+                    const Divider(),
+                    ExpansionTile(
+                      key: ValueKey(account.server == null),
+                      tilePadding: EdgeInsets.zero,
+                      initiallyExpanded: account.server == null,
+                      title: const Text('Настройки подключения'),
+                      subtitle: Text(
+                        account.server?.host ?? 'Укажите сервер для входа',
                       ),
-                      const SizedBox(height: 12),
-                      if (user == null)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: OutlinedButton(
-                            onPressed: busy ? null : _configure,
-                            child: const Text('Сохранить адрес'),
+                      children: [
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _server,
+                          enabled: user == null && !busy,
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          decoration: const InputDecoration(
+                            labelText: 'Адрес API',
+                            hintText: 'https://example.com/v1',
                           ),
                         ),
-                      if (account.server?.host == '127.0.0.1' ||
-                          account.server?.host == 'localhost') ...[
                         const SizedBox(height: 12),
-                        const Text(
-                          'Локальная проверка: сервер запущен на этом компьютере. Данные никуда не публикуются.',
-                        ),
-                        if (const String.fromEnvironment(
-                              'PLANIVRO_MAIL_VIEWER_URL',
-                            ) !=
-                            '') ...[
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: () => Clipboard.setData(
-                              const ClipboardData(
-                                text: String.fromEnvironment(
-                                  'PLANIVRO_MAIL_VIEWER_URL',
+                        if (user == null)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton(
+                              onPressed: busy ? null : _configure,
+                              child: const Text('Сохранить адрес'),
+                            ),
+                          ),
+                        if (account.server?.host == '127.0.0.1' ||
+                            account.server?.host == 'localhost') ...[
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Локальная проверка: сервер запущен на этом компьютере. Данные никуда не публикуются.',
+                          ),
+                          if (const String.fromEnvironment(
+                                'PLANIVRO_MAIL_VIEWER_URL',
+                              ) !=
+                              '') ...[
+                            const SizedBox(height: 8),
+                            TextButton.icon(
+                              onPressed: () => Clipboard.setData(
+                                const ClipboardData(
+                                  text: String.fromEnvironment(
+                                    'PLANIVRO_MAIL_VIEWER_URL',
+                                  ),
                                 ),
                               ),
+                              icon: const Icon(Icons.copy_outlined, size: 18),
+                              label: const Text(
+                                'Скопировать адрес тестовой почты',
+                              ),
                             ),
-                            icon: const Icon(Icons.copy_outlined, size: 18),
-                            label: const Text(
-                              'Скопировать адрес тестовой почты',
-                            ),
-                          ),
+                          ],
                         ],
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
                   if (_serverError != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),

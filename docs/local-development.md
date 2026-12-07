@@ -68,11 +68,11 @@ Repeat setup preserves keys, credentials and existing content.
 
 ```powershell
 Set-Location app
-flutter run -d windows --dart-define=PLANIVRO_API_URL=http://127.0.0.1:18765/v1
+flutter run -d windows --dart-define=PLANIVRO_DEVELOPER_TOOLS=true --dart-define=PLANIVRO_API_URL=http://127.0.0.1:18765/v1
 ```
 
-The default production build has no hardcoded server address. Configure it through
-the profile connection settings or supply the build-time URL. HTTPS is required
+User builds pin `https://api.gramilya.xyz/v1` and hide connection settings. Only an
+explicit developer debug build accepts an alternate endpoint. HTTPS is required
 for remote addresses; plaintext HTTP is restricted to loopback development.
 
 Use Profile to sign in/register, verify a message, recover access, inspect/revoke

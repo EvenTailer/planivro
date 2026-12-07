@@ -8,14 +8,13 @@ import 'features/administration/presentation/administration_dialog.dart';
 import 'app/workspace/account_workspace_controller.dart';
 import 'app/workspace/workspace_factory.dart';
 import 'core/network/json_api.dart';
+import 'core/network/client_configuration.dart';
 import 'core/security/native_secure_session_store.dart';
 import 'features/auth/data/auth_api.dart';
 import 'features/auth/data/secure_account_vault.dart';
 import 'features/auth/presentation/account_controller.dart';
 import 'features/auth/presentation/account_dialog.dart';
 import 'features/auth/presentation/workspace_access_gate.dart';
-
-const _localReview = bool.fromEnvironment('PLANIVRO_LOCAL_REVIEW');
 
 void main(List<String> arguments) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,12 +39,17 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
   late final _transport = NativeJsonApi();
   late final _account = AccountController(
     api: AuthApi(_transport),
-    vault: SecureAccountVault(NativeSecureSessionStore()),
-    initialServerUrl: const String.fromEnvironment('PLANIVRO_API_URL'),
+    vault: SecureAccountVault(
+      NativeSecureSessionStore(),
+      requiredServer: developerToolsEnabled
+          ? null
+          : Uri.parse(productionApiUrl),
+    ),
+    initialServerUrl: clientApiUrl,
   );
   late final _workspaces = AccountWorkspaceController(
     account: _account,
-    allowLocalWorkspace: _localReview,
+    allowLocalWorkspace: localReviewEnabled,
     openWorkspace: (id) => WorkspaceFactory.open(
       accountId: id,
       databasePath: widget.databasePath == null
@@ -88,7 +92,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
           ready:
               snapshot.connectionState == ConnectionState.done &&
               !snapshot.hasError,
-          allowLocalReview: _localReview,
+          allowLocalReview: localReviewEnabled,
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: Stack(
