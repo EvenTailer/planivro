@@ -16,9 +16,16 @@ const newerRelease = AndroidRelease(
 class UpdateGatewayFake implements AndroidUpdateGateway {
   AndroidRelease? release = newerRelease;
   int downloads = 0;
+  int checks = 0;
+  UpdateFailure? checkFailure;
   Completer<String>? pending;
   @override
-  Future<AndroidRelease?> latest() async => release;
+  Future<AndroidRelease?> latest() async {
+    checks++;
+    if (checkFailure != null) throw checkFailure!;
+    return release;
+  }
+
   @override
   Future<String> download(
     AndroidRelease release,

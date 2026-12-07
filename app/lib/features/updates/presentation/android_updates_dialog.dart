@@ -6,8 +6,13 @@ Future<void> showAndroidUpdatesDialog(
   BuildContext context,
   AndroidUpdatesController controller, {
   required Future<bool> Function() beforeInstall,
+  bool installImmediately = false,
 }) {
-  if (!controller.busy) controller.check();
+  if (installImmediately) {
+    controller.install(beforeInstall);
+  } else if (!controller.busy) {
+    controller.check();
+  }
   return showDialog<void>(
     context: context,
     barrierDismissible: false,

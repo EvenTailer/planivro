@@ -22,10 +22,11 @@ compatible with an in-place update. Building and delivering this file does not
 prove installation or behavior on the owner's tablet. The existing signing
 configuration remains a development configuration, not a distribution release.
 
-The current installed version is 0.1.6+7. Old review bundles were removed on
+The current installed version is 0.1.7+8. Old review bundles were removed on
 2026-12-07; they are not launch locations. Local user stores and private backups
-remain separate from the installed bundle. Android now has an explicit in-app
-check/download flow with system installation confirmation; see
+remain separate from the installed bundle. Android checks for updates quietly
+and shows a header/welcome icon only for a newer compatible release. Tapping
+starts the in-app download flow with system installation confirmation; see
 [Android publication](release/android-updates.md). Hosting publication and a
 physical tablet update must be verified separately. Windows still uses the
 local build/install workflow above.

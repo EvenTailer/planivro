@@ -187,6 +187,14 @@ The static hosting feed needs publication; opening the installer does not prove
 installation. See [release procedure](release/android-updates.md). Windows
 internet delivery remains outside this increment.
 
+Android 0.1.7+8 adds `AndroidUpdateMonitor`, owned by bootstrap, for foreground
+startup/poll/resume checks. It manages lifecycle/throttling separately from the
+download controller. `AndroidUpdateButton` observes that controller and appears
+only for a newer compatible release; a tap immediately starts the existing
+verified download, draft flush and system-installer handoff. The same action
+is injected into workspace chrome and the welcome screen. Automatic checks
+never download or present dialogs; Settings retains the explicit check path.
+
 Backups and export are separate from sync. Verify restoration. Choose the supported Windows and Android versions, release signing, backup retention, and update distribution during platform setup.
 
 ## Owner audit and recovery

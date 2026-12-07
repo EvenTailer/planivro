@@ -24,6 +24,8 @@ import 'features/updates/data/android_update_gateway.dart';
 import 'features/updates/data/native_android_updates.dart';
 import 'features/updates/presentation/android_updates_controller.dart';
 import 'features/updates/presentation/android_updates_dialog.dart';
+import 'features/updates/presentation/android_update_button.dart';
+import 'features/updates/presentation/android_update_monitor.dart';
 
 void main(List<String> arguments) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,6 +78,22 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
         )
       : null;
 
+  late final _updateMonitor = _updates == null
+      ? null
+      : AndroidUpdateMonitor(_updates);
+  Widget? get _updateAction => _updates == null
+      ? null
+      : AndroidUpdateButton(
+          controller: _updates,
+          beforeInstall: _workspaces.flushForSync,
+        );
+
+  @override
+  void initState() {
+    super.initState();
+    _updateMonitor?.start();
+  }
+
   Future<void> _showUpdates(BuildContext context) => showAndroidUpdatesDialog(
     context,
     _updates!,
@@ -89,6 +107,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
   @override
   void dispose() {
     _sync.dispose();
+    _updateMonitor?.dispose();
     _updates?.dispose();
     _workspaces.dispose();
     _account.dispose();
@@ -120,6 +139,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
                 !snapshot.hasError,
             allowLocalReview: localReviewEnabled,
             onUpdates: _updates == null ? null : _showUpdates,
+            updateAction: _updateAction,
             child: Directionality(
               textDirection: TextDirection.ltr,
               child: Stack(
@@ -135,6 +155,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
                           controller: workspace,
                           settings: _settings,
                           syncAction: SyncStatusButton(controller: _sync),
+                          updateAction: _updateAction,
                           onUpdates: _updates == null ? null : _showUpdates,
                           onAdministration:
                               _account.isAuthenticated &&

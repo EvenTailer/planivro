@@ -5,8 +5,18 @@
 Version 0.1.5+6 introduces an Android-only update dialog in Settings and on the
 signed-out welcome screen. One initial APK installation is necessary to obtain
 this updater. Subsequent releases can be checked and downloaded from the app;
-Android still asks the user to confirm installation. Checking is explicit, not
-a recurring notification or silent background install.
+Android still asks the user to confirm installation.
+
+Version 0.1.7+8 adds a quiet foreground monitor and an update icon in the
+workspace header and signed-out welcome screen. It checks at launch, every
+15 minutes while visible and on resume (with a one-minute request throttle).
+Failed checks retry once per minute while visible, so connectivity returning
+can be discovered without a new dependency or system notification. Polling
+pauses in the background and stops checking once a newer compatible release
+is known. No APK downloads without an explicit tap. The icon opens progress
+and starts download/install handoff immediately; Settings remains a manual
+fallback. Unknown-source permission and final installation remain Android
+system confirmations. Automatic restart is not implemented or promised.
 
 The client uses `https://api.gramilya.xyz/updates/android/latest.json`.
 The deployment archive is prepared locally; hosting publication and an actual

@@ -5,9 +5,15 @@ import 'account_controller.dart';
 import 'account_dialog.dart';
 
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key, required this.account, this.onUpdates});
+  const WelcomeScreen({
+    super.key,
+    required this.account,
+    this.onUpdates,
+    this.updateAction,
+  });
   final AccountController account;
   final Future<void> Function(BuildContext)? onUpdates;
+  final Widget? updateAction;
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -19,65 +25,73 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, bounds) {
-          final wide = bounds.maxWidth >= 1000 && bounds.maxHeight >= 650;
-          final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-          final form = AccountPanel(
-            key: _formKey,
-            embedded: true,
-            account: widget.account,
-            beforeIdentityChange: () async => true,
-          );
-          if (wide) {
-            return Row(
-              children: [
-                const Expanded(child: _WelcomeStory()),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(child: Center(child: form)),
-                      if (widget.onUpdates != null)
-                        TextButton.icon(
-                          onPressed: () => widget.onUpdates!(context),
-                          icon: const Icon(
-                            Icons.system_update_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Обновления приложения'),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          }
-          return Column(
-            children: [
-              if (!keyboard)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 8),
-                  child: Column(
-                    children: [
-                      const SizedBox(width: 220, child: PlanivroBrand()),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Своя неделя. Свой ритм.',
-                        style: Theme.of(context).textTheme.titleMedium,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final wide = bounds.maxWidth >= 1000 && bounds.maxHeight >= 650;
+              final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+              final form = AccountPanel(
+                key: _formKey,
+                embedded: true,
+                account: widget.account,
+                beforeIdentityChange: () async => true,
+              );
+              if (wide) {
+                return Row(
+                  children: [
+                    const Expanded(child: _WelcomeStory()),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Expanded(child: Center(child: form)),
+                          if (widget.onUpdates != null)
+                            TextButton.icon(
+                              onPressed: () => widget.onUpdates!(context),
+                              icon: const Icon(
+                                Icons.system_update_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Обновления приложения'),
+                            ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              Expanded(child: Center(child: form)),
-              if (!keyboard && widget.onUpdates != null)
-                TextButton.icon(
-                  onPressed: () => widget.onUpdates!(context),
-                  icon: const Icon(Icons.system_update_outlined, size: 18),
-                  label: const Text('Обновления приложения'),
-                ),
-            ],
-          );
-        },
+                    ),
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  if (!keyboard)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 8),
+                      child: Column(
+                        children: [
+                          const SizedBox(width: 220, child: PlanivroBrand()),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Своя неделя. Свой ритм.',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  Expanded(child: Center(child: form)),
+                  if (!keyboard && widget.onUpdates != null)
+                    TextButton.icon(
+                      onPressed: () => widget.onUpdates!(context),
+                      icon: const Icon(Icons.system_update_outlined, size: 18),
+                      label: const Text('Обновления приложения'),
+                    ),
+                ],
+              );
+            },
+          ),
+          if (widget.updateAction != null &&
+              MediaQuery.viewInsetsOf(context).bottom == 0)
+            Positioned(top: 8, right: 12, child: widget.updateAction!),
+        ],
       ),
     ),
   );
