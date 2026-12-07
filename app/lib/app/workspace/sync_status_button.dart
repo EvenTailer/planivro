@@ -12,12 +12,13 @@ class SyncStatusButton extends StatelessWidget {
     listenable: controller,
     builder: (context, _) {
       final problem =
-          controller.error != null || controller.conflicts.isNotEmpty;
+          controller.connectionProblem != null ||
+          controller.conflicts.isNotEmpty;
       final verified = controller.lastSynced != null && !problem;
       final dark = Theme.of(context).brightness == Brightness.dark;
       return IconButton(
         tooltip:
-            controller.error ??
+            controller.connectionProblem ??
             (controller.conflicts.isNotEmpty
                 ? 'Есть разные версии: ${controller.conflicts.length}'
                 : controller.lastSynced == null
@@ -27,7 +28,7 @@ class SyncStatusButton extends StatelessWidget {
                 : 'Синхронизация работает'),
         onPressed: () => _showStatus(context),
         icon: Icon(
-          controller.error != null
+          controller.connectionProblem != null
               ? Icons.cloud_off_outlined
               : controller.conflicts.isNotEmpty
               ? Icons.sync_problem_outlined
@@ -65,7 +66,7 @@ class SyncStatusButton extends StatelessWidget {
                 Text(
                   controller.busy
                       ? 'Обмениваемся изменениями с сервером…'
-                      : controller.error ??
+                      : controller.connectionProblem ??
                             (controller.lastSynced == null
                                 ? 'Подключаем ваше пространство к серверу'
                                 : 'Последний обмен: ${TimeOfDay.fromDateTime(controller.lastSynced!).format(context)}'),

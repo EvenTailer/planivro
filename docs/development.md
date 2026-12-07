@@ -22,7 +22,7 @@ compatible with an in-place update. Building and delivering this file does not
 prove installation or behavior on the owner's tablet. The existing signing
 configuration remains a development configuration, not a distribution release.
 
-The current installed version is 0.1.5+6. Old review bundles were removed on
+The current installed version is 0.1.6+7. Old review bundles were removed on
 2026-12-07; they are not launch locations. Local user stores and private backups
 remain separate from the installed bundle. Android now has an explicit in-app
 check/download flow with system installation confirmation; see

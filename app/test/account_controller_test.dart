@@ -151,7 +151,7 @@ void main() {
       await expectLater(controller.listSessions(), throwsA(isA<ApiFailure>()));
       expect(vault.record.session!.rotationPending, isTrue);
       expect(controller.requiresSignIn, isTrue);
-      expect(controller.workspaceId, isNull);
+      expect(controller.workspaceId, isNotNull);
       await expectLater(controller.listSessions(), throwsA(isA<ApiFailure>()));
       expect(
         transport.calls.where((call) => call.path == 'auth/refresh'),

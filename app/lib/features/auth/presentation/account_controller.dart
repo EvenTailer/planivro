@@ -12,12 +12,10 @@ class AccountController extends ChangeNotifier {
     required this.api,
     required this.vault,
     this.initialServerUrl = '',
-    DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  });
   final AuthApi api;
   final AccountVault vault;
   final String initialServerUrl;
-  final DateTime Function() _now;
   AccountRecord _record = const AccountRecord();
   Future<void> _vaultTail = Future.value();
   Future<AuthSession>? _refreshFuture;
@@ -35,9 +33,12 @@ class AccountController extends ChangeNotifier {
   AuthUser? get user => session?.user;
   bool get isAuthenticated =>
       session != null && !requiresSignIn && !requiresMfaEnrollment;
+  bool get hasWorkspaceAccess =>
+      session != null &&
+      !requiresMfaEnrollment &&
+      (!requiresSignIn || session!.rotationPending);
   bool get requiresMfaEnrollment => session?.requiresMfaEnrollment ?? false;
-  String? get workspaceId =>
-      user == null || server == null || requiresMfaEnrollment || requiresSignIn
+  String? get workspaceId => !hasWorkspaceAccess || server == null
       ? null
       : const Uuid().v5(
           Namespace.url.value,
@@ -66,7 +67,7 @@ class AccountController extends ChangeNotifier {
     if (session!.rotationPending) {
       requiresSignIn = true;
       isOffline = true;
-      notice = 'Подтвердите вход, чтобы продолжить подключение к серверу.';
+      notice = 'Локальные данные доступны. Подтвердите вход при подключении к интернету, чтобы возобновить синхронизацию.';
       _notify();
       return;
     }
@@ -187,13 +188,7 @@ class AccountController extends ChangeNotifier {
   Future<void> refreshProfile() async {
     final epoch = _epoch;
     try {
-      // An expired access token can still identify an enrolled offline workspace.
-      // Probe first; only a real unauthorized response starts token rotation.
-      final response = await authenticated(
-        'me',
-        method: 'GET',
-        refreshBeforeRequest: false,
-      );
+      final response = await authenticated('me', method: 'GET');
       _check(epoch);
       final nextUser = api.userFromResponse(response);
       if (nextUser.id != user?.id) {
@@ -216,6 +211,7 @@ class AccountController extends ChangeNotifier {
     } on ApiFailure catch (error) {
       if (error.networkUnavailable ||
           (error.status ?? 0) >= 500 ||
+          error.code == 'invalid_server_response' ||
           error.code == 'tls_error') {
         isOffline = true;
         notice = error.code == 'tls_error'
@@ -299,7 +295,6 @@ class AccountController extends ChangeNotifier {
     String action, {
     String method = 'POST',
     Map<String, Object?> body = const {},
-    bool refreshBeforeRequest = true,
     bool owner = false,
   }) async {
     var current = session;
@@ -314,11 +309,8 @@ class AccountController extends ChangeNotifier {
     if (current == null || current.rotationPending || requiresSignIn) {
       throw const ApiFailure('sign_in_required');
     }
-    if (refreshBeforeRequest &&
-        !current.expiresAt.isAfter(_now().add(const Duration(seconds: 15)))) {
-      current = await _rotate(epoch);
-      _check(epoch);
-    }
+    // Probe first: an expired local clock/token must not rotate while offline.
+    // Only an actual unauthorized reply starts single-use credential rotation.
     try {
       final result = await api.call(
         endpoint,
@@ -405,7 +397,7 @@ class AccountController extends ChangeNotifier {
             } else {
               requiresSignIn = true;
               isOffline = true;
-              notice = 'Повторите вход. Локальные данные аккаунта остаются на устройстве.';
+              notice = 'Локальные данные доступны. Подтвердите вход при подключении к интернету, чтобы возобновить синхронизацию.';
               _notify();
             }
             rethrow;

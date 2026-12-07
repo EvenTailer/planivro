@@ -28,7 +28,11 @@ class WorkspaceSyncController extends ChangeNotifier
   String? error;
   DateTime? lastSynced;
   List<SyncConflict> conflicts = [];
-  int get pendingCount => _workspace?.pendingChangesCount ?? 0;
+  int get pendingCount => workspaces.workspace?.pendingChangesCount ?? 0;
+  String? get connectionProblem =>
+      account.hasWorkspaceAccess && account.requiresSignIn
+      ? 'Локальные данные доступны. Для синхронизации подтвердите вход через профиль аккаунта при подключении к интернету.'
+      : error;
 
   void start() {
     WidgetsBinding.instance.addObserver(this);

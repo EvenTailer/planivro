@@ -147,12 +147,12 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
                           onWorkspaceFlushChanged: _workspaces.setFlushHandler,
                           accountLabel: _account.requiresMfaEnrollment
                               ? 'Завершить вход'
-                              : _account.isAuthenticated
+                              : _account.hasWorkspaceAccess
                               ? _account.user!.name
                               : 'Войти в аккаунт',
                           accountStatus: _account.requiresMfaEnrollment
                               ? 'Завершите настройку защиты'
-                              : _account.isAuthenticated
+                              : _account.hasWorkspaceAccess
                               ? 'Аккаунт · данные на устройстве'
                               : 'Локальная проверка · без аккаунта',
                           onProfile: (profileContext, flushWorkspace) async {

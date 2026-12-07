@@ -228,6 +228,16 @@ A fixed-day editor normalizes recovered weekly draft recurrence to include the s
 
 `PLANIVRO_LOCAL_REVIEW` only works in debug builds together with `PLANIVRO_DEVELOPER_TOOLS=true`. Release/profile builds ignore both it and alternate API URLs. Runtime `--review-database` only selects an isolated database path and cannot enable guest access. Developer options do not identify the owner or grant server privileges.
 
+Local workspace access is separate from permission to call the API. An enrolled
+session remains usable locally without connectivity, including an expired access
+token or an interrupted single-use refresh. Requests first probe the server;
+only an actual 401 starts rotation. Ambiguous refresh results retain their
+durable pending marker and cannot replay the credential. They require online
+sign-in to resume sync, while the same account's local tasks, notes, drafts and
+outbox remain accessible across restarts. Invalid profile replies cannot replace
+cached identity or block local startup. Confirmed revocation/blocking, explicit
+logout, an unreadable vault and incomplete MFA still deny workspace access.
+
 ## Client synchronization
 
 `core/sync` owns durable leasing, push/pull orchestration, server snapshots,

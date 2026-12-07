@@ -27,7 +27,9 @@ class WorkspaceAccessGate extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([account, settings]),
     builder: (context, _) {
-      if (!ready || account.isAuthenticated || allowLocalReview) return child;
+      if (!ready || account.hasWorkspaceAccess || allowLocalReview) {
+        return child;
+      }
       return MaterialApp(
         title: 'Planivro',
         debugShowCheckedModeBanner: false,

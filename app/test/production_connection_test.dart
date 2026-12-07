@@ -39,7 +39,6 @@ void main() {
     api: AuthApi(transport),
     vault: SecureAccountVault(storage, requiredServer: production),
     initialServerUrl: clientApiUrl,
-    now: () => authNow,
   );
 
   test('fresh install signs in without configuring a server; restart retains identity', () async {

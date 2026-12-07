@@ -86,7 +86,6 @@ AccountController authController(
   api: AuthApi(transport, now: () => authNow),
   vault: vault,
   initialServerUrl: testServer.toString(),
-  now: () => authNow,
 );
 
 AuthSession savedAuthSession({bool pending = false}) => AuthSession.fromJson({
