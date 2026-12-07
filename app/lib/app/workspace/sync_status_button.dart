@@ -10,33 +10,39 @@ class SyncStatusButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
-    builder: (context, _) => IconButton(
-      tooltip: controller.showProgress
-          ? 'Синхронизация…'
-          : controller.error ??
-                (controller.conflicts.isNotEmpty
-                    ? 'Есть разные версии: ${controller.conflicts.length}'
-                    : controller.pendingCount > 0
-                    ? 'Ожидают отправки: ${controller.pendingCount}'
-                    : 'Синхронизация с сервером'),
-      onPressed: () => _showStatus(context),
-      icon: controller.showProgress
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(
-              controller.error != null
-                  ? Icons.cloud_off_outlined
-                  : controller.conflicts.isNotEmpty
-                  ? Icons.sync_problem_outlined
-                  : controller.pendingCount > 0
-                  ? Icons.cloud_upload_outlined
-                  : Icons.cloud_done_outlined,
-              size: 22,
-            ),
-    ),
+    builder: (context, _) {
+      final problem =
+          controller.error != null || controller.conflicts.isNotEmpty;
+      final verified = controller.lastSynced != null && !problem;
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      return IconButton(
+        tooltip:
+            controller.error ??
+            (controller.conflicts.isNotEmpty
+                ? 'Есть разные версии: ${controller.conflicts.length}'
+                : controller.lastSynced == null
+                ? 'Проверяем подключение к серверу'
+                : controller.pendingCount > 0
+                ? 'Связь с сервером есть. Ожидают отправки: ${controller.pendingCount}'
+                : 'Синхронизация работает'),
+        onPressed: () => _showStatus(context),
+        icon: Icon(
+          controller.error != null
+              ? Icons.cloud_off_outlined
+              : controller.conflicts.isNotEmpty
+              ? Icons.sync_problem_outlined
+              : verified
+              ? Icons.cloud_done_outlined
+              : Icons.cloud_queue_outlined,
+          color: problem
+              ? Theme.of(context).colorScheme.error
+              : verified
+              ? (dark ? Colors.green.shade300 : Colors.green.shade700)
+              : Theme.of(context).colorScheme.onSurfaceVariant,
+          size: 22,
+        ),
+      );
+    },
   );
 
   Future<void> _showStatus(BuildContext context) => showDialog<void>(
@@ -120,9 +126,7 @@ class SyncStatusButton extends StatelessWidget {
             child: const Text('Закрыть'),
           ),
           FilledButton(
-            onPressed: controller.busy
-                ? null
-                : () => controller.synchronize(userInitiated: true),
+            onPressed: controller.busy ? null : controller.synchronize,
             child: const Text('Повторить обмен'),
           ),
         ],

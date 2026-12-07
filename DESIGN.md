@@ -10,8 +10,10 @@ Signed-out users see a responsive sign-in/registration panel, with a quiet weekl
 motif on spacious screens. The same form state survives keyboard and layout
 changes. Saved authenticated sessions continue to their workspace.
 
-Background synchronization uses a stable cloud action. Progress animation belongs
-to an explicit retry; errors, conflicts and pending changes retain visible status.
+Background synchronization uses a stable cloud action: green after a successful
+exchange, red for errors or conflicts, and neutral before the first check. Neither
+automatic nor manual exchange animates this header action. Hover explains the
+state, and clicking opens pending changes, errors, conflicts and retry controls.
 Creating a task in an already-visible day keeps the board's horizontal position.
 
 ## Android interaction and rendering, 2026-12-07

@@ -14,6 +14,9 @@ Read `docs/architecture.md`, `docs/engineering-rules.md`, and the relevant setup
 
 ## Scope and completeness
 
+- Pending next Android patch handoff: remind the owner to check installation/update on the Huawei MatePad Pro 2024. Verify whether the pre-install owner email/password prompt returns, which system component displays it, and whether the existing app updates without uninstalling or losing data. Never ask for the password. Keep this check pending until the owner confirms the result; do not claim it was fixed by changing Planivro's login screen.
+- The owner confirmed live Windows/tablet synchronization works on 2026-12-07. Preserve that working flow; the Huawei installation prompt remains a separate unresolved device check.
+
 - Preserve the feature-based organization and existing state mechanism unless a concrete requirement justifies a change.
 - Implement the requested behavior through every affected layer. A screen or local account namespace does not constitute working registration, authorization, or synchronization.
 - Distinguish implemented, tested, and planned behavior in reports. Do not silently defer an agreed requirement.

@@ -22,7 +22,7 @@ compatible with an in-place update. Building and delivering this file does not
 prove installation or behavior on the owner's tablet. The existing signing
 configuration remains a development configuration, not a distribution release.
 
-The current installed version is 0.1.3+4. Old review bundles were removed on
+The current installed version is 0.1.4+5. Old review bundles were removed on
 2026-12-07; they are not launch locations. Local user stores and private backups
 remain separate from the installed bundle. No automatic internet update service
 is implemented: agents must complete the local build/install workflow above.

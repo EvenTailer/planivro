@@ -10,7 +10,7 @@ import 'support/auth_fakes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('background sync is quiet; manual retry shows progress and empty pulls do not refresh content', () async {
+  test('background and retry exchanges stay serialized and empty pulls do not refresh content', () async {
     Completer<void>? response;
     var started = Completer<void>();
     final account = authController(
@@ -43,20 +43,19 @@ void main() {
       final background = sync.synchronize();
       await started.future;
       expect(sync.busy, isTrue);
-      expect(sync.showProgress, isFalse);
       response.complete();
       response = null;
       await background;
       expect(refreshes, 0);
       started = Completer<void>();
       response = Completer<void>();
-      final manual = sync.synchronize(userInitiated: true);
+      final manual = sync.synchronize();
       await started.future;
-      expect(sync.showProgress, isTrue);
+      expect(sync.busy, isTrue);
       response.complete();
       response = null;
       await manual;
-      expect(sync.showProgress, isFalse);
+      expect(sync.busy, isFalse);
       expect(sync.error, isNull);
     } finally {
       if (response != null && !response.isCompleted) response.complete();

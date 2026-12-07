@@ -25,8 +25,6 @@ class WorkspaceSyncController extends ChangeNotifier
   Future<void> _stopping = Future.value();
   int _pending = 0;
   bool busy = false;
-  bool _manual = false;
-  bool get showProgress => busy && _manual;
   String? error;
   DateTime? lastSynced;
   List<SyncConflict> conflicts = [];
@@ -107,11 +105,10 @@ class WorkspaceSyncController extends ChangeNotifier
     );
   }
 
-  Future<void> synchronize({bool userInitiated = false}) async {
+  Future<void> synchronize() async {
     final engine = _engine;
     if (_disposed || engine == null || busy) return;
     busy = true;
-    _manual = userInitiated;
     notifyListeners();
     try {
       await engine.run();
@@ -158,7 +155,7 @@ class WorkspaceSyncController extends ChangeNotifier
     await _workspace?.refresh();
     conflicts = await engine.store.conflicts();
     notifyListeners();
-    await synchronize(userInitiated: true);
+    await synchronize();
   }
 
   Future<void> stop() async {
