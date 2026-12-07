@@ -1,8 +1,6 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
-/// Blur belongs to the material behind content, never to text or controls.
+/// Translucent material over a softened wallpaper; no live backdrop sampling.
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
@@ -41,15 +39,9 @@ class GlassSurface extends StatelessWidget {
       ),
       child: child,
     );
-    // Android uses one cached frosted wallpaper instead of a live blur per column.
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: Theme.of(context).platform == TargetPlatform.android
-          ? surface
-          : BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: surface,
-            ),
+      child: surface,
     );
   }
 }

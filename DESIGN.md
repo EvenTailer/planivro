@@ -19,10 +19,12 @@ Creating a task in an already-visible day keeps the board's horizontal position.
 ## Android interaction and rendering, 2026-12-07
 
 Following Unslop polish guidance (Damir Sokolovsky, attribution below), Android
-keeps the existing palettes, Manrope and illustrated covers. Glass uses one
-cached, blurred wallpaper behind translucent columns instead of a live backdrop
-filter per column; sidebar wallpaper is cached separately. The compact drawer
-keeps its slide animation. Wide Android sidebars change width immediately to
+keeps the existing palettes, Manrope and illustrated covers. Glass uses cached
+artwork decoded at 1024px width behind translucent columns, without live
+backdrop or image-blur filters on either Android or Windows. Tablets at widths
+650px and above have a button-controlled sidebar that stays open after choosing
+a section. Below 900px it starts closed; phones retain a modal drawer. On short
+screens the sidebar scrolls instead of overflowing. Android sidebars change width immediately to
 avoid repeatedly laying out the board; the small menu glyph still animates.
 Touch navigation has no menu tooltip, with its accessible label retained.
 Notes dismiss focus on outside touch and provide an explicit keyboard-hide
@@ -37,7 +39,7 @@ Personal planning and rich-text notes in Russian. The owner approved the colorfu
 
 Manrope with bundled Cyrillic font and OFL license. Shared Material controls and outlined icons. Four-pixel spacing rhythm, large cover typography, readable secondary text and rounded working surfaces. List identity chooses card color; priority uses a flag and label independently of time. Long titles truncate after four lines with the full title available through tooltip/editor.
 
-`appearance_catalog.dart`, `planivro_theme.dart` and `PlanivroThemeTokens` define the actual palette. The default Creative Week and thirteen illustrated appearances coordinate cover, columns, cards and readable ink in light/dark modes. Illustration assets are bundled locally and also appear behind the kanban. The glass appearance adds translucent layers and backdrop blur below native text. Art prompts and provenance are in `docs/reviews/theme-art-prompts-2026-12-06.md`.
+`appearance_catalog.dart`, `planivro_theme.dart` and `PlanivroThemeTokens` define the actual palette. The default Creative Week and thirteen illustrated appearances coordinate cover, columns, cards and readable ink in light/dark modes. Illustration assets are bundled locally and also appear behind the kanban. The glass appearance adds translucent layers over static artwork below native text. Art prompts and provenance are in `docs/reviews/theme-art-prompts-2026-12-06.md`.
 
 ## Interaction
 

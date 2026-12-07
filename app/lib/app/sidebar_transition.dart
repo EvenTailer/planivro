@@ -23,7 +23,25 @@ class SidebarTransition extends StatelessWidget {
       tween: Tween(end: visible ? 1 : 0),
       duration: motion ? const Duration(milliseconds: 420) : Duration.zero,
       curve: Curves.easeInOutCubic,
-      child: RepaintBoundary(child: SizedBox(width: 240, child: child)),
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: 240,
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final minimum =
+                  640 * MediaQuery.textScalerOf(context).scale(14) / 14;
+              return SingleChildScrollView(
+                child: SizedBox(
+                  height: bounds.maxHeight < minimum
+                      ? minimum
+                      : bounds.maxHeight,
+                  child: child,
+                ),
+              );
+            },
+          ),
+        ),
+      ),
       builder: (_, progress, sidebar) => IgnorePointer(
         ignoring: !visible,
         child: ExcludeFocus(

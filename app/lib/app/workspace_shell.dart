@@ -60,7 +60,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   String _search = '';
   PlanivroTask? _taskToReveal;
   bool _creatingNote = false;
-  bool _sidebarVisible = true;
+  bool? _sidebarVisible;
   final _scaffold = GlobalKey<ScaffoldState>();
   final _notesKey = GlobalKey<NotesViewState>();
   final _searchController = TextEditingController();
@@ -225,6 +225,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           final desktop =
               constraints.maxWidth >= 900 &&
               MediaQuery.viewInsetsOf(context).bottom == 0;
+          final pinnedNavigation = constraints.maxWidth >= 650;
+          final sidebarVisible = _sidebarVisible ?? constraints.maxWidth >= 900;
           final compact = constraints.maxWidth < 650;
           final selectedList = _selectedList;
           final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -244,7 +246,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             backgroundColor: Theme.of(context)
                 .colorScheme
                 .surfaceContainerLowest,
-            drawer: desktop
+            drawer: pinnedNavigation
                 ? null
                 : Drawer(
                     width: 280,
@@ -253,9 +255,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             body: SafeArea(
               child: Row(
                 children: [
-                  if (desktop)
+                  if (pinnedNavigation)
                     SidebarTransition(
-                      visible: _sidebarVisible,
+                      visible: sidebarVisible,
                       child: _sidebar(),
                     ),
                   Expanded(
@@ -265,16 +267,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                           syncAction: widget.syncAction,
                           updateAction: widget.updateAction,
                           title: _title,
-                          desktop: desktop,
+                          desktop: pinnedNavigation,
                           compact: compact,
-                          sidebarVisible: desktop && _sidebarVisible,
+                          sidebarVisible: pinnedNavigation && sidebarVisible,
                           onMenu: () {
                             Tooltip.dismissAllToolTips();
                             FocusScope.of(context).unfocus();
-                            if (desktop) {
-                              setState(
-                                () => _sidebarVisible = !_sidebarVisible,
-                              );
+                            if (pinnedNavigation) {
+                              setState(() => _sidebarVisible = !sidebarVisible);
                             } else {
                               _scaffold.currentState!.openDrawer();
                             }

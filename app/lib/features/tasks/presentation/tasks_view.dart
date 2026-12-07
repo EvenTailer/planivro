@@ -187,8 +187,9 @@ class _TasksViewState extends State<TasksView> {
             ? _planningView(context)
             : _ordinaryView(context);
         final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final planningMinimum = bounds.maxWidth < 800 ? 560.0 : 480.0;
         final minimumHeight =
-            (_planning ? 480.0 : 240.0) * textScale.clamp(1.0, 2.0);
+            (_planning ? planningMinimum : 240.0) * textScale.clamp(1.0, 2.0);
         if (bounds.maxHeight < minimumHeight) {
           return SingleChildScrollView(
             key: ValueKey('planning-$_revealTaskId/${widget.search.trim()}'),

@@ -7,6 +7,7 @@ import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
+import 'package:planivro/app/sidebar_transition.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/features/notes/presentation/notes_view.dart';
@@ -36,6 +37,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Заметки'));
       await settleWorkspace(tester, workspace);
+      expect(tester.getSize(find.byType(SidebarTransition)).width, 240);
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
+      await tester.pumpAndSettle();
       final editor = find.byType(quill.QuillEditor);
       final focus = tester.widget<quill.QuillEditor>(editor).focusNode;
       await tester.tapAt(tester.getTopLeft(editor) + const Offset(12, 12));
@@ -98,11 +102,11 @@ void main() {
       await tester.longPress(toggle);
       await tester.pumpAndSettle();
       expect(find.text('Открыть меню'), findsNothing);
-      if (!tester.state<ScaffoldState>(find.byType(Scaffold)).isDrawerOpen) {
+      if (tester.getSize(find.byType(SidebarTransition)).width == 0) {
         await tester.tap(toggle);
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(tester.getRect(board), original);
+      expect(tester.getRect(board).width, lessThan(original.width));
       await tester.pumpAndSettle();
       expect(find.text('Planivro'), findsOneWidget);
       expect(
@@ -112,7 +116,7 @@ void main() {
         findsNothing,
       );
       await capture(tester, boundary, 'tablet-glass-drawer');
-      await tester.tapAt(const Offset(700, 400));
+      await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(tester.getRect(board), original);
       await capture(tester, boundary, 'tablet-glass-board');

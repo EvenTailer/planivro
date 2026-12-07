@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
 /// Cache the static material independently of scrolling cards and drawer motion.
@@ -18,24 +16,15 @@ class FrostedWallpaper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final android = Theme.of(context).platform == TargetPlatform.android;
-    final image = Image.asset(
-      asset,
-      fit: BoxFit.cover,
-      alignment: alignment,
-      cacheWidth: android ? 1600 : null,
-      filterQuality: FilterQuality.medium,
-    );
+    // Decode the glass artwork once; scrolling never needs a full-screen blur.
     return RepaintBoundary(
-      child: android && glass
-          ? ImageFiltered(
-              imageFilter: ImageFilter.blur(
-                sigmaX: 12,
-                sigmaY: 12,
-                tileMode: TileMode.clamp,
-              ),
-              child: image,
-            )
-          : image,
+      child: Image.asset(
+        asset,
+        fit: BoxFit.cover,
+        alignment: alignment,
+        cacheWidth: glass ? 1024 : (android ? 1600 : null),
+        filterQuality: FilterQuality.medium,
+      ),
     );
   }
 }

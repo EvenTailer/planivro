@@ -85,6 +85,17 @@ The local client uses Flutter, ChangeNotifier and SQLite through Drift. Controll
 
 Widget checks run against isolated databases. A test helper pumps UI callbacks while real SQLite work completes with a bounded wait; production scheduling is not changed to accommodate fake-clock tests.
 
+Tablet navigation at widths >=650 uses a persistent, button-controlled sidebar;
+navigation does not close it. At 650–899 it starts closed and an explicit toggle
+choice survives layout/keyboard changes. Short sidebars scroll; planning content
+uses a larger minimum height when narrowed so the day headers remain usable
+above a keyboard. Phones retain the modal drawer.
+
+Glass board/sidebar material uses a shared, cached 1024px artwork decode with
+translucent surfaces, not per-column BackdropFilter or full-board ImageFiltered
+blur. The wallpaper remains in its own repaint boundary. Task text and controls
+remain normal native widgets; source artwork is unchanged.
+
 ## Offline-first data flow
 
 ```text

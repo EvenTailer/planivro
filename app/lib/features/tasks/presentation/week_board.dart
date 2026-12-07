@@ -352,7 +352,9 @@ class _WeekBoardState extends State<WeekBoard> {
       radius: 20,
       showBorder: false,
       child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
+        duration:
+            MediaQuery.disableAnimationsOf(context) ||
+                !PlanivroThemeTokens.of(context).motionEnabled
             ? Duration.zero
             : const Duration(milliseconds: 160),
         decoration: BoxDecoration(
