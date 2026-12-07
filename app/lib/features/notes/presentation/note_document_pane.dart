@@ -96,6 +96,12 @@ class NoteDocumentPane extends StatelessWidget {
                         onPressed: onRetry,
                         child: const Text('Повторить'),
                       ),
+                    if (keyboardVisible)
+                      IconButton(
+                        tooltip: 'Скрыть клавиатуру',
+                        onPressed: () => FocusScope.of(context).unfocus(),
+                        icon: const Icon(Icons.keyboard_hide_outlined),
+                      ),
                     IconButton(
                       tooltip: 'Удалить заметку',
                       onPressed: onDelete,
@@ -106,6 +112,7 @@ class NoteDocumentPane extends StatelessWidget {
                 SizedBox(height: compact ? 0 : 8),
                 TextField(
                   controller: title,
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
                   maxLines: compact ? 2 : 3,
                   minLines: 1,
                   style: TextStyle(
@@ -145,9 +152,11 @@ class NoteDocumentPane extends StatelessWidget {
                     ),
                   )
                 else ...[
-                  NoteFormattingToolbar(
-                    controller: editor!,
-                    editorFocus: editorFocus,
+                  TextFieldTapRegion(
+                    child: NoteFormattingToolbar(
+                      controller: editor!,
+                      editorFocus: editorFocus,
+                    ),
                   ),
                   SizedBox(height: compact ? 4 : 16),
                   Expanded(
@@ -156,6 +165,7 @@ class NoteDocumentPane extends StatelessWidget {
                       focusNode: editorFocus,
                       scrollController: editorScroll,
                       config: quill.QuillEditorConfig(
+                        onTapOutside: (_, focus) => focus.unfocus(),
                         expands: true,
                         padding: EdgeInsets.symmetric(
                           vertical: compact ? 8 : 16,

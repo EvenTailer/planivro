@@ -1,5 +1,32 @@
 # Windows and Android development
 
+## Installed application and branch workflow
+
+Implement changes on a dedicated `codex/` branch and commit there. Merge into
+`main` and push when the owner requests publication. Builds, local installation,
+commits and pushes are separate operations; report which actually completed.
+
+After a completed application change, including an owner review on a feature
+branch, update the single Windows installation at
+`%LOCALAPPDATA%\Programs\Planivro`. The desktop `Planivro` shortcut targets
+`planivro.exe` there and must remain stable across updates. Copy the entire
+verified Release bundle, including its DLLs and `data/`, after the running app
+has closed normally and flushed its drafts. Verify the installed files and
+shortcut before removing obsolete build bundles. Never use a forceful process
+termination or remove account data as an update step. Documentation-only edits
+do not require rebuilding unchanged binaries.
+
+For Android-affecting changes, build the matching APK and retain one delivery
+file, `artifacts/Planivro-Android.apk`. Keep the package and signing identity
+compatible with an in-place update. Building and delivering this file does not
+prove installation or behavior on the owner's tablet. The existing signing
+configuration remains a development configuration, not a distribution release.
+
+The current installed version is 0.1.2+3. Old review bundles were removed on
+2026-12-07; they are not launch locations. Local user stores and private backups
+remain separate from the installed bundle. No automatic internet update service
+is implemented: agents must complete the local build/install workflow above.
+
 User builds connect exclusively to `https://api.gramilya.xyz/v1`, require sign-in and hide connection settings. Saved sessions for another server require a new sign-in; their local databases are preserved. Existing sessions for the production server retain their workspace identity. Release/profile builds ignore developer URL and anonymous-review flags. Runtime `--review-database` does not bypass authentication.
 
 Debug builds may explicitly enable `--dart-define=PLANIVRO_DEVELOPER_TOOLS=true` to expose connection settings and honor `PLANIVRO_API_URL`. Anonymous local review additionally requires `--dart-define=PLANIVRO_LOCAL_REVIEW=true`; neither flag enables this in release builds. These switches are development tools, not owner authorization. Authenticated account workspaces synchronize content using the configured API.

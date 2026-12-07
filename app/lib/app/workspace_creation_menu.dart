@@ -100,6 +100,10 @@ class _WorkspaceCreationMenuState extends State<WorkspaceCreationMenu> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(28 - 6 * progress),
                         child: BackdropFilter(
+                          enabled:
+                              progress > 0 &&
+                              Theme.of(context).platform !=
+                                  TargetPlatform.android,
                           filter: ImageFilter.blur(
                             sigmaX: 16 * progress,
                             sigmaY: 16 * progress,

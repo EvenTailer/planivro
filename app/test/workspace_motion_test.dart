@@ -18,7 +18,8 @@ void main() {
         addTearDown(draft.dispose);
         await tester.pumpWidget(
           MaterialApp(
-            theme: planivroTheme(motionEnabled: motion),
+            theme: planivroTheme(motionEnabled: motion)
+                .copyWith(platform: TargetPlatform.windows),
             home: StatefulBuilder(
               builder: (_, update) => Scaffold(
                 body: Row(
@@ -134,14 +135,14 @@ void main() {
                   as SidebarGlyph)
               .progress;
       expect(progress(), 1);
-      await tester.tap(find.byTooltip('Скрыть меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 140));
       expect(progress(), greaterThan(0));
       expect(progress(), lessThan(1));
       await tester.pumpAndSettle();
       expect(progress(), 0);
-      await tester.tap(find.byTooltip('Показать меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       expect(progress(), 1);
     },

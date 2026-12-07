@@ -30,15 +30,16 @@ void main() {
       );
       final scroll = tester.widget<Scrollbar>(bar).controller!;
       for (final fraction in [1.0, .5, 0.0]) {
-        final original = scroll.position.maxScrollExtent * fraction;
-        scroll.jumpTo(original);
+        scroll.jumpTo(scroll.position.maxScrollExtent * fraction);
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Скрыть меню'));
+        // Lazy slivers refine their extent after building the last columns.
+        final original = scroll.offset;
+        await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
         await tester.pumpAndSettle();
         if (fraction == 1) {
           expect(scroll.offset, closeTo(scroll.position.maxScrollExtent, 1));
         }
-        await tester.tap(find.byTooltip('Показать меню'));
+        await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
         await tester.pumpAndSettle();
         expect(
           scroll.offset,

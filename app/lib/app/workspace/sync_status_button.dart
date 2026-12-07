@@ -52,6 +52,10 @@ class SyncStatusButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (controller.account.user != null) ...[
+                  Text('Аккаунт: ${controller.account.user!.email}'),
+                  const SizedBox(height: 12),
+                ],
                 Text(
                   controller.busy
                       ? 'Обмениваемся изменениями с сервером…'

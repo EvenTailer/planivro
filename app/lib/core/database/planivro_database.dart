@@ -71,29 +71,36 @@ class PlanivroDatabase extends GeneratedDatabase {
   );
 
   Future<void> _createSync() async {
-    await customStatement(
-      'ALTER TABLE outbox ADD COLUMN base_revision INTEGER',
-    );
-    await customStatement('ALTER TABLE outbox ADD COLUMN wire_payload TEXT');
-    await customStatement('''CREATE TABLE sync_state (
+    // An older client can reset user_version while leaving newer tables intact.
+    final columns = (await customSelect(
+      'PRAGMA table_info(outbox)',
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    if (!columns.contains('base_revision')) {
+      await customStatement(
+        'ALTER TABLE outbox ADD COLUMN base_revision INTEGER',
+      );
+    }
+    if (!columns.contains('wire_payload')) {
+      await customStatement('ALTER TABLE outbox ADD COLUMN wire_payload TEXT');
+    }
+    await customStatement('''CREATE TABLE IF NOT EXISTS sync_state (
       user_id TEXT PRIMARY KEY, cursor TEXT
     )''');
-    await customStatement('''CREATE TABLE sync_records (
+    await customStatement('''CREATE TABLE IF NOT EXISTS sync_records (
       user_id TEXT NOT NULL, entity_kind TEXT NOT NULL, entity_id TEXT NOT NULL,
       revision INTEGER NOT NULL, record TEXT NOT NULL,
       PRIMARY KEY(user_id, entity_kind, entity_id)
     )''');
-    await customStatement('''CREATE TABLE sync_conflicts (
+    await customStatement('''CREATE TABLE IF NOT EXISTS sync_conflicts (
       user_id TEXT NOT NULL, entity_kind TEXT NOT NULL, entity_id TEXT NOT NULL,
       result TEXT NOT NULL, PRIMARY KEY(user_id, entity_kind, entity_id)
     )''');
     // Earlier clients never uploaded their outbox; only each chain's head starts
     // at server revision zero. Later snapshots depend on its acknowledgement.
-    await customStatement(
-      '''UPDATE outbox SET base_revision = 0 WHERE rowid IN (
+    await customStatement('''UPDATE outbox SET base_revision = 0
+      WHERE base_revision IS NULL AND wire_payload IS NULL AND rowid IN (
       SELECT MIN(rowid) FROM outbox GROUP BY user_id, entity_kind, entity_id
-    )''',
-    );
+    )''');
   }
 
   Future<void> _createTaskDrafts() =>

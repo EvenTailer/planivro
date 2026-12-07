@@ -77,11 +77,11 @@ void main() {
       await tester.tap(find.byTooltip('Канбан'));
       await tester.pumpAndSettle();
       expect(find.byType(WeekBoard), findsOneWidget);
-      await tester.tap(find.byTooltip('Открыть меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Сегодня'));
       await settleWorkspace(tester, workspace);
-      await tester.tap(find.byTooltip('Открыть меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Неделя'));
       await settleWorkspace(tester, workspace);

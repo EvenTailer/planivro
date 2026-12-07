@@ -17,12 +17,13 @@ class SidebarTransition extends StatelessWidget {
   Widget build(BuildContext context) {
     final motion =
         PlanivroThemeTokens.of(context).motionEnabled &&
-        !MediaQuery.disableAnimationsOf(context);
+        !MediaQuery.disableAnimationsOf(context) &&
+        Theme.of(context).platform != TargetPlatform.android;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: visible ? 1 : 0),
       duration: motion ? const Duration(milliseconds: 420) : Duration.zero,
       curve: Curves.easeInOutCubic,
-      child: SizedBox(width: 240, child: child),
+      child: RepaintBoundary(child: SizedBox(width: 240, child: child)),
       builder: (_, progress, sidebar) => IgnorePointer(
         ignoring: !visible,
         child: ExcludeFocus(

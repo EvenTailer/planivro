@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/ui/planivro_theme_tokens.dart';
+import '../../../shared/ui/frosted_wallpaper.dart';
 
 /// One decoded wallpaper behind the board; text remains native vector text.
 class BoardBackdrop extends StatelessWidget {
@@ -17,11 +18,7 @@ class BoardBackdrop extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            tokens.imageAsset!,
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.high,
-          ),
+          FrostedWallpaper(asset: tokens.imageAsset!, glass: tokens.glass),
           ColoredBox(
             color: (dark ? Colors.black : Colors.white).withValues(
               alpha: tokens.glass ? .10 : .24,

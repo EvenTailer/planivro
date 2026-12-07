@@ -33,7 +33,7 @@ void main() {
       await tester.runAsync(() => workspace.saveNote(note));
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await settleWorkspace(tester, workspace);
-      await tester.tap(find.byTooltip('Открыть меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Заметки'));
       await settleWorkspace(tester, workspace);

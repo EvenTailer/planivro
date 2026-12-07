@@ -33,7 +33,7 @@ void main() {
       });
       await tester.pumpWidget(PlanivroApp(controller: workspace));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Открыть меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Создать список').hitTestable(), findsOneWidget);
       await tester.tap(find.byTooltip('Создать список'));

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'glass_surface.dart';
+import 'frosted_wallpaper.dart';
 import 'planivro_theme_tokens.dart';
 
 class SidebarSurface extends StatelessWidget {
@@ -37,11 +38,10 @@ class SidebarSurface extends StatelessWidget {
           ? Stack(
               fit: StackFit.expand,
               children: [
-                Image.asset(
-                  tokens.imageAsset!,
-                  fit: BoxFit.cover,
+                FrostedWallpaper(
+                  asset: tokens.imageAsset!,
+                  glass: true,
                   alignment: Alignment.centerLeft,
-                  filterQuality: FilterQuality.high,
                 ),
                 GlassSurface(
                   radius: 0,

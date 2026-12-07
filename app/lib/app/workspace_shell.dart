@@ -242,7 +242,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 .surfaceContainerLowest,
             drawer: desktop
                 ? null
-                : Drawer(width: 280, child: SafeArea(child: _sidebar())),
+                : Drawer(
+                    width: 280,
+                    child: RepaintBoundary(child: SafeArea(child: _sidebar())),
+                  ),
             body: SafeArea(
               child: Row(
                 children: [
@@ -261,6 +264,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                           compact: compact,
                           sidebarVisible: desktop && _sidebarVisible,
                           onMenu: () {
+                            Tooltip.dismissAllToolTips();
+                            FocusScope.of(context).unfocus();
                             if (desktop) {
                               setState(
                                 () => _sidebarVisible = !_sidebarVisible,
@@ -420,7 +425,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       applicationVersion: '$_applicationVersion · ранняя версия',
       children: [
         Text(
-          'Задачи и заметки работают без интернета. Вход и профиль доступны при подключении к серверу. Данные пока хранятся на устройстве; синхронизация и обновления через интернет ещё не подключены.',
+          'Задачи и заметки работают без интернета. После входа изменения синхронизируются с тем же аккаунтом на других устройствах. Статус обмена доступен по кнопке облака. Обновления через интернет пока не подключены.',
         ),
       ],
     ),

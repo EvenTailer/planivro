@@ -81,13 +81,13 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, 'Сегодня'));
       await settleWorkspace(tester, workspace);
       expect(find.byKey(const ValueKey('global-create-menu')), findsNothing);
-      await tester.tap(find.byTooltip('Скрыть меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       expect(
         find.widgetWithText(ListTile, 'Заметки').hitTestable(),
         findsNothing,
       );
-      await tester.tap(find.byTooltip('Показать меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListTile, 'Заметки'), findsOneWidget);
       expect(find.byKey(const ValueKey('global-create-menu')), findsNothing);

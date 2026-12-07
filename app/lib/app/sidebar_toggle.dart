@@ -20,28 +20,33 @@ class SidebarToggle extends StatelessWidget {
     final tokens = PlanivroThemeTokens.of(context);
     final motion =
         tokens.motionEnabled && !MediaQuery.disableAnimationsOf(context);
-    return IconButton(
-      key: const ValueKey('toggle-sidebar'),
-      tooltip: desktop
-          ? (visible ? 'Скрыть меню' : 'Показать меню')
-          : 'Открыть меню',
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-        backgroundColor: tokens.softAccent.withValues(alpha: .55),
-        minimumSize: const Size(44, 40),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        side: BorderSide.none,
-      ),
-      icon: TweenAnimationBuilder<double>(
-        tween: Tween(end: desktop && visible ? 1 : 0),
-        duration: motion ? const Duration(milliseconds: 420) : Duration.zero,
-        curve: Curves.easeInOutCubic,
-        builder: (_, value, _) => SizedBox(
-          width: 24,
-          height: 24,
-          child: CustomPaint(
-            painter: SidebarGlyph(value, tokens.softAccentInk),
+    return TooltipVisibility(
+      visible: desktop && Theme.of(context).platform != TargetPlatform.android,
+      child: IconButton(
+        key: const ValueKey('toggle-sidebar'),
+        tooltip: desktop
+            ? (visible ? 'Скрыть меню' : 'Показать меню')
+            : 'Открыть меню',
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          backgroundColor: tokens.softAccent.withValues(alpha: .55),
+          minimumSize: const Size(44, 40),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          side: BorderSide.none,
+        ),
+        icon: TweenAnimationBuilder<double>(
+          tween: Tween(end: desktop && visible ? 1 : 0),
+          duration: motion ? const Duration(milliseconds: 420) : Duration.zero,
+          curve: Curves.easeInOutCubic,
+          builder: (_, value, _) => SizedBox(
+            width: 24,
+            height: 24,
+            child: CustomPaint(
+              painter: SidebarGlyph(value, tokens.softAccentInk),
+            ),
           ),
         ),
       ),

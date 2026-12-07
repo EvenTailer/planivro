@@ -69,8 +69,9 @@ void main() {
 
         for (final label in ['Все задачи', 'Сегодня', 'Заметки', 'Неделя']) {
           debugPrint('QA navigation: $label at $size');
-          if (find.byTooltip('Открыть меню').evaluate().isNotEmpty) {
-            await tester.tap(find.byTooltip('Открыть меню'));
+          if (tester.widget<Scaffold>(find.byType(Scaffold).first).drawer !=
+              null) {
+            await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
           }
           await settleWorkspace(tester, workspace);
           await tester.tap(find.widgetWithText(ListTile, label));

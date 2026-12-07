@@ -1,5 +1,18 @@
 # Planivro — creative week
 
+## Android interaction and rendering, 2026-12-07
+
+Following Unslop polish guidance (Damir Sokolovsky, attribution below), Android
+keeps the existing palettes, Manrope and illustrated covers. Glass uses one
+cached, blurred wallpaper behind translucent columns instead of a live backdrop
+filter per column; sidebar wallpaper is cached separately. The compact drawer
+keeps its slide animation. Wide Android sidebars change width immediately to
+avoid repeatedly laying out the board; the small menu glyph still animates.
+Touch navigation has no menu tooltip, with its accessible label retained.
+Notes dismiss focus on outside touch and provide an explicit keyboard-hide
+action; formatting controls remain part of the editor's input region. The task
+dialog scrolls its title and form together above the landscape keyboard.
+
 ## Product direction
 
 Personal planning and rich-text notes in Russian. The owner approved the colorful Creative Week HTML direction with cobalt cover, apricot, mint and lilac content surfaces. This document supersedes the earlier neutral-surface proposal. The Flutter implementation is the product; HTML is a historical visual reference.

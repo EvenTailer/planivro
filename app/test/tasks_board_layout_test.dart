@@ -38,6 +38,8 @@ void main() {
       final last = find.byKey(
         ValueKey('board-${dateKey(addCalendarDays(monday, 6))}'),
       );
+      await tester.tap(find.text('К выходным'));
+      await settle(tester);
       expect(last.hitTestable(), findsOneWidget);
       expect(tester.getSize(last).width, greaterThanOrEqualTo(300));
       expect(find.byTooltip('Прокрутить доску вправо'), findsOneWidget);

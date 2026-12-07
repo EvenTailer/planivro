@@ -411,10 +411,10 @@ void main() {
       await tester.pumpAndSettle();
       await showBoardStart(tester);
       await capture('glass-dark-1440');
-      await tester.tap(find.byTooltip('Скрыть меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       await capture('sidebar-hidden-1440');
-      await tester.tap(find.byTooltip('Показать меню'));
+      await tester.tap(find.byKey(const ValueKey('toggle-sidebar')));
       await tester.pumpAndSettle();
       await showBoardStart(tester);
       await tester.tap(find.byTooltip('К сегодняшнему дню'));

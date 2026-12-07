@@ -226,7 +226,8 @@ class _TaskDialogState extends State<_TaskDialog> {
       if (!didPop) unawaited(_close());
     },
     child: AlertDialog(
-      insetPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      scrollable: true,
+      insetPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       title: Row(
         children: [
           Expanded(
@@ -241,7 +242,8 @@ class _TaskDialogState extends State<_TaskDialog> {
       ),
       content: SizedBox(
         width: 440,
-        child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
           child: Form(
             key: _form,
             child: Column(
@@ -252,6 +254,7 @@ class _TaskDialogState extends State<_TaskDialog> {
                   key: ValueKey('task-dialog-title'),
                   controller: _title,
                   focusNode: _titleFocus,
+                  scrollPadding: const EdgeInsets.fromLTRB(20, 64, 20, 24),
                   enabled: !_saving,
                   autofocus: !widget.focusSubtask,
                   maxLength: 300,
