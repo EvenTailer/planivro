@@ -1,0 +1,10 @@
+Options -Indexes
+AddType application/vnd.android.package-archive .apk
+<IfModule mod_headers.c>
+    <Files "latest.json">
+        Header set Cache-Control "no-cache, max-age=0, must-revalidate"
+    </Files>
+    <FilesMatch "\.apk$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

@@ -9,6 +9,7 @@ Future<void> showSettingsDialog(
   SettingsController settings, {
   VoidCallback? onProfile,
   VoidCallback? onAdministration,
+  VoidCallback? onUpdates,
 }) => showDialog<void>(
   context: context,
   builder: (context) => AnimatedBuilder(
@@ -151,6 +152,16 @@ Future<void> showSettingsDialog(
                     ],
                     if (onProfile != null || onAdministration != null)
                       const Divider(height: 40),
+                    if (onUpdates != null)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.system_update_outlined),
+                        title: const Text('Обновления приложения'),
+                        subtitle: const Text(
+                          'Проверить и скачать новую версию',
+                        ),
+                        onTap: onUpdates,
+                      ),
                     if (onProfile != null)
                       ListTile(
                         contentPadding: EdgeInsets.zero,

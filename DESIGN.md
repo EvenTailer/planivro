@@ -41,6 +41,7 @@ Manrope with bundled Cyrillic font and OFL license. Shared Material controls and
 
 ## Interaction
 
+- Android updates use one existing-style dialog, reachable from Settings and the welcome screen. Show installed/available version, release notes, explicit download progress and cancellation. Distinguish an unpublished feed, current version, failure, source permission and an opened installer; never announce installation before Android completes it. No recurring update animation or notification is added.
 - One bottom-right circular global plus, animated task/note choices on hover or explicit keyboard/tap activation; Escape and outside click dismiss it. Reduced motion and the user motion setting are honored. Hide it while the keyboard occupies the editor.
 - A single Monday–Sunday board with readable 320px desktop columns and horizontal scrolling. The current week starts at today, centered where the scroll bounds allow; other weeks start at Monday. A named weekend shortcut remains available. Phone starts with a full-width agenda and remembers explicit board selection.
 - Calendar opens direct date selection for any week. Previous/next/current week remain shortcuts. Outlined day-plus controls open the task editor locked to that day.

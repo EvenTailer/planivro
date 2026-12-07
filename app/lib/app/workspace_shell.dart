@@ -31,6 +31,7 @@ class WorkspaceShell extends StatefulWidget {
     this.syncAction,
     required this.settings,
     this.onAdministration,
+    this.onUpdates,
     this.onWorkspaceFlushChanged,
     required this.accountLabel,
     required this.accountStatus,
@@ -42,6 +43,7 @@ class WorkspaceShell extends StatefulWidget {
   onWorkspaceFlushChanged;
   final SettingsController settings;
   final Future<void> Function(BuildContext)? onAdministration;
+  final Future<void> Function(BuildContext)? onUpdates;
   final String accountLabel;
   final String accountStatus;
   @override
@@ -409,6 +411,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     onSettings: () => showSettingsDialog(
       context,
       _settings,
+      onUpdates: widget.onUpdates == null
+          ? null
+          : () => widget.onUpdates!(context),
       onProfile: widget.onProfile == null
           ? null
           : () => widget.onProfile!(context, _flushWorkspace),
@@ -425,7 +430,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       applicationVersion: '$_applicationVersion · ранняя версия',
       children: [
         Text(
-          'Задачи и заметки работают без интернета. После входа изменения синхронизируются с тем же аккаунтом на других устройствах. Статус обмена доступен по кнопке облака. Обновления через интернет пока не подключены.',
+          'Задачи и заметки работают без интернета. После входа изменения синхронизируются с тем же аккаунтом на других устройствах. Статус обмена доступен по кнопке облака. Обновления Android доступны в настройках приложения.',
         ),
       ],
     ),

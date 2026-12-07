@@ -14,12 +14,14 @@ class WorkspaceAccessGate extends StatelessWidget {
     required this.child,
     this.ready = true,
     this.allowLocalReview = false,
+    this.onUpdates,
   });
   final AccountController account;
   final SettingsController settings;
   final Widget child;
   final bool ready;
   final bool allowLocalReview;
+  final Future<void> Function(BuildContext)? onUpdates;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -35,7 +37,7 @@ class WorkspaceAccessGate extends StatelessWidget {
           dark: true,
           appearanceId: settings.appearanceId,
         ),
-        home: WelcomeScreen(account: account),
+        home: WelcomeScreen(account: account, onUpdates: onUpdates),
       );
     },
   );

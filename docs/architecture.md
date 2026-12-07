@@ -41,13 +41,16 @@ app/
       settings/
         presentation/            settings screens and state
         data/                    preferences persistence
+      updates/
+        domain/                  release validation and delivery contracts
+        data/                    HTTPS feed/download and native Android bridge
+        presentation/            explicit check/download/install flow
     core/
       database/                  SQLite connection, schema, migrations
       sync/                      durable outbox and synchronization protocol
       network/                   API transport and session handling
       security/                  platform-secure credentials and local access
       notifications/             Android and Windows notification adapters
-      updates/                   platform-specific update delivery
     shared/
       ui/                        reusable, feature-independent UI components
   test/                          meaningful logic and integration tests
@@ -175,6 +178,14 @@ Use a single modular API. Keep application configuration, secrets, and private s
 Notifications use local system scheduling, reconciled with persisted reminders after edits and app startup. Verify Android permissions and restart behavior and Windows scheduling on real devices.
 
 Updates use signed platform packages and persistent application identity. Keep user data outside install directories. Test migrations and preserve unsent changes across upgrades. Support a documented range of client/API versions so devices can update at different times.
+
+Android 0.1.5+6 implements explicit feed checks and bounded, cancellable APK
+downloads. The native bridge checks cache path, size/hash, package, version and
+signer identity before opening Android's installer. Pending workspace edits are
+flushed first. Settings and the signed-out screen expose the same controller.
+The static hosting feed needs publication; opening the installer does not prove
+installation. See [release procedure](release/android-updates.md). Windows
+internet delivery remains outside this increment.
 
 Backups and export are separate from sync. Verify restoration. Choose the supported Windows and Android versions, release signing, backup retention, and update distribution during platform setup.
 

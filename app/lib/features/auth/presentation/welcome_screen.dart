@@ -5,8 +5,9 @@ import 'account_controller.dart';
 import 'account_dialog.dart';
 
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key, required this.account});
+  const WelcomeScreen({super.key, required this.account, this.onUpdates});
   final AccountController account;
+  final Future<void> Function(BuildContext)? onUpdates;
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -32,7 +33,22 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             return Row(
               children: [
                 const Expanded(child: _WelcomeStory()),
-                Expanded(child: Center(child: form)),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Expanded(child: Center(child: form)),
+                      if (widget.onUpdates != null)
+                        TextButton.icon(
+                          onPressed: () => widget.onUpdates!(context),
+                          icon: const Icon(
+                            Icons.system_update_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Обновления приложения'),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             );
           }
@@ -53,6 +69,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ),
                 ),
               Expanded(child: Center(child: form)),
+              if (!keyboard && widget.onUpdates != null)
+                TextButton.icon(
+                  onPressed: () => widget.onUpdates!(context),
+                  icon: const Icon(Icons.system_update_outlined, size: 18),
+                  label: const Text('Обновления приложения'),
+                ),
             ],
           );
         },

@@ -17,6 +17,7 @@ class PlanivroApp extends StatefulWidget {
     this.syncAction,
     this.settings,
     this.onAdministration,
+    this.onUpdates,
     this.onWorkspaceFlushChanged,
     this.accountLabel = 'Профиль',
     this.accountStatus = 'Локальное пространство',
@@ -29,6 +30,7 @@ class PlanivroApp extends StatefulWidget {
   onWorkspaceFlushChanged;
   final SettingsController? settings;
   final Future<void> Function(BuildContext)? onAdministration;
+  final Future<void> Function(BuildContext)? onUpdates;
   final String accountLabel;
   final String accountStatus;
 
@@ -105,6 +107,7 @@ class _PlanivroAppState extends State<PlanivroApp> {
         onProfile: widget.onProfile,
         settings: _settings,
         onAdministration: widget.onAdministration,
+        onUpdates: widget.onUpdates,
         onWorkspaceFlushChanged: widget.onWorkspaceFlushChanged,
         accountLabel: widget.accountLabel,
         accountStatus: widget.accountStatus,

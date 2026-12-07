@@ -22,10 +22,13 @@ compatible with an in-place update. Building and delivering this file does not
 prove installation or behavior on the owner's tablet. The existing signing
 configuration remains a development configuration, not a distribution release.
 
-The current installed version is 0.1.4+5. Old review bundles were removed on
+The current installed version is 0.1.5+6. Old review bundles were removed on
 2026-12-07; they are not launch locations. Local user stores and private backups
-remain separate from the installed bundle. No automatic internet update service
-is implemented: agents must complete the local build/install workflow above.
+remain separate from the installed bundle. Android now has an explicit in-app
+check/download flow with system installation confirmation; see
+[Android publication](release/android-updates.md). Hosting publication and a
+physical tablet update must be verified separately. Windows still uses the
+local build/install workflow above.
 
 User builds connect exclusively to `https://api.gramilya.xyz/v1`, require sign-in and hide connection settings. Saved sessions for another server require a new sign-in; their local databases are preserved. Existing sessions for the production server retain their workspace identity. Release/profile builds ignore developer URL and anonymous-review flags. Runtime `--review-database` does not bypass authentication.
 
