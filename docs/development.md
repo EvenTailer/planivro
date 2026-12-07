@@ -2,12 +2,12 @@
 
 ## Installed application and branch workflow
 
-Implement changes on a dedicated `codex/` branch and commit there. Merge into
-`main` and push when the owner requests publication. Builds, local installation,
-commits and pushes are separate operations; report which actually completed.
+Work directly in `main` by default during the current single-developer stage.
+Create a separate branch only when the owner explicitly requests one. Push when
+the owner requests publication. Builds, local installation, commits and pushes
+are separate operations; report which actually completed.
 
-After a completed application change, including an owner review on a feature
-branch, update the single Windows installation at
+After a completed application change, update the single Windows installation at
 `%LOCALAPPDATA%\Programs\Planivro`. The desktop `Planivro` shortcut targets
 `planivro.exe` there and must remain stable across updates. Copy the entire
 verified Release bundle, including its DLLs and `data/`, after the running app

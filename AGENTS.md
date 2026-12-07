@@ -4,8 +4,8 @@ Read `docs/architecture.md`, `docs/engineering-rules.md`, and the relevant setup
 
 ## Branches and the installed application
 
-- Do implementation work in a dedicated `codex/` branch. Commit completed changes there; merge into `main` and push when the owner requests publication. A local commit does not imply publication or an installed update.
-- After each completed application change, build and update the owner's installed application so the existing desktop shortcut opens the current verified version. This includes changes being reviewed on a feature branch. Documentation-only changes do not require rebuilding identical binaries.
+- Work directly in `main` by default during the current single-developer stage. Create a separate branch only when the owner explicitly requests one. Push when the owner requests publication; a local commit does not imply publication or an installed update.
+- After each completed application change, build and update the owner's installed application so the existing desktop shortcut opens the current verified version. Documentation-only changes do not require rebuilding identical binaries.
 - Windows has one permanent installation at `%LOCALAPPDATA%\Programs\Planivro`. Keep the desktop `Planivro` shortcut pointed at its `planivro.exe`; never point it at a temporary build, review folder or versioned output directory.
 - Install the complete Windows bundle, including DLLs and `data/`. If it is running, close it normally and allow pending writes to finish before replacing files. Preserve account stores, drafts, unsent changes, settings and credentials; back up before a storage migration. Do not force-kill it or delete user data to install an update.
 - For changes affecting Android, build the matching APK and replace the single delivery file at `artifacts/Planivro-Android.apk`. Preserve application identity and signing identity so the owner can update over the existing installation. Distinguish building an APK from installing and testing it on hardware.
