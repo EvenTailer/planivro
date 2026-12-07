@@ -1,9 +1,21 @@
 # Content and synchronization API v1
 
-This contract describes the PHP server increment. Flutter is still a local client;
-its current outbox cannot be uploaded unchanged. It needs account enrollment,
-secure session storage, operation leasing, server revision tracking, and a local
-transaction that applies received changes and their cursor together.
+Flutter now connects this protocol to authenticated account workspaces. SQLite
+schema 3 separates local revisions from server revisions, captures each pending
+chain's base revision, and durably leases an immutable wire operation before
+upload. Received records and the change cursor commit together. Existing account
+outbox entries migrate with creation bases; anonymous/local-review content is not
+silently imported into an account.
+
+The client synchronizes on authenticated workspace activation, committed edits,
+app resume, a foreground 20-second poll, and manual retry. A pass sends at most
+100 operations; it continues pending work in a subsequent pass. It does not
+promise OS background delivery while Android is suspended or the app is closed.
+Conflicting records remain local and retain the remote snapshot; the user can
+choose the device or server version through the cloud action in the header.
+Content-validation failures isolate the affected record for correction instead
+of dropping the queue. `resync_required` stops exchange and preserves pending
+changes; restoring a server backup still requires controlled reconciliation.
 
 All personal requests use the identity authenticated by the server. A user ID in
 a request body cannot select another account. Owner administration has separate

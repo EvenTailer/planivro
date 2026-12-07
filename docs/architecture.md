@@ -1,6 +1,6 @@
 # Planivro architecture
 
-Status: the local Flutter workspace is implemented and has undergone a SOLID/persistence audit. A modular PHP API now implements authentication, owner authorization and content synchronization. Native account screens and secure sessions connect to the local API. Client content synchronization is not connected yet; hosting deployment is not part of this local-testing increment. See [server implementation and setup](../server/README.md).
+Status: Flutter account workspaces now synchronize tasks, lists, rich-text notes and recurrence exceptions with the PHP API. User builds use `https://api.gramilya.xyz/v1`; the owner deployed the API and verified account access there. Local two-device HTTP tests cover offline edits, durable retry, conflicts, deletion and isolation. Physical Android verification remains outstanding. See [sync protocol](api/sync-v1.md) and [server setup](../server/README.md).
 
 Implementation and review must follow [engineering-rules.md](engineering-rules.md), including the mandatory 500-line ceiling for handwritten source files and responsibility-based decomposition.
 
@@ -215,4 +215,22 @@ A fixed-day editor normalizes recovered weekly draft recurrence to include the s
 
 `AccountWorkspaceController` denies unauthenticated local workspace creation by default. With no valid workspace identity it detaches/flushes the old store and settles with no workspace. `WorkspaceAccessGate` mounts the existing account form as the startup screen; its embedded entry has no close/back path to data. Unfinished MFA and reauthentication-required states remain gated. Existing saved-session offline semantics and server authentication/authorization remain in effect.
 
-`PLANIVRO_LOCAL_REVIEW` is an explicit compile-time development option, default false. Only a separate owner review build passes `allowLocalWorkspace` and `allowLocalReview`, with a visible local-review status. Runtime `--review-database` only selects an isolated database path and cannot enable guest access in an ordinary build. Do not distribute the review build as the production artifact. This option does not identify the owner or grant server privileges.
+`PLANIVRO_LOCAL_REVIEW` only works in debug builds together with `PLANIVRO_DEVELOPER_TOOLS=true`. Release/profile builds ignore both it and alternate API URLs. Runtime `--review-database` only selects an isolated database path and cannot enable guest access. Developer options do not identify the owner or grant server privileges.
+
+## Client synchronization
+
+`core/sync` owns durable leasing, push/pull orchestration, server snapshots,
+conflicts and transactional cursor application. It consumes an injected request
+function and record validator, without importing widgets or feature models.
+`WorkspaceSyncController` composes it with the authenticated request lifecycle,
+active workspace, draft flush boundary, polling and resume events. Sync stops
+before a retiring account database closes, and late replies cannot cross account
+boundaries. `workspace_sync_codec.dart` validates feature data at that boundary.
+
+SQLite schema 3 adds server metadata, conflict snapshots, cursors and immutable
+outbox envelopes. A local edit captures the last known server revision; subsequent
+queued snapshots depend on their predecessor acknowledgement. Pulls do not
+rebase pending edits or overwrite them. Acknowledging an older local snapshot
+does not replace a newer local edit. Remote writes do not enqueue local changes.
+The authenticated workspace's existing records/outbox participate in initial
+exchange; anonymous data migration requires a separate explicit user flow.

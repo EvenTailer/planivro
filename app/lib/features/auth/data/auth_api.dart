@@ -16,7 +16,7 @@ class AuthApi {
     bool owner = false,
   }) => transport.send(
     server,
-    '${owner ? "owner" : "auth"}/$action',
+    action.startsWith('sync/') ? action : '${owner ? "owner" : "auth"}/$action',
     method: method,
     body: body,
     token: token,

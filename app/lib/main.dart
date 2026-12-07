@@ -6,6 +6,8 @@ import 'features/settings/presentation/settings_controller.dart';
 import 'features/settings/data/native_theme_settings_store.dart';
 import 'features/administration/presentation/administration_dialog.dart';
 import 'app/workspace/account_workspace_controller.dart';
+import 'app/workspace/workspace_sync_controller.dart';
+import 'app/workspace/sync_status_button.dart';
 import 'app/workspace/workspace_factory.dart';
 import 'core/network/json_api.dart';
 import 'core/network/client_configuration.dart';
@@ -59,13 +61,15 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
           : '${widget.databasePath}.$id.sqlite',
     ),
   );
+  late final _sync = WorkspaceSyncController(_account, _workspaces);
   late Future<void> _initialization = Future.wait([
     _workspaces.initialize(),
     _settings.load(),
-  ]).then((_) {});
+  ]).then((_) => _sync.start());
 
   @override
   void dispose() {
+    _sync.dispose();
     _workspaces.dispose();
     _account.dispose();
     _transport.close();
@@ -107,6 +111,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
                         key: ValueKey(workspace),
                         controller: workspace,
                         settings: _settings,
+                        syncAction: SyncStatusButton(controller: _sync),
                         onAdministration:
                             _account.isAuthenticated &&
                                 _account.user?.role == 'owner'

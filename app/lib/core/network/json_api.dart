@@ -69,7 +69,7 @@ class NativeJsonApi implements JsonApi {
     final response = await request.close();
     final bytes = <int>[];
     await for (final chunk in response) {
-      if (bytes.length + chunk.length > 256 * 1024) {
+      if (bytes.length + chunk.length > 4 * 1024 * 1024) {
         throw const ApiFailure('invalid_server_response');
       }
       bytes.addAll(chunk);

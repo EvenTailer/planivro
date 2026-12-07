@@ -63,6 +63,14 @@ class NotesViewState extends State<NotesView> {
       _automaticSelectionId = null;
       _queueDraft();
       _load();
+    } else if (_draft == null && _pending == 0) {
+      final incoming = widget.workspace.notes
+          .where((note) => note.id == widget.selectedId)
+          .firstOrNull;
+      if (incoming?.deltaJson != _note?.deltaJson ||
+          incoming?.title != _note?.title) {
+        _load();
+      }
     }
     if (oldWidget.search != widget.search && _search.text != widget.search) {
       _search.value = TextEditingValue(

@@ -30,6 +30,14 @@ class AccountWorkspaceController extends ChangeNotifier {
   Future<void>? _closeFuture;
   WorkspaceController? _flushOwner;
   Future<bool> Function()? _flushBeforeDetach;
+  Future<void> Function()? stopSync;
+
+  Future<bool> flushForSync() async {
+    final flush = _flushBeforeDetach;
+    if (flush != null && !await flush()) return false;
+    await _workspace?.flushPendingWrites();
+    return true;
+  }
 
   void setFlushHandler(
     WorkspaceController owner,
@@ -67,6 +75,7 @@ class AccountWorkspaceController extends ChangeNotifier {
       if (_disposed || generation != _generation) return;
       final previous = _workspace;
       if (previous != null) {
+        await stopSync?.call();
         final flush = identical(_flushOwner, previous)
             ? _flushBeforeDetach
             : null;
@@ -123,6 +132,7 @@ class AccountWorkspaceController extends ChangeNotifier {
     _disposed = true;
     _generation++;
     await _switchTail;
+    await stopSync?.call();
     if (_workspace != null) {
       _retired.add(_workspace!);
     }

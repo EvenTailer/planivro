@@ -1,0 +1,176 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/sync/sync_record.dart';
+import 'workspace_sync_controller.dart';
+
+class SyncStatusButton extends StatelessWidget {
+  const SyncStatusButton({super.key, required this.controller});
+  final WorkspaceSyncController controller;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => IconButton(
+      tooltip: controller.busy
+          ? 'Синхронизация…'
+          : controller.error ??
+                (controller.conflicts.isNotEmpty
+                    ? 'Есть разные версии: ${controller.conflicts.length}'
+                    : controller.pendingCount > 0
+                    ? 'Ожидают отправки: ${controller.pendingCount}'
+                    : 'Синхронизация с сервером'),
+      onPressed: () => _showStatus(context),
+      icon: controller.busy
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              controller.error != null
+                  ? Icons.cloud_off_outlined
+                  : controller.conflicts.isNotEmpty
+                  ? Icons.sync_problem_outlined
+                  : controller.pendingCount > 0
+                  ? Icons.cloud_upload_outlined
+                  : Icons.cloud_done_outlined,
+              size: 22,
+            ),
+    ),
+  );
+
+  Future<void> _showStatus(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) => ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => AlertDialog(
+        title: const Text('Синхронизация'),
+        content: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  controller.busy
+                      ? 'Обмениваемся изменениями с сервером…'
+                      : controller.error ??
+                            (controller.lastSynced == null
+                                ? 'Подключаем ваше пространство к серверу'
+                                : 'Последний обмен: ${TimeOfDay.fromDateTime(controller.lastSynced!).format(context)}'),
+                ),
+                const SizedBox(height: 12),
+                Text('Ожидают отправки: ${controller.pendingCount}'),
+                const SizedBox(height: 12),
+                const Text(
+                  'Задачи, заметки и списки доступны без сети. Изменения отправляются при подключении.',
+                ),
+                for (final conflict in controller.conflicts) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    '${_kind(conflict.entity)} · ${conflict.reason == null ? 'разные версии' : 'нужно исправить запись'}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  if (conflict.reason != null)
+                    const Text(
+                      'Проверьте название, связанные записи и повторение в редакторе. Затем выберите «Оставить мою версию» для новой отправки.',
+                    ),
+                  const Text('На этом устройстве'),
+                  SelectableText(_preview(conflict.local, conflict.deleted)),
+                  const SizedBox(height: 12),
+                  const Text('На сервере'),
+                  SelectableText(
+                    _preview(
+                      conflict.remote?.data,
+                      conflict.remote?.deleted ?? true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      TextButton(
+                        onPressed: controller.busy
+                            ? null
+                            : () => _resolve(context, conflict, true),
+                        child: const Text('Оставить мою версию'),
+                      ),
+                      TextButton(
+                        onPressed: controller.busy
+                            ? null
+                            : () => _resolve(context, conflict, false),
+                        child: const Text('Принять серверную'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Закрыть'),
+          ),
+          FilledButton(
+            onPressed: controller.busy ? null : controller.synchronize,
+            child: const Text('Повторить обмен'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _resolve(
+    BuildContext context,
+    SyncConflict conflict,
+    bool local,
+  ) async {
+    try {
+      await controller.resolve(conflict, keepLocal: local);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Не удалось сохранить выбор. Обе версии сохранены.'),
+          ),
+        );
+      }
+    }
+  }
+
+  String _kind(String entity) => switch (entity) {
+    'note' => 'Заметка',
+    'list' => 'Список',
+    'occurrence' => 'Повторение',
+    _ => 'Задача',
+  };
+  String _preview(Map<String, dynamic>? data, bool deleted) {
+    if (deleted || data == null) return 'Удалено';
+    final lines = <String>[
+      '${data['title'] ?? data['name'] ?? data['originalDate'] ?? ''}',
+    ];
+    if (data['plainText'] != null) lines.add(data['plainText'] as String);
+    if (data.containsKey('completed')) {
+      lines.add(data['completed'] == true ? 'Выполнено' : 'В работе');
+    }
+    if (data['priority'] != null) {
+      lines.add(
+        'Приоритет: ${switch (data['priority']) {
+          'high' => 'высокий',
+          'medium' => 'средний',
+          'low' => 'низкий',
+          _ => 'без приоритета',
+        }}',
+      );
+    }
+    if (data['plannedDate'] != null) lines.add('Дата: ${data['plannedDate']}');
+    for (final item in data['subtasks'] as List? ?? []) {
+      lines.add('${item['completed'] == true ? '✓' : '○'} ${item['title']}');
+    }
+    return lines.join('\n');
+  }
+}

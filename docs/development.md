@@ -2,7 +2,13 @@
 
 User builds connect exclusively to `https://api.gramilya.xyz/v1`, require sign-in and hide connection settings. Saved sessions for another server require a new sign-in; their local databases are preserved. Existing sessions for the production server retain their workspace identity. Release/profile builds ignore developer URL and anonymous-review flags. Runtime `--review-database` does not bypass authentication.
 
-Debug builds may explicitly enable `--dart-define=PLANIVRO_DEVELOPER_TOOLS=true` to expose connection settings and honor `PLANIVRO_API_URL`. Anonymous local review additionally requires `--dart-define=PLANIVRO_LOCAL_REVIEW=true`; neither flag enables this in release builds. These switches are development tools, not owner authorization. Client content synchronization remains unconnected.
+Debug builds may explicitly enable `--dart-define=PLANIVRO_DEVELOPER_TOOLS=true` to expose connection settings and honor `PLANIVRO_API_URL`. Anonymous local review additionally requires `--dart-define=PLANIVRO_LOCAL_REVIEW=true`; neither flag enables this in release builds. These switches are development tools, not owner authorization. Authenticated account workspaces synchronize content using the configured API.
+
+Run `scripts/test-sync-local.ps1` with a PHP binary, Flutter binary and a dedicated
+`planivro_test*` database; provide `PLANIVRO_TEST_DB_PASSWORD` privately in the
+process environment. It starts a loopback-only PHP server, provisions disposable
+test identities in that schema, runs a two-device disk/HTTP test, stops its server
+and restores environment overrides. It never targets the hosted owner database.
 
 ## Toolchain baseline
 

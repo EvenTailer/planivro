@@ -33,11 +33,11 @@ class PlanivroDatabase extends GeneratedDatabase {
     'occurrence': 'task_occurrences',
   };
 
-  String _table(String kind) =>
+  String tableFor(String kind) =>
       _tables[kind] ?? (throw ArgumentError('Unknown entity kind'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
@@ -62,11 +62,39 @@ class PlanivroDatabase extends GeneratedDatabase {
       )''');
       await customStatement('CREATE INDEX outbox_by_user ON outbox(user_id)');
       await _createTaskDrafts();
+      await _createSync();
     },
     onUpgrade: (_, from, to) async {
       if (from < 2) await _createTaskDrafts();
+      if (from < 3) await _createSync();
     },
   );
+
+  Future<void> _createSync() async {
+    await customStatement(
+      'ALTER TABLE outbox ADD COLUMN base_revision INTEGER',
+    );
+    await customStatement('ALTER TABLE outbox ADD COLUMN wire_payload TEXT');
+    await customStatement('''CREATE TABLE sync_state (
+      user_id TEXT PRIMARY KEY, cursor TEXT
+    )''');
+    await customStatement('''CREATE TABLE sync_records (
+      user_id TEXT NOT NULL, entity_kind TEXT NOT NULL, entity_id TEXT NOT NULL,
+      revision INTEGER NOT NULL, record TEXT NOT NULL,
+      PRIMARY KEY(user_id, entity_kind, entity_id)
+    )''');
+    await customStatement('''CREATE TABLE sync_conflicts (
+      user_id TEXT NOT NULL, entity_kind TEXT NOT NULL, entity_id TEXT NOT NULL,
+      result TEXT NOT NULL, PRIMARY KEY(user_id, entity_kind, entity_id)
+    )''');
+    // Earlier clients never uploaded their outbox; only each chain's head starts
+    // at server revision zero. Later snapshots depend on its acknowledgement.
+    await customStatement(
+      '''UPDATE outbox SET base_revision = 0 WHERE rowid IN (
+      SELECT MIN(rowid) FROM outbox GROUP BY user_id, entity_kind, entity_id
+    )''',
+    );
+  }
 
   Future<void> _createTaskDrafts() =>
       customStatement('''CREATE TABLE task_drafts (
@@ -95,7 +123,7 @@ class PlanivroDatabase extends GeneratedDatabase {
     String accountId,
   ) async {
     final rows = await customSelect(
-      'SELECT payload FROM ${_table(kind)} WHERE user_id = ? AND deleted = 0 ORDER BY rowid',
+      'SELECT payload FROM ${tableFor(kind)} WHERE user_id = ? AND deleted = 0 ORDER BY rowid',
       variables: [Variable<String>(accountId)],
     ).get();
     return rows
@@ -111,7 +139,7 @@ class PlanivroDatabase extends GeneratedDatabase {
     List<EntityWrite> writes,
   ) => transaction(() async {
     for (final write in writes) {
-      final table = _table(write.kind);
+      final table = tableFor(write.kind);
       final payload = jsonEncode(write.payload);
       await customStatement(
         '''INSERT INTO $table(user_id, id, payload, deleted)
@@ -140,10 +168,28 @@ class PlanivroDatabase extends GeneratedDatabase {
           [accountId, write.id],
         );
       }
+      final previous = await customSelect(
+        '''SELECT 1 FROM outbox WHERE user_id = ? AND entity_kind = ?
+           AND entity_id = ? LIMIT 1''',
+        variables: [
+          Variable(accountId),
+          Variable(write.kind),
+          Variable(write.id),
+        ],
+      ).getSingleOrNull();
+      final remote = await customSelect(
+        '''SELECT revision FROM sync_records WHERE user_id = ?
+           AND entity_kind = ? AND entity_id = ?''',
+        variables: [
+          Variable(accountId),
+          Variable(write.kind),
+          Variable(write.id),
+        ],
+      ).getSingleOrNull();
       await customStatement(
         '''INSERT INTO outbox
-        (operation_id, user_id, entity_kind, entity_id, payload, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)''',
+        (operation_id, user_id, entity_kind, entity_id, payload, created_at, base_revision)
+        VALUES (?, ?, ?, ?, ?, ?, ?)''',
         [
           const Uuid().v4(),
           accountId,
@@ -151,6 +197,7 @@ class PlanivroDatabase extends GeneratedDatabase {
           write.id,
           jsonEncode(operation),
           DateTime.now().toUtc().toIso8601String(),
+          previous == null ? remote?.read<int>('revision') ?? 0 : null,
         ],
       );
     }

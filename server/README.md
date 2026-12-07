@@ -1,7 +1,10 @@
 # Planivro API
 
 A modular PHP API for the Windows/Android application's accounts and personal
-content. The native account interface now calls these endpoints against the local development stack. Task/note content remains in local SQLite; the API has not been deployed to hosting.
+content. The native client now synchronizes authenticated account workspaces while
+retaining SQLite for offline edits. The owner deployed this API to
+`https://api.gramilya.xyz/v1`; registration/mail and physical-device checks remain
+separate deployment tasks.
 
 ## Implemented boundaries
 
@@ -140,10 +143,12 @@ are recorded in [the audit report](../docs/reviews/solid-audit-2026-12-06.md).
 
 ## Remaining product work
 
-Flutter registration/login/recovery/MFA, secure tokens and isolated account switching now connect to the API. Content enrollment of existing local data,
-sync leasing/server revision migration and client-side conflict resolution remain
-necessary before users can sign in and synchronize through the app. The legacy
-local outbox must not be uploaded directly as this API's `baseRevision`.
+Flutter authentication, isolated account switching and content sync connect to
+the API. SQLite schema 3 migrates account outboxes and tracks server revisions
+separately; immutable leased operations support retry and conflict resolution.
+Anonymous local-review data is not automatically enrolled into an account.
+Physical Android testing and controlled reconciliation after server backup
+restoration remain outstanding.
 
 Full-system backup/restore with sync-generation reconciliation, automated retention,
 system notifications and signed internet-delivered updates are not implemented.

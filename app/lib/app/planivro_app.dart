@@ -14,6 +14,7 @@ class PlanivroApp extends StatefulWidget {
     super.key,
     required this.controller,
     this.onProfile,
+    this.syncAction,
     this.settings,
     this.onAdministration,
     this.onWorkspaceFlushChanged,
@@ -22,6 +23,7 @@ class PlanivroApp extends StatefulWidget {
   });
 
   final WorkspaceController controller;
+  final Widget? syncAction;
   final Future<void> Function(BuildContext, Future<bool> Function())? onProfile;
   final void Function(WorkspaceController, Future<bool> Function()?)?
   onWorkspaceFlushChanged;
@@ -99,6 +101,7 @@ class _PlanivroAppState extends State<PlanivroApp> {
       ),
       home: WorkspaceShell(
         workspace: widget.controller,
+        syncAction: widget.syncAction,
         onProfile: widget.onProfile,
         settings: _settings,
         onAdministration: widget.onAdministration,

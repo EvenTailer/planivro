@@ -28,6 +28,7 @@ class WorkspaceShell extends StatefulWidget {
     super.key,
     required this.workspace,
     this.onProfile,
+    this.syncAction,
     required this.settings,
     this.onAdministration,
     this.onWorkspaceFlushChanged,
@@ -35,6 +36,7 @@ class WorkspaceShell extends StatefulWidget {
     required this.accountStatus,
   });
   final WorkspaceController workspace;
+  final Widget? syncAction;
   final Future<void> Function(BuildContext, Future<bool> Function())? onProfile;
   final void Function(WorkspaceController, Future<bool> Function()?)?
   onWorkspaceFlushChanged;
@@ -253,6 +255,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     child: Column(
                       children: [
                         WorkspaceHeader(
+                          syncAction: widget.syncAction,
                           title: _title,
                           desktop: desktop,
                           compact: compact,

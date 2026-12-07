@@ -13,6 +13,7 @@ class WorkspaceHeader extends StatelessWidget {
     this.onRenameList,
     this.onDeleteList,
     this.search,
+    this.syncAction,
     this.onToggleTheme,
     this.onProfile,
     this.themeBusy = false,
@@ -25,6 +26,7 @@ class WorkspaceHeader extends StatelessWidget {
   final VoidCallback? onRenameList;
   final VoidCallback? onDeleteList;
   final Widget? search;
+  final Widget? syncAction;
   final VoidCallback? onToggleTheme;
   final VoidCallback? onProfile;
   final bool themeBusy;
@@ -69,6 +71,7 @@ class WorkspaceHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
               ],
+              ?syncAction,
               if (onToggleTheme != null)
                 IconButton(
                   tooltip: Theme.of(context).brightness == Brightness.dark
