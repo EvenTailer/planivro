@@ -13,6 +13,7 @@ class TaskCardMetadata extends StatelessWidget {
     this.list,
     this.showDate = false,
     this.seriesOnly = false,
+    this.dense = false,
     this.onOpenNote,
   });
   final TaskOccurrence occurrence;
@@ -20,6 +21,7 @@ class TaskCardMetadata extends StatelessWidget {
   final TaskList? list;
   final bool showDate;
   final bool seriesOnly;
+  final bool dense;
   final ValueChanged<String>? onOpenNote;
 
   @override
@@ -31,12 +33,21 @@ class TaskCardMetadata extends StatelessWidget {
       child: IconTheme(
         data: IconThemeData(color: ink, size: 14),
         child: Wrap(
-          spacing: 10,
-          runSpacing: 8,
+          spacing: dense ? 6 : 10,
+          runSpacing: dense ? 4 : 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (task.priority != TaskPriority.none)
-              PriorityBadge(task.priority),
+              if (dense)
+                Tooltip(
+                  message: '${priorityLabel(task.priority)} приоритет',
+                  child: Icon(
+                    priorityIcon(task.priority),
+                    color: priorityColor(task.priority, context),
+                  ),
+                )
+              else
+                PriorityBadge(task.priority),
             if (list != null)
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -91,7 +102,7 @@ class TaskCardMetadata extends StatelessWidget {
                   ],
                 ),
               ),
-            if (task.noteId != null && onOpenNote != null)
+            if (!dense && task.noteId != null && onOpenNote != null)
               TextButton.icon(
                 onPressed: () => onOpenNote!(task.noteId!),
                 style: TextButton.styleFrom(

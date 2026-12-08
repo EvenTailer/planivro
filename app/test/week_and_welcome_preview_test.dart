@@ -111,7 +111,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Вся неделя'));
+    await tester.tap(find.byKey(const ValueKey('week-zoom')));
     await capture('overview-1440');
     tester.view.physicalSize = const Size(390, 844);
     await capture('overview-390');

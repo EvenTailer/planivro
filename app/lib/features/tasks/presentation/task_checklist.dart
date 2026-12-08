@@ -10,12 +10,14 @@ class TaskChecklist extends StatefulWidget {
     required this.onToggle,
     required this.onAdd,
     this.seriesOnly = false,
+    this.dense = false,
   });
   final List<TaskSubtask> items;
   final Color ink;
   final ValueChanged<TaskSubtask> onToggle;
   final VoidCallback onAdd;
   final bool seriesOnly;
+  final bool dense;
 
   @override
   State<TaskChecklist> createState() => _TaskChecklistState();
@@ -31,7 +33,7 @@ class _TaskChecklistState extends State<TaskChecklist> {
     final completed = items.where((item) => item.completed).length;
     final shown = _expanded ? items : items.take(3);
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.only(top: widget.dense ? 4 : 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -39,6 +41,10 @@ class _TaskChecklistState extends State<TaskChecklist> {
           Row(
             children: [
               IconButton(
+                padding: widget.dense ? EdgeInsets.zero : null,
+                constraints: widget.dense
+                    ? const BoxConstraints.tightFor(width: 32, height: 44)
+                    : null,
                 key: const ValueKey('toggle-subtasks'),
                 tooltip: _collapsed ? 'Показать подзадачи' : 'Скрыть подзадачи',
                 onPressed: () => setState(() => _collapsed = !_collapsed),
@@ -50,7 +56,7 @@ class _TaskChecklistState extends State<TaskChecklist> {
                   color: widget.ink,
                 ),
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: widget.dense ? 2 : 6),
               Expanded(
                 child: Tooltip(
                   message: 'Подзадачи: выполнено $completed из ${items.length}',
@@ -65,11 +71,12 @@ class _TaskChecklistState extends State<TaskChecklist> {
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Добавить подзадачу',
-                onPressed: widget.onAdd,
-                icon: Icon(Icons.add_rounded, size: 18, color: widget.ink),
-              ),
+              if (!widget.dense)
+                IconButton(
+                  tooltip: 'Добавить подзадачу',
+                  onPressed: widget.onAdd,
+                  icon: Icon(Icons.add_rounded, size: 18, color: widget.ink),
+                ),
             ],
           ),
           if (!_collapsed && widget.seriesOnly)
@@ -83,7 +90,7 @@ class _TaskChecklistState extends State<TaskChecklist> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 48,
+                    width: widget.dense ? 28 : 48,
                     height: 48,
                     child: Checkbox(
                       value: item.completed,

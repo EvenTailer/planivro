@@ -6,6 +6,7 @@ import '../../../shared/ui/empty_state.dart';
 import '../../../shared/ui/planivro_theme_tokens.dart';
 import '../domain/calendar_bounds.dart';
 import 'task_card.dart';
+import 'week_board_toolbar.dart';
 import 'week_column_header.dart';
 import 'week_overview.dart';
 import 'board_backdrop.dart';
@@ -147,10 +148,11 @@ class _WeekBoardState extends State<WeekBoard> {
     super.dispose();
   }
 
-  Widget _card(TaskOccurrence item) => TaskCard(
+  Widget _card(TaskOccurrence item, {bool dense = false}) => TaskCard(
     occurrence: item,
     workspace: widget.workspace,
     onOpenNote: widget.onOpenNote,
+    dense: dense,
   );
 
   void _reveal(TaskOccurrence target, int column, double width) {
@@ -201,27 +203,6 @@ class _WeekBoardState extends State<WeekBoard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_overview) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextButton.icon(
-            onPressed: _showDetails,
-            icon: const Icon(Icons.zoom_in_map_rounded, size: 18),
-            label: const Text('Обычный вид'),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: WeekOverview(
-              days: supportedWeekDays(widget.week),
-              items: widget.items,
-              onOpenDay: (day) => _showDetails(day: day),
-              onMove: _move,
-            ),
-          ),
-        ],
-      );
-    }
     final unscheduled = _hasUnscheduled;
     final days = <DateTime?>[
       if (unscheduled) null,
@@ -230,9 +211,38 @@ class _WeekBoardState extends State<WeekBoard> {
     return LayoutBuilder(
       builder: (context, bounds) {
         final width = _dayWidth(bounds.maxWidth);
-        final textFits = MediaQuery.textScalerOf(context).scale(14) <= 18;
         final overflow =
             width * days.length + (days.length - 1) * 12 > bounds.maxWidth + 1;
+        final toolbar = WeekBoardToolbar(
+          overview: _overview,
+          onToggle: _overview ? _showDetails : _showOverview,
+          leading: widget.navigationLeading,
+          canScroll: overflow,
+          onToday: days.any((day) => DateUtils.isSameDay(day, DateTime.now()))
+              ? () => _positionToday(days, width, bounds.maxWidth, force: true)
+              : null,
+          onWeekend: () => _scroll(_horizontal.position.maxScrollExtent),
+          onPrevious: () => _scroll(_horizontal.offset - width - 12),
+          onNext: () => _scroll(_horizontal.offset + width + 12),
+        );
+        if (_overview) {
+          return Column(
+            children: [
+              toolbar,
+              Expanded(
+                child: WeekOverview(
+                  days: days,
+                  items: widget.items,
+                  card: (item) => _card(item, dense: true),
+                  revealTaskId: widget.revealTaskId,
+                  onAdd: widget.onAdd,
+                  onOpenDay: (day) => _showDetails(day: day),
+                  onMove: _move,
+                ),
+              ),
+            ],
+          );
+        }
         int columnOf(TaskOccurrence item) {
           if (item.isWeekTask) return -1;
           if (item.date == null) return unscheduled ? 0 : -1;
@@ -332,62 +342,7 @@ class _WeekBoardState extends State<WeekBoard> {
         );
         return Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  if (bounds.maxWidth < 600 && textFits)
-                    ?widget.navigationLeading,
-                  const Spacer(),
-                  if (textFits)
-                    TextButton(
-                      onPressed: _showOverview,
-                      child: const Text('Вся неделя'),
-                    )
-                  else
-                    IconButton(
-                      tooltip: 'Вся неделя',
-                      onPressed: _showOverview,
-                      icon: const Icon(Icons.zoom_out_map_rounded),
-                    ),
-                  if (overflow &&
-                      bounds.maxWidth >= 360 &&
-                      days.any(
-                        (day) =>
-                            day != null &&
-                            DateUtils.isSameDay(day, DateTime.now()),
-                      ))
-                    IconButton(
-                      tooltip: 'К сегодняшнему дню',
-                      onPressed: () => _positionToday(
-                        days,
-                        width,
-                        bounds.maxWidth,
-                        force: true,
-                      ),
-                      icon: const Icon(Icons.my_location_rounded, size: 18),
-                    ),
-                  if (overflow && bounds.maxWidth >= 400 && textFits)
-                    TextButton(
-                      onPressed: () =>
-                          _scroll(_horizontal.position.maxScrollExtent),
-                      child: const Text('К выходным'),
-                    ),
-                  if (overflow)
-                    IconButton(
-                      tooltip: 'Прокрутить доску влево',
-                      onPressed: () => _scroll(_horizontal.offset - width - 12),
-                      icon: const Icon(Icons.chevron_left_rounded),
-                    ),
-                  if (overflow)
-                    IconButton(
-                      tooltip: 'Прокрутить доску вправо',
-                      onPressed: () => _scroll(_horizontal.offset + width + 12),
-                      icon: const Icon(Icons.chevron_right_rounded),
-                    ),
-                ],
-              ),
-            ),
+            toolbar,
             Expanded(child: BoardBackdrop(child: board)),
           ],
         );

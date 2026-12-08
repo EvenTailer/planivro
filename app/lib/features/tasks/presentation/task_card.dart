@@ -17,12 +17,14 @@ class TaskCard extends StatelessWidget {
     this.onOpenNote,
     this.showDate = false,
     this.seriesOnly = false,
+    this.dense = false,
   });
   final TaskOccurrence occurrence;
   final WorkspaceController workspace;
   final ValueChanged<String>? onOpenNote;
   final bool showDate;
   final bool seriesOnly;
+  final bool dense;
 
   Future<void> _subtask(BuildContext context) => showTaskDialog(
     context,
@@ -48,7 +50,13 @@ class TaskCard extends StatelessWidget {
       key: ValueKey('task-card-${task.id}'),
       color: tokens.taskSurface.withValues(alpha: tokens.glass ? .88 : .94),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.glass ? 20 : 14),
+        borderRadius: BorderRadius.circular(
+          dense
+              ? 10
+              : tokens.glass
+              ? 20
+              : 14,
+        ),
         side: BorderSide(
           color: tokens.glass
               ? scheme.onSurface.withValues(alpha: .12)
@@ -61,7 +69,7 @@ class TaskCard extends StatelessWidget {
         children: [
           Container(
             key: ValueKey('task-status-${task.id}'),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.symmetric(horizontal: dense ? 0 : 4),
             decoration: BoxDecoration(
               color: completed
                   ? tokens.softCompletion
@@ -75,8 +83,16 @@ class TaskCard extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: compact ? 48 : 40,
-                  height: compact ? 48 : 40,
+                  width: dense
+                      ? 36
+                      : compact
+                      ? 48
+                      : 40,
+                  height: dense
+                      ? 44
+                      : compact
+                      ? 48
+                      : 40,
                   child: seriesOnly
                       ? Tooltip(
                           message: 'Серия. Отмечайте повторы в «Сегодня» или «Неделя».',
@@ -105,25 +121,36 @@ class TaskCard extends StatelessWidget {
                           },
                         ),
                 ),
-                Expanded(
-                  child: Text(
-                    completed
-                        ? 'Выполнено'
-                        : seriesOnly
-                        ? 'Серия'
-                        : 'В работе',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: headerInk,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                if (dense)
+                  const Spacer()
+                else
+                  Expanded(
+                    child: Text(
+                      completed
+                          ? 'Выполнено'
+                          : seriesOnly
+                          ? 'Серия'
+                          : 'В работе',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: headerInk,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
                 SizedBox(
-                  width: compact ? 48 : 36,
-                  height: compact ? 48 : 40,
+                  width: dense
+                      ? 36
+                      : compact
+                      ? 48
+                      : 36,
+                  height: dense
+                      ? 44
+                      : compact
+                      ? 48
+                      : 40,
                   child: Semantics(
                     label: 'Действия с задачей',
                     child: PopupMenuButton<String>(
@@ -192,7 +219,9 @@ class TaskCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: dense
+                ? const EdgeInsets.all(8)
+                : const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -200,12 +229,12 @@ class TaskCard extends StatelessWidget {
                   message: task.title,
                   child: Text(
                     task.title,
-                    maxLines: 4,
+                    maxLines: dense ? 3 : 4,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      height: 1.5,
+                      fontSize: dense ? 13 : 15,
+                      fontWeight: dense ? FontWeight.w600 : FontWeight.w500,
+                      height: dense ? 1.3 : 1.5,
                       color: ink,
                       decoration: occurrence.completed
                           ? TextDecoration.lineThrough
@@ -213,7 +242,7 @@ class TaskCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: dense ? 5 : 14),
                 TaskCardMetadata(
                   occurrence: occurrence,
                   ink: ink,
@@ -221,6 +250,7 @@ class TaskCard extends StatelessWidget {
                   showDate: showDate,
                   seriesOnly: seriesOnly,
                   onOpenNote: onOpenNote,
+                  dense: dense,
                 ),
                 if (occurrence.subtasks.isNotEmpty)
                   TaskChecklist(
@@ -228,6 +258,7 @@ class TaskCard extends StatelessWidget {
                     items: occurrence.subtasks,
                     ink: ink,
                     seriesOnly: seriesOnly,
+                    dense: dense,
                     onAdd: () => _subtask(context),
                     onToggle: (item) async {
                       try {
