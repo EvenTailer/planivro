@@ -9,6 +9,69 @@ import 'package:planivro/features/notes/presentation/notes_view.dart';
 import 'support/workspace_harness.dart';
 
 void main() {
+  testWidgets('landscape tablet keeps the note and caret above the keyboard', (
+    tester,
+  ) async {
+    const screen = Size(1100, 680);
+    const keyboardHeight = 390.0;
+    tester.view.physicalSize = screen;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    final workspace = (await tester.runAsync(
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+    ))!;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(workspace.close);
+    });
+    final note = PlanivroNote(title: 'Заметка на планшете');
+    await tester.runAsync(() => workspace.saveNote(note));
+    await tester.pumpWidget(PlanivroApp(controller: workspace));
+    await settleWorkspace(tester, workspace);
+    await tester.tap(find.widgetWithText(ListTile, 'Заметки'));
+    await settleWorkspace(tester, workspace);
+    final editor = find.byType(quill.QuillEditor);
+    await tester.tapAt(tester.getTopLeft(editor) + const Offset(12, 18));
+    await tester.pump();
+    final rawEditor = tester.state<quill.QuillRawEditorState>(
+      find.byType(quill.QuillRawEditor),
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: keyboardHeight);
+    await tester.pump(const Duration(milliseconds: 350));
+    final viewport = tester.getRect(editor);
+    expect(viewport.bottom, lessThanOrEqualTo(screen.height - keyboardHeight));
+    expect(viewport.height, greaterThanOrEqualTo(120));
+    expect(tester.widget<quill.QuillEditor>(editor).focusNode.hasFocus, isTrue);
+
+    final text = List.generate(
+      18,
+      (index) => 'Строка заметки ${index + 1}\n',
+    ).join();
+    final selection = TextSelection.collapsed(offset: text.length - 1);
+    tester.testTextInput.updateEditingValue(
+      TextEditingValue(text: text, selection: selection),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 150));
+    final controller = tester.widget<quill.QuillEditor>(editor).controller;
+    expect(controller.selection, selection);
+    final renderEditor = rawEditor.renderEditor;
+    final caret = renderEditor.getLocalRectForCaret(selection.extent);
+    final globalCaret = caret.shift(renderEditor.localToGlobal(Offset.zero));
+    expect(globalCaret.top, greaterThanOrEqualTo(viewport.top));
+    expect(globalCaret.bottom, lessThanOrEqualTo(viewport.bottom));
+    final state = tester.state<NotesViewState>(find.byType(NotesView));
+    expect(await pumpWorkspaceOperation(tester, state.flush), isTrue);
+    await tester.tap(find.byTooltip('Скрыть клавиатуру'));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.text(note.title), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final scale in [1.0, 1.3]) {
     testWidgets('phone note stays editable above keyboard at scale $scale', (
       tester,

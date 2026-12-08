@@ -36,9 +36,29 @@ class NoteDocumentPane extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => ListenableBuilder(
+      listenable: editorFocus,
+      builder: (context, _) => _buildDocument(
+        context,
+        focusOnText:
+            keyboardVisible &&
+            editorFocus.hasFocus &&
+            constraints.maxHeight < 300 &&
+            loadError == null,
+      ),
+    ),
+  );
+
+  Widget _buildDocument(BuildContext context, {required bool focusOnText}) {
     final scheme = Theme.of(context).colorScheme;
-    final compact = narrow && keyboardVisible;
+    final compact = keyboardVisible;
+    final showHeader = !focusOnText || saveFailed;
+    final hideKeyboardButton = IconButton(
+      tooltip: 'Скрыть клавиатуру',
+      onPressed: () => FocusScope.of(context).unfocus(),
+      icon: const Icon(Icons.keyboard_hide_outlined),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -46,7 +66,7 @@ class NoteDocumentPane extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Padding(
-        padding: EdgeInsets.all(narrow ? (compact ? 8 : 20) : 28),
+        padding: EdgeInsets.all(compact ? 8 : (narrow ? 20 : 28)),
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -54,90 +74,88 @@ class NoteDocumentPane extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    if (narrow)
-                      IconButton(
-                        tooltip: 'Все заметки',
-                        onPressed: onBack,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      )
-                    else ...[
-                      Icon(
-                        saveFailed
-                            ? Icons.error_outline_rounded
-                            : saving
-                            ? Icons.save_outlined
-                            : Icons.check_circle_outline_rounded,
-                        size: 16,
-                        color: saveFailed
-                            ? scheme.error
-                            : scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(
-                      child: Text(
-                        saveFailed
-                            ? 'Не сохранено — повторите сохранение'
-                            : saving
-                            ? 'Сохраняем…'
-                            : 'Сохранено на устройстве',
-                        style: TextStyle(
-                          fontSize: 12,
+                if (showHeader)
+                  Row(
+                    children: [
+                      if (narrow)
+                        IconButton(
+                          tooltip: 'Все заметки',
+                          onPressed: onBack,
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        )
+                      else ...[
+                        Icon(
+                          saveFailed
+                              ? Icons.error_outline_rounded
+                              : saving
+                              ? Icons.save_outlined
+                              : Icons.check_circle_outline_rounded,
+                          size: 16,
                           color: saveFailed
                               ? scheme.error
                               : scheme.onSurfaceVariant,
                         ),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(
+                        child: Text(
+                          saveFailed
+                              ? 'Не сохранено — повторите сохранение'
+                              : saving
+                              ? 'Сохраняем…'
+                              : 'Сохранено на устройстве',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: saveFailed
+                                ? scheme.error
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                    ),
-                    if (saveFailed)
-                      TextButton(
-                        onPressed: onRetry,
-                        child: const Text('Повторить'),
-                      ),
-                    if (keyboardVisible)
+                      if (saveFailed)
+                        TextButton(
+                          onPressed: onRetry,
+                          child: const Text('Повторить'),
+                        ),
+                      if (keyboardVisible) hideKeyboardButton,
                       IconButton(
-                        tooltip: 'Скрыть клавиатуру',
-                        onPressed: () => FocusScope.of(context).unfocus(),
-                        icon: const Icon(Icons.keyboard_hide_outlined),
+                        tooltip: 'Удалить заметку',
+                        onPressed: onDelete,
+                        icon: const Icon(Icons.delete_outline_rounded),
                       ),
-                    IconButton(
-                      tooltip: 'Удалить заметку',
-                      onPressed: onDelete,
-                      icon: const Icon(Icons.delete_outline_rounded),
-                    ),
-                  ],
-                ),
-                SizedBox(height: compact ? 0 : 8),
-                TextField(
-                  controller: title,
-                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                  maxLines: compact ? 2 : 3,
-                  minLines: 1,
-                  style: TextStyle(
-                    fontSize: compact
-                        ? 22
-                        : narrow
-                        ? 26
-                        : 30,
-                    fontWeight: FontWeight.w600,
-                    height: 1.25,
-                    letterSpacing: -.4,
+                    ],
                   ),
-                  decoration: InputDecoration(
-                    hintText: 'Без названия',
-                    labelText: 'Название заметки',
-                    floatingLabelBehavior: FloatingLabelBehavior.always,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
-                    contentPadding: EdgeInsets.symmetric(
-                      vertical: compact ? 8 : 16,
+                if (!focusOnText) ...[
+                  SizedBox(height: compact ? 0 : 8),
+                  TextField(
+                    controller: title,
+                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                    maxLines: compact ? 2 : 3,
+                    minLines: 1,
+                    style: TextStyle(
+                      fontSize: compact
+                          ? 22
+                          : narrow
+                          ? 26
+                          : 30,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                      letterSpacing: -.4,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Без названия',
+                      labelText: 'Название заметки',
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      contentPadding: EdgeInsets.symmetric(
+                        vertical: compact ? 8 : 16,
+                      ),
                     ),
                   ),
-                ),
+                ],
                 if (loadError != null)
                   Expanded(
                     child: SingleChildScrollView(
@@ -153,9 +171,16 @@ class NoteDocumentPane extends StatelessWidget {
                   )
                 else ...[
                   TextFieldTapRegion(
-                    child: NoteFormattingToolbar(
-                      controller: editor!,
-                      editorFocus: editorFocus,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: NoteFormattingToolbar(
+                            controller: editor!,
+                            editorFocus: editorFocus,
+                          ),
+                        ),
+                        if (!showHeader) hideKeyboardButton,
+                      ],
                     ),
                   ),
                   SizedBox(height: compact ? 4 : 16),
