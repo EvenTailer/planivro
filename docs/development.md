@@ -22,7 +22,7 @@ compatible with an in-place update. Building and delivering this file does not
 prove installation or behavior on the owner's tablet. The existing signing
 configuration remains a development configuration, not a distribution release.
 
-The current installed version is 0.1.11+12. Old review bundles were removed on
+The current installed version is 0.1.12+13. Old review bundles were removed on
 2026-12-07; they are not launch locations. Local user stores and private backups
 remain separate from the installed bundle. Android checks for updates quietly
 and shows a header/welcome icon only for a newer compatible release. Tapping

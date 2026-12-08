@@ -175,7 +175,7 @@ void main() {
     },
   );
 
-  testWidgets('dragging between days persists the selected date', (
+  testWidgets('dragging a card header persists the selected date', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -202,20 +202,15 @@ void main() {
     await tester.pumpWidget(PlanivroApp(controller: workspace));
     await tester.pumpAndSettle();
     await showBoardStart(tester);
+    final header = find.byKey(
+      ValueKey('task-status-${workspace.tasks.single.id}'),
+    );
     Future<void> moveTo(Finder destination, {required bool mouse}) async {
       final gesture = await tester.startGesture(
-        tester.getCenter(
-          mouse
-              ? find.byKey(const ValueKey('task-drag-handle'))
-              : find.text('Перераспределить'),
-        ),
+        tester.getCenter(header),
         kind: mouse ? PointerDeviceKind.mouse : PointerDeviceKind.touch,
       );
-      if (mouse) {
-        await gesture.moveBy(const Offset(16, 0));
-      } else {
-        await tester.pump(const Duration(milliseconds: 300));
-      }
+      await gesture.moveBy(const Offset(24, 0));
       await gesture.moveTo(tester.getCenter(destination));
       await tester.pump(const Duration(milliseconds: 200));
       await gesture.up();

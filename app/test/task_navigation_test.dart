@@ -222,7 +222,9 @@ void main() {
       expect(addedDay, tuesday);
       final source = find.descendant(
         of: find.byKey(ValueKey('overview-${dateKey(monday)}')),
-        matching: find.byKey(const ValueKey('task-drag-handle')),
+        matching: find.byKey(
+          ValueKey('task-status-${workspace.tasks.single.id}'),
+        ),
       );
       final target = find.byKey(ValueKey('overview-${dateKey(tuesday)}'));
       final drag = await tester.startGesture(tester.getCenter(source));

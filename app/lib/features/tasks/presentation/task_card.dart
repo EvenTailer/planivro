@@ -18,7 +18,7 @@ class TaskCard extends StatelessWidget {
     this.showDate = false,
     this.seriesOnly = false,
     this.dense = false,
-    this.dragHandle,
+    this.wrapHeader,
   });
   final TaskOccurrence occurrence;
   final WorkspaceController workspace;
@@ -26,7 +26,7 @@ class TaskCard extends StatelessWidget {
   final bool showDate;
   final bool seriesOnly;
   final bool dense;
-  final Widget? dragHandle;
+  final Widget Function(Widget)? wrapHeader;
 
   Future<void> _subtask(BuildContext context) => showTaskDialog(
     context,
@@ -48,6 +48,156 @@ class TaskCard extends StatelessWidget {
     final ink = tokens.taskInk;
     final headerInk = completed ? tokens.softCompletionInk : ink;
     final compact = MediaQuery.sizeOf(context).width < 650;
+    final header = Container(
+      key: ValueKey('task-status-${task.id}'),
+      padding: EdgeInsets.symmetric(horizontal: dense ? 0 : 4),
+      decoration: BoxDecoration(
+        color: completed
+            ? tokens.softCompletion
+            : tokens.cardSurface(index).withValues(alpha: .65),
+        border: Border(
+          bottom: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: .4),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: dense
+                ? 36
+                : compact
+                ? 48
+                : 40,
+            height: dense
+                ? 44
+                : compact
+                ? 48
+                : 40,
+            child: seriesOnly
+                ? Tooltip(
+                    message:
+                        'Серия. Отмечайте повторы в «Сегодня» или «Неделя».',
+                    child: Icon(
+                      Icons.repeat_rounded,
+                      size: 20,
+                      color: headerInk,
+                    ),
+                  )
+                : Checkbox(
+                    activeColor: headerInk,
+                    checkColor: completed ? tokens.taskSurface : null,
+                    shape: const CircleBorder(),
+                    value: occurrence.completed,
+                    semanticLabel: occurrence.completed
+                        ? 'Вернуть в работу: ${task.title}'
+                        : 'Завершить: ${task.title}',
+                    onChanged: (_) async {
+                      try {
+                        await workspace.toggleOccurrence(occurrence);
+                      } catch (error) {
+                        if (context.mounted) {
+                          showFailure(context, error);
+                        }
+                      }
+                    },
+                  ),
+          ),
+          if (dense)
+            const Spacer()
+          else
+            Expanded(
+              child: Text(
+                completed
+                    ? 'Выполнено'
+                    : seriesOnly
+                    ? 'Серия'
+                    : 'В работе',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: headerInk,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          SizedBox(
+            width: dense
+                ? 36
+                : compact
+                ? 48
+                : 36,
+            height: dense
+                ? 44
+                : compact
+                ? 48
+                : 40,
+            child: Semantics(
+              label: 'Действия с задачей',
+              child: PopupMenuButton<String>(
+                key: const ValueKey('task-actions'),
+                padding: EdgeInsets.zero,
+                tooltip: '',
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 20,
+                  color: headerInk,
+                ),
+                constraints: const BoxConstraints(minWidth: 230),
+                onSelected: (action) => _action(context, action),
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('Изменить задачу'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'subtask',
+                    child: Text('Добавить подзадачу'),
+                  ),
+                  if (!seriesOnly && task.schedule == TaskSchedule.week)
+                    const PopupMenuItem(
+                      value: 'assign',
+                      child: Text('Назначить день…'),
+                    ),
+                  if (!seriesOnly)
+                    PopupMenuItem(
+                      value: 'move',
+                      child: Text(
+                        task.schedule == TaskSchedule.week
+                            ? 'Перенести на другую неделю…'
+                            : 'Перенести на день…',
+                      ),
+                    ),
+                  if (task.noteId != null && onOpenNote != null)
+                    const PopupMenuItem(
+                      value: 'note',
+                      child: Text('Открыть заметку'),
+                    ),
+                  if (!seriesOnly && occurrence.originalDate != null)
+                    PopupMenuItem(
+                      value: 'delete-occurrence',
+                      child: Text(
+                        'Удалить задачу на эту дату',
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      task.repeats ? 'Удалить всю серию' : 'Удалить задачу',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
     return Material(
       key: ValueKey('task-card-${task.id}'),
       color: tokens.taskSurface.withValues(alpha: tokens.glass ? .88 : .94),
@@ -69,158 +219,7 @@ class TaskCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            key: ValueKey('task-status-${task.id}'),
-            padding: EdgeInsets.symmetric(horizontal: dense ? 0 : 4),
-            decoration: BoxDecoration(
-              color: completed
-                  ? tokens.softCompletion
-                  : tokens.cardSurface(index).withValues(alpha: .65),
-              border: Border(
-                bottom: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: .4),
-                ),
-              ),
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: dense
-                      ? 36
-                      : compact
-                      ? 48
-                      : 40,
-                  height: dense
-                      ? 44
-                      : compact
-                      ? 48
-                      : 40,
-                  child: seriesOnly
-                      ? Tooltip(
-                          message: 'Серия. Отмечайте повторы в «Сегодня» или «Неделя».',
-                          child: Icon(
-                            Icons.repeat_rounded,
-                            size: 20,
-                            color: headerInk,
-                          ),
-                        )
-                      : Checkbox(
-                          activeColor: headerInk,
-                          checkColor: completed ? tokens.taskSurface : null,
-                          shape: const CircleBorder(),
-                          value: occurrence.completed,
-                          semanticLabel: occurrence.completed
-                              ? 'Вернуть в работу: ${task.title}'
-                              : 'Завершить: ${task.title}',
-                          onChanged: (_) async {
-                            try {
-                              await workspace.toggleOccurrence(occurrence);
-                            } catch (error) {
-                              if (context.mounted) {
-                                showFailure(context, error);
-                              }
-                            }
-                          },
-                        ),
-                ),
-                if (dense)
-                  const Spacer()
-                else
-                  Expanded(
-                    child: Text(
-                      completed
-                          ? 'Выполнено'
-                          : seriesOnly
-                          ? 'Серия'
-                          : 'В работе',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: headerInk,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                if (!dense) ?dragHandle,
-                SizedBox(
-                  width: dense
-                      ? 36
-                      : compact
-                      ? 48
-                      : 36,
-                  height: dense
-                      ? 44
-                      : compact
-                      ? 48
-                      : 40,
-                  child: Semantics(
-                    label: 'Действия с задачей',
-                    child: PopupMenuButton<String>(
-                      key: const ValueKey('task-actions'),
-                      padding: EdgeInsets.zero,
-                      tooltip: '',
-                      icon: Icon(
-                        Icons.more_horiz_rounded,
-                        size: 20,
-                        color: headerInk,
-                      ),
-                      constraints: const BoxConstraints(minWidth: 230),
-                      onSelected: (action) => _action(context, action),
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Изменить задачу'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'subtask',
-                          child: Text('Добавить подзадачу'),
-                        ),
-                        if (!seriesOnly && task.schedule == TaskSchedule.week)
-                          const PopupMenuItem(
-                            value: 'assign',
-                            child: Text('Назначить день…'),
-                          ),
-                        if (!seriesOnly)
-                          PopupMenuItem(
-                            value: 'move',
-                            child: Text(
-                              task.schedule == TaskSchedule.week
-                                  ? 'Перенести на другую неделю…'
-                                  : 'Перенести на день…',
-                            ),
-                          ),
-                        if (task.noteId != null && onOpenNote != null)
-                          const PopupMenuItem(
-                            value: 'note',
-                            child: Text('Открыть заметку'),
-                          ),
-                        if (!seriesOnly && occurrence.originalDate != null)
-                          PopupMenuItem(
-                            value: 'delete-occurrence',
-                            child: Text(
-                              'Удалить задачу на эту дату',
-                              style: TextStyle(color: scheme.error),
-                            ),
-                          ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(
-                            task.repeats
-                                ? 'Удалить всю серию'
-                                : 'Удалить задачу',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          wrapHeader?.call(header) ?? header,
           Padding(
             padding: dense
                 ? const EdgeInsets.all(8)
@@ -274,8 +273,6 @@ class TaskCard extends StatelessWidget {
               ],
             ),
           ),
-          if (dense && dragHandle != null)
-            Align(alignment: Alignment.centerRight, child: dragHandle),
         ],
       ),
     );

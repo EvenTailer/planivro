@@ -19,50 +19,26 @@ class BoardTaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget card({Widget? handle}) => TaskCard(
+    Widget card({Widget Function(Widget)? wrapHeader}) => TaskCard(
       occurrence: occurrence,
       workspace: workspace,
       onOpenNote: onOpenNote,
       dense: dense,
-      dragHandle: handle,
+      wrapHeader: wrapHeader,
     );
     final feedback = Material(
       type: MaterialType.transparency,
       child: SizedBox(width: dense ? 176 : 240, child: card()),
     );
-    final taskCard = card(
-      handle: Draggable<TaskOccurrence>(
-        key: const ValueKey('task-drag-handle'),
+    return card(
+      wrapHeader: (header) => Draggable<TaskOccurrence>(
         data: occurrence,
         maxSimultaneousDrags: 1,
         dragAnchorStrategy: pointerDragAnchorStrategy,
         feedback: feedback,
         hitTestBehavior: HitTestBehavior.opaque,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.grab,
-          child: Tooltip(
-            message: 'Перетащить задачу на другой день',
-            triggerMode: TooltipTriggerMode.manual,
-            child: SizedBox(
-              width: dense ? 44 : 32,
-              height: dense ? 28 : 40,
-              child: Icon(
-                Icons.drag_indicator_rounded,
-                size: 18,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
+        child: MouseRegion(cursor: SystemMouseCursors.grab, child: header),
       ),
-    );
-    return LongPressDraggable<TaskOccurrence>(
-      data: occurrence,
-      maxSimultaneousDrags: 1,
-      delay: const Duration(milliseconds: 220),
-      feedback: feedback,
-      childWhenDragging: Opacity(opacity: .35, child: taskCard),
-      child: taskCard,
     );
   }
 }

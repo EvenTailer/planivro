@@ -153,16 +153,21 @@ void main() {
         expect(find.byKey(ValueKey('board-${dateKey(invalid)}')), findsNothing);
         expect(find.byKey(ValueKey('add-${dateKey(invalid)}')), findsNothing);
       }
-      final gesture = await tester.startGesture(
-        tester.getCenter(find.text('Крайняя задача')),
+      final destination = find.byKey(ValueKey('board-${dateKey(week)}'));
+      Future<void> dragToFirstDay(Finder source) async {
+        final gesture = await tester.startGesture(tester.getCenter(source));
+        await gesture.moveBy(const Offset(-24, 0));
+        await gesture.moveTo(tester.getCenter(destination));
+        await tester.pump();
+        await gesture.up();
+        await settleWorkspace(tester, workspace);
+      }
+
+      await dragToFirstDay(find.text('Крайняя задача'));
+      expect(workspace.tasks.single.plannedDate, lastSupportedDate);
+      await dragToFirstDay(
+        find.byKey(ValueKey('task-status-${workspace.tasks.single.id}')),
       );
-      await tester.pump(const Duration(milliseconds: 300));
-      await gesture.moveTo(
-        tester.getCenter(find.byKey(ValueKey('board-${dateKey(week)}'))),
-      );
-      await tester.pump(const Duration(milliseconds: 200));
-      await gesture.up();
-      await settleWorkspace(tester, workspace);
       expect(workspace.tasks.single.plannedDate, week);
 
       added.clear();
