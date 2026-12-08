@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
@@ -201,11 +202,20 @@ void main() {
     await tester.pumpWidget(PlanivroApp(controller: workspace));
     await tester.pumpAndSettle();
     await showBoardStart(tester);
-    Future<void> moveTo(Finder destination) async {
+    Future<void> moveTo(Finder destination, {required bool mouse}) async {
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text('Перераспределить')),
+        tester.getCenter(
+          mouse
+              ? find.byKey(const ValueKey('task-drag-handle'))
+              : find.text('Перераспределить'),
+        ),
+        kind: mouse ? PointerDeviceKind.mouse : PointerDeviceKind.touch,
       );
-      await tester.pump(const Duration(milliseconds: 300));
+      if (mouse) {
+        await gesture.moveBy(const Offset(16, 0));
+      } else {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
       await gesture.moveTo(tester.getCenter(destination));
       await tester.pump(const Duration(milliseconds: 200));
       await gesture.up();
@@ -214,10 +224,14 @@ void main() {
 
     await moveTo(
       find.byKey(ValueKey('board-${dateKey(addCalendarDays(monday, 1))}')),
+      mouse: true,
     );
     expect(workspace.tasks.single.schedule, TaskSchedule.day);
     expect(workspace.tasks.single.plannedDate, addCalendarDays(monday, 1));
-    await moveTo(find.byKey(ValueKey('board-${dateKey(monday)}')));
+    await moveTo(
+      find.byKey(ValueKey('board-${dateKey(monday)}')),
+      mouse: false,
+    );
     expect(workspace.tasks.single.schedule, TaskSchedule.day);
     expect(workspace.tasks.single.plannedDate, monday);
     expect(tester.takeException(), isNull);

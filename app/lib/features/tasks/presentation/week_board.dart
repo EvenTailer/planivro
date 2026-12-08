@@ -5,7 +5,7 @@ import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import '../../../shared/ui/planivro_theme_tokens.dart';
 import '../domain/calendar_bounds.dart';
-import 'task_card.dart';
+import 'board_task_card.dart';
 import 'week_board_toolbar.dart';
 import 'week_column_header.dart';
 import 'week_overview.dart';
@@ -148,7 +148,8 @@ class _WeekBoardState extends State<WeekBoard> {
     super.dispose();
   }
 
-  Widget _card(TaskOccurrence item, {bool dense = false}) => TaskCard(
+  Widget _card(TaskOccurrence item, {bool dense = false}) => BoardTaskCard(
+    key: ValueKey(item.key),
     occurrence: item,
     workspace: widget.workspace,
     onOpenNote: widget.onOpenNote,
@@ -429,21 +430,7 @@ class _WeekBoardState extends State<WeekBoard> {
                 padding: const EdgeInsets.fromLTRB(10, 16, 10, 88),
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final card = _card(items[index]);
-                  return LongPressDraggable<TaskOccurrence>(
-                    data: items[index],
-                    delay: const Duration(milliseconds: 220),
-                    feedback: Material(
-                      color: Colors.transparent,
-                      elevation: 6,
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(width: 240, child: _card(items[index])),
-                    ),
-                    childWhenDragging: Opacity(opacity: .35, child: card),
-                    child: card,
-                  );
-                },
+                itemBuilder: (context, index) => _card(items[index]),
               ),
             ),
           ],

@@ -222,11 +222,11 @@ void main() {
       expect(addedDay, tuesday);
       final source = find.descendant(
         of: find.byKey(ValueKey('overview-${dateKey(monday)}')),
-        matching: find.text('Тренировка'),
+        matching: find.byKey(const ValueKey('task-drag-handle')),
       );
       final target = find.byKey(ValueKey('overview-${dateKey(tuesday)}'));
       final drag = await tester.startGesture(tester.getCenter(source));
-      await tester.pump(const Duration(milliseconds: 300));
+      await drag.moveBy(const Offset(18, 0));
       await drag.moveTo(tester.getCenter(target));
       await tester.pump();
       await drag.up();
@@ -271,9 +271,13 @@ void main() {
       await tester.tap(actions);
       await settle(tester);
       expect(find.text('Удалить всю серию'), findsOneWidget);
-      await tester.tap(find.text('Удалить этот повтор'));
+      await tester.tap(find.text('Удалить задачу на эту дату'));
       await settle(tester);
-      expect(find.text('Удалить этот повтор?'), findsOneWidget);
+      expect(find.text('Удалить только эту задачу?'), findsOneWidget);
+      expect(
+        find.textContaining('Повторы в другие даты сохранятся.'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Удалить'));
       await settleWorkspace(tester, workspace);
       expect(workspace.tasks, hasLength(1));

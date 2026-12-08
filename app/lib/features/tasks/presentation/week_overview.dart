@@ -198,21 +198,7 @@ class WeekOverview extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(3, 6, 3, 12),
                 itemCount: tasks.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 6),
-                itemBuilder: (context, index) {
-                  final item = tasks[index];
-                  final taskCard = card(item);
-                  return LongPressDraggable<TaskOccurrence>(
-                    key: ValueKey(item.key),
-                    data: item,
-                    delay: const Duration(milliseconds: 220),
-                    feedback: Material(
-                      type: MaterialType.transparency,
-                      child: SizedBox(width: 176, child: card(item)),
-                    ),
-                    childWhenDragging: Opacity(opacity: .35, child: taskCard),
-                    child: taskCard,
-                  );
-                },
+                itemBuilder: (context, index) => card(tasks[index]),
               ),
             ),
           ],

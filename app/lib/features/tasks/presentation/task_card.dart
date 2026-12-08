@@ -18,6 +18,7 @@ class TaskCard extends StatelessWidget {
     this.showDate = false,
     this.seriesOnly = false,
     this.dense = false,
+    this.dragHandle,
   });
   final TaskOccurrence occurrence;
   final WorkspaceController workspace;
@@ -25,6 +26,7 @@ class TaskCard extends StatelessWidget {
   final bool showDate;
   final bool seriesOnly;
   final bool dense;
+  final Widget? dragHandle;
 
   Future<void> _subtask(BuildContext context) => showTaskDialog(
     context,
@@ -140,6 +142,7 @@ class TaskCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (!dense) ?dragHandle,
                 SizedBox(
                   width: dense
                       ? 36
@@ -196,7 +199,7 @@ class TaskCard extends StatelessWidget {
                           PopupMenuItem(
                             value: 'delete-occurrence',
                             child: Text(
-                              'Удалить этот повтор',
+                              'Удалить задачу на эту дату',
                               style: TextStyle(color: scheme.error),
                             ),
                           ),
@@ -271,6 +274,8 @@ class TaskCard extends StatelessWidget {
               ],
             ),
           ),
+          if (dense && dragHandle != null)
+            Align(alignment: Alignment.centerRight, child: dragHandle),
         ],
       ),
     );
@@ -338,12 +343,12 @@ class TaskCard extends StatelessWidget {
         await confirmDelete(
           context,
           title: single
-              ? 'Удалить этот повтор?'
+              ? 'Удалить только эту задачу?'
               : occurrence.task.repeats
               ? 'Удалить всю серию?'
               : 'Удалить задачу?',
           message: single
-              ? 'Повтор на ${DateFormat('d MMMM', 'ru').format(occurrence.date!)} будет удалён. Остальные повторы сохранятся.'
+              ? 'Задача на ${DateFormat('d MMMM', 'ru').format(occurrence.date!)} будет удалена. Повторы в другие даты сохранятся.'
               : occurrence.task.repeats
               ? 'Будет удалена вся серия, включая все её повторы.'
               : 'Задача будет удалена.',
