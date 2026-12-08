@@ -164,6 +164,7 @@ void main() {
       final destination = find.byKey(ValueKey('board-${dateKey(week)}'));
       Future<void> dragToFirstDay(Finder source) async {
         final gesture = await tester.startGesture(tester.getCenter(source));
+        await tester.pump(const Duration(milliseconds: 1100));
         await gesture.moveBy(const Offset(-24, 0));
         await gesture.moveTo(tester.getCenter(destination));
         await tester.pump();

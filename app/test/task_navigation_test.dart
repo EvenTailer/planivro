@@ -228,6 +228,7 @@ void main() {
       );
       final target = find.byKey(ValueKey('overview-${dateKey(tuesday)}'));
       final drag = await tester.startGesture(tester.getCenter(source));
+      await tester.pump(const Duration(milliseconds: 1100));
       await drag.moveBy(const Offset(18, 0));
       await drag.moveTo(tester.getCenter(target));
       await tester.pump();

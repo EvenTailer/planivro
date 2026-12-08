@@ -50,6 +50,7 @@ void main() {
       final origin = tester.getCenter(card(title, 'task-status'));
       final target = tester.getRect(card(anchor, 'task-card'));
       final gesture = await tester.startGesture(origin, kind: kind);
+      await tester.pump(const Duration(milliseconds: 1100));
       await gesture.moveBy(Offset(0, after ? 24 : -24));
       await gesture.moveTo(
         Offset(target.center.dx, after ? target.bottom + 2 : target.top + 6),
@@ -249,7 +250,7 @@ void main() {
     },
   );
 
-  testWidgets('dragging a card header persists the selected date', (
+  testWidgets('a swipe scrolls the board and only a long hold moves a task', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -279,11 +280,32 @@ void main() {
     final header = find.byKey(
       ValueKey('task-status-${workspace.tasks.single.id}'),
     );
+    final horizontal = tester.state<ScrollableState>(
+      find.ancestor(
+        of: header,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.right,
+        ),
+      ),
+    );
+    final initialOffset = horizontal.position.pixels;
+    await tester.drag(header, const Offset(-180, 0));
+    await settleWorkspace(tester, workspace);
+    expect(horizontal.position.pixels, greaterThan(initialOffset));
+    expect(workspace.tasks.single.plannedDate, monday);
+    await showBoardStart(tester);
+
     Future<void> moveTo(Finder destination, {required bool mouse}) async {
       final gesture = await tester.startGesture(
         tester.getCenter(header),
         kind: mouse ? PointerDeviceKind.mouse : PointerDeviceKind.touch,
       );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Перераспределить'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Перераспределить'), findsNWidgets(2));
       await gesture.moveBy(const Offset(24, 0));
       await gesture.moveTo(tester.getCenter(destination));
       await tester.pump(const Duration(milliseconds: 200));

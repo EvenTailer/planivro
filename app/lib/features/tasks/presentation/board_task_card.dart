@@ -31,7 +31,8 @@ class BoardTaskCard extends StatelessWidget {
       child: SizedBox(width: dense ? 176 : 240, child: card()),
     );
     return card(
-      wrapHeader: (header) => Draggable<TaskOccurrence>(
+      wrapHeader: (header) => LongPressDraggable<TaskOccurrence>(
+        delay: const Duration(milliseconds: 1100),
         data: occurrence,
         maxSimultaneousDrags: 1,
         dragAnchorStrategy: pointerDragAnchorStrategy,
