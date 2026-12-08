@@ -142,9 +142,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(DragTarget<TaskOccurrence>), findsNWidgets(5));
       for (final date in days) {
-        expect(find.byKey(ValueKey('board-${dateKey(date)}')), findsOneWidget);
+        final column = find.byKey(ValueKey('board-${dateKey(date)}'));
+        expect(
+          find
+              .descendant(
+                of: column,
+                matching: find.byType(DragTarget<TaskOccurrence>),
+              )
+              .first,
+          findsOneWidget,
+        );
         await tester.tap(find.byKey(ValueKey('add-${dateKey(date)}')));
       }
       expect(added, days);

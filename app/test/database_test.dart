@@ -7,6 +7,100 @@ import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
 
 void main() {
+  test(
+    'day order is durable, isolated and independent from task synchronization',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'planivro-db-test-',
+      );
+      final dbPath = path.join(directory.path, 'workspace.sqlite');
+      final database = await PlanivroDatabase.openFile(dbPath);
+      var workspace = await WorkspaceFactory.withDatabase(
+        database,
+        accountId: 'first',
+      );
+      final day = DateTime(2026, 12, 8);
+      final titles = ['Альфа', 'Бета', 'Гамма'];
+      Future<void> seed() async {
+        for (final (index, title) in titles.indexed) {
+          await workspace.saveTask(
+            PlanivroTask(
+              id: 'task-$index',
+              title: title,
+              schedule: TaskSchedule.day,
+              plannedDate: day,
+              recurrence: const RecurrenceRule(
+                frequency: RepeatFrequency.daily,
+              ),
+            ),
+          );
+        }
+      }
+
+      Iterable<String> order() => workspace
+          .orderedBoardDay(day, workspace.occurrences(day, day))
+          .map((item) => item.task.title);
+      try {
+        await seed();
+        final tasks = workspace.occurrences(day, day);
+        await database.customStatement('''
+          CREATE TRIGGER fail_board_order BEFORE INSERT ON board_day_order
+          BEGIN SELECT RAISE(ABORT, 'test failure'); END
+        ''');
+        await expectLater(
+          workspace.reorderBoardDay(tasks[2], tasks[0], after: false),
+          throwsA(anything),
+        );
+        expect(order(), titles);
+        await database.customStatement('DROP TRIGGER fail_board_order');
+        await workspace.reorderBoardDay(tasks[2], tasks[0], after: false);
+        expect(order(), [titles[2], titles[0], titles[1]]);
+        final tomorrow = addCalendarDays(day, 1);
+        expect(
+          workspace
+              .orderedBoardDay(
+                tomorrow,
+                workspace.occurrences(tomorrow, tomorrow),
+              )
+              .map((item) => item.task.title),
+          titles,
+        );
+        expect(workspace.pendingChangesCount, 3);
+        await workspace.close();
+        workspace.dispose();
+        workspace = await WorkspaceFactory.open(
+          databasePath: dbPath,
+          accountId: 'second',
+        );
+        await seed();
+        expect(order(), titles);
+        await workspace.close();
+        workspace.dispose();
+        workspace = await WorkspaceFactory.open(
+          databasePath: dbPath,
+          accountId: 'first',
+        );
+        expect(order(), [titles[2], titles[0], titles[1]]);
+        expect(
+          workspace.tasks.every((item) => item.plannedDate == day),
+          isTrue,
+        );
+      } finally {
+        await workspace.close();
+        workspace.dispose();
+        final resolved = await directory.resolveSymbolicLinks();
+        final temp = await Directory.systemTemp.resolveSymbolicLinks();
+        if (!path.isWithin(temp, resolved) ||
+            !path.basename(resolved).startsWith('planivro-db-test-')) {
+          throw StateError(
+            'Refusing to remove unexpected test directory: $resolved',
+          );
+        }
+        await directory.delete(recursive: true);
+      }
+    },
+  );
+
   test('tasks, lists, rich text and occurrence exceptions survive reopening SQLite', () async {
     final directory = await Directory.systemTemp.createTemp(
       'planivro-db-test-',

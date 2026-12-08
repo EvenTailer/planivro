@@ -37,6 +37,7 @@ class SqliteWorkspaceStore implements WorkspaceStore {
     lists: await lists.load(),
     notes: await notes.load(),
     overrides: await tasks.loadOverrides(),
+    boardOrder: await database.readBoardOrder(accountId),
     pendingChanges: await pendingCount(),
   );
 
@@ -53,6 +54,9 @@ class SqliteWorkspaceStore implements WorkspaceStore {
   @override
   Future<void> saveOverride(OccurrenceOverride value) =>
       tasks.saveOverride(value);
+  @override
+  Future<void> saveBoardOrder(String day, List<String> taskKeys) =>
+      database.writeBoardOrder(accountId, day, taskKeys);
   @override
   Future<void> saveList(TaskList list) => lists.save(list);
   @override

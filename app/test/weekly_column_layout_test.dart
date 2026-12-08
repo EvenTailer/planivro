@@ -11,6 +11,80 @@ import 'support/workspace_harness.dart';
 import 'support/board_navigation_harness.dart';
 
 void main() {
+  testWidgets('reordering by the card header works in both board layouts', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final workspace = (await tester.runAsync(
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+    ))!;
+    addTearDown(workspace.dispose);
+    final monday = weekStart(DateTime.now());
+    await tester.runAsync(() async {
+      for (final title in ['Альфа', 'Бета', 'Гамма']) {
+        await workspace.saveTask(
+          PlanivroTask(
+            title: title,
+            schedule: TaskSchedule.day,
+            plannedDate: monday,
+          ),
+        );
+      }
+    });
+    Finder card(String title, String prefix) {
+      final id = workspace.tasks
+          .singleWhere((value) => value.title == title)
+          .id;
+      return find.byKey(ValueKey('$prefix-$id'));
+    }
+
+    Future<void> drop(
+      String title,
+      String anchor, {
+      required bool after,
+      required PointerDeviceKind kind,
+    }) async {
+      final origin = tester.getCenter(card(title, 'task-status'));
+      final target = tester.getRect(card(anchor, 'task-card'));
+      final gesture = await tester.startGesture(origin, kind: kind);
+      await gesture.moveBy(Offset(0, after ? 24 : -24));
+      await gesture.moveTo(
+        Offset(target.center.dx, after ? target.bottom + 2 : target.top + 6),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('task-insertion-line')), findsOneWidget);
+      await gesture.up();
+      await settleWorkspace(tester, workspace);
+    }
+
+    await tester.pumpWidget(PlanivroApp(controller: workspace));
+    await settleWorkspace(tester, workspace);
+    await showBoardStart(tester);
+    await drop('Гамма', 'Альфа', after: false, kind: PointerDeviceKind.mouse);
+    expect(
+      tester.getTopLeft(card('Гамма', 'task-card')).dy,
+      lessThan(tester.getTopLeft(card('Альфа', 'task-card')).dy),
+    );
+    await tester.tap(find.byKey(const ValueKey('week-zoom')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(card('Гамма', 'task-card')).dy,
+      lessThan(tester.getTopLeft(card('Альфа', 'task-card')).dy),
+    );
+    await drop('Гамма', 'Бета', after: true, kind: PointerDeviceKind.touch);
+    expect(
+      tester.getTopLeft(card('Гамма', 'task-card')).dy,
+      greaterThan(tester.getTopLeft(card('Бета', 'task-card')).dy),
+    );
+    expect(workspace.tasks.every((item) => item.plannedDate == monday), isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpWorkspaceOperation(tester, workspace.close);
+  });
+
   testWidgets('filtering a scrolled weekly list reveals the matching day', (
     tester,
   ) async {

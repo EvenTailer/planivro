@@ -6,6 +6,7 @@ import '../../../shared/ui/empty_state.dart';
 import '../../../shared/ui/planivro_theme_tokens.dart';
 import '../domain/calendar_bounds.dart';
 import 'board_task_card.dart';
+import 'day_task_cards.dart';
 import 'week_board_toolbar.dart';
 import 'week_column_header.dart';
 import 'week_overview.dart';
@@ -24,6 +25,7 @@ class WeekBoard extends StatefulWidget {
     this.revealTaskId,
     this.onOpenNote,
     this.navigationLeading,
+    this.manualOrder = true,
   });
   final WorkspaceController workspace;
   final DateTime week;
@@ -34,6 +36,7 @@ class WeekBoard extends StatefulWidget {
   final String? revealTaskId;
   final ValueChanged<String>? onOpenNote;
   final Widget? navigationLeading;
+  final bool manualOrder;
 
   @override
   State<WeekBoard> createState() => _WeekBoardState();
@@ -156,6 +159,26 @@ class _WeekBoardState extends State<WeekBoard> {
     dense: dense,
   );
 
+  List<TaskOccurrence> _tasksForDay(DateTime? day, {bool overview = false}) {
+    final tasks = widget.items.where(
+      (item) => !item.isWeekTask && DateUtils.isSameDay(item.date, day),
+    );
+    final ordered = widget.manualOrder
+        ? widget.workspace.orderedBoardDay(day, tasks)
+        : tasks.toList();
+    final revealed = ordered.indexWhere(
+      (item) => overview
+          ? item.task.id == widget.revealTaskId
+          : item.key == _revealOccurrenceKey,
+    );
+    if (revealed > 0 &&
+        (!widget.manualOrder ||
+            !widget.workspace.hasBoardPosition(ordered[revealed]))) {
+      ordered.insert(0, ordered.removeAt(revealed));
+    }
+    return ordered;
+  }
+
   void _reveal(TaskOccurrence target, int column, double width) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
@@ -233,12 +256,12 @@ class _WeekBoardState extends State<WeekBoard> {
               Expanded(
                 child: WeekOverview(
                   days: days,
-                  items: widget.items,
+                  tasksForDay: (day) => _tasksForDay(day, overview: true),
                   card: (item) => _card(item, dense: true),
-                  revealTaskId: widget.revealTaskId,
                   onAdd: widget.onAdd,
                   onOpenDay: (day) => _showDetails(day: day),
                   onMove: _move,
+                  onReorder: widget.manualOrder ? _reorder : null,
                 ),
               ),
             ],
@@ -313,20 +336,7 @@ class _WeekBoardState extends State<WeekBoard> {
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   final date = days[index];
-                  final items = widget.items
-                      .where(
-                        (item) => date == null
-                            ? item.task.schedule == TaskSchedule.unscheduled
-                            : item.task.schedule == TaskSchedule.day &&
-                                  DateUtils.isSameDay(item.date, date),
-                      )
-                      .toList();
-                  final targetIndex = items.indexWhere(
-                    (item) => item.key == _revealOccurrenceKey,
-                  );
-                  if (targetIndex > 0) {
-                    items.insert(0, items.removeAt(targetIndex));
-                  }
+                  final items = _tasksForDay(date);
                   return SizedBox(
                     key: ValueKey(
                       date == null
@@ -364,13 +374,26 @@ class _WeekBoardState extends State<WeekBoard> {
     }
   }
 
+  Future<void> _reorder(
+    TaskOccurrence item,
+    TaskOccurrence anchor,
+    bool after,
+  ) async {
+    try {
+      await widget.workspace.reorderBoardDay(item, anchor, after: after);
+    } catch (error) {
+      if (mounted) showFailure(context, error);
+    }
+  }
+
   Widget _column(
     BuildContext context,
     DateTime? date,
     List<TaskOccurrence> items,
   ) => DragTarget<TaskOccurrence>(
     onWillAcceptWithDetails: (details) =>
-        date != null || !details.data.task.repeats,
+        (date != null || !details.data.task.repeats) &&
+        !DateUtils.isSameDay(details.data.date, date),
     onAcceptWithDetails: (details) => _move(details.data, date),
     builder: (context, candidates, _) => GlassSurface(
       enabled: PlanivroThemeTokens.of(context).glass,
@@ -422,15 +445,16 @@ class _WeekBoardState extends State<WeekBoard> {
               ),
             ),
             Expanded(
-              child: ListView.separated(
+              child: DayTaskCards(
                 controller: _columns.putIfAbsent(
                   date == null ? 'unscheduled' : '${date.weekday}',
                   ScrollController.new,
                 ),
                 padding: const EdgeInsets.fromLTRB(10, 16, 10, 88),
-                itemCount: items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) => _card(items[index]),
+                items: items,
+                spacing: 12,
+                card: _card,
+                onReorder: widget.manualOrder ? _reorder : null,
               ),
             ),
           ],

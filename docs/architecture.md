@@ -96,6 +96,11 @@ translucent surfaces, not per-column BackdropFilter or full-board ImageFiltered
 blur. The wallpaper remains in its own repaint boundary. Task text and controls
 remain normal native widgets; source artwork is unchanged.
 
+SQLite schema 4 adds account-scoped local order for kanban columns. Dragging
+within a day records occurrence keys for that day, so recurring instances can
+have different positions. Date sorting uses these positions within each day.
+The order is a device preference without task or outbox writes.
+
 ## Offline-first data flow
 
 ```text

@@ -283,6 +283,7 @@ class _TasksViewState extends State<TasksView> {
                 )
               : _board
               ? WeekBoard(
+                  manualOrder: _query.sort == TaskSort.date,
                   navigationLeading: items.any((item) => item.isWeekTask)
                       ? _weeklyLink(items, compact: true)
                       : null,

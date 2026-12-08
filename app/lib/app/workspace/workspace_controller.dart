@@ -8,6 +8,7 @@ import '../../features/notes/domain/note_document.dart';
 import '../../features/tasks/domain/task_draft.dart';
 import '../../features/tasks/domain/recurrence.dart';
 import '../../features/tasks/domain/task_models.dart';
+import '../../features/tasks/domain/task_query.dart';
 import '../../features/tasks/domain/task_validation.dart';
 import '../../features/tasks/domain/calendar_bounds.dart';
 import 'workspace_store.dart';
@@ -32,6 +33,7 @@ class WorkspaceController extends ChangeNotifier {
   List<TaskList> _lists = [];
   List<PlanivroNote> _notes = [];
   Map<String, OccurrenceOverride> _overrides = {};
+  Map<String, List<String>> _boardOrder = {};
   Future<void> _writeTail = Future.value();
   Future<void>? _closeFuture;
   bool _disposed = false;
@@ -71,6 +73,7 @@ class WorkspaceController extends ChangeNotifier {
     _notes = [...snapshot.notes]
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     _overrides = snapshot.overrides;
+    _boardOrder = snapshot.boardOrder;
     _pendingChangesCount = snapshot.pendingChanges;
   }
 
@@ -281,6 +284,49 @@ class WorkspaceController extends ChangeNotifier {
 
   List<TaskOccurrence> occurrences(DateTime start, DateTime end) =>
       expandOccurrences(_tasks, _overrides, start, end);
+
+  String _boardDayKey(DateTime? date) =>
+      date == null ? 'unscheduled' : dateKey(date);
+
+  bool hasBoardPosition(TaskOccurrence item) =>
+      _boardOrder[_boardDayKey(item.date)]?.contains(item.key) ?? false;
+
+  List<TaskOccurrence> orderedBoardDay(
+    DateTime? date,
+    Iterable<TaskOccurrence> items,
+  ) {
+    final remaining = {for (final item in items) item.key: item};
+    final saved = _boardOrder[_boardDayKey(date)] ?? const [];
+    return [
+      for (final key in saved) ?remaining.remove(key),
+      ...remaining.values,
+    ];
+  }
+
+  Future<void> reorderBoardDay(
+    TaskOccurrence moving,
+    TaskOccurrence anchor, {
+    required bool after,
+  }) => _commit(() async {
+    final date = moving.date;
+    if (date != anchor.date || moving.key == anchor.key) return;
+    final day = date ?? dateOnly(DateTime.now());
+    final available = occurrences(
+      day,
+      day,
+    ).where((item) => item.date == date && !item.isWeekTask);
+    final order = orderedBoardDay(
+      date,
+      const TaskQuery().apply(available),
+    ).map((item) => item.key).toList();
+    final from = order.indexOf(moving.key);
+    final target = order.indexOf(anchor.key);
+    if (from < 0 || target < 0) return;
+    final insertion = target + (after ? 1 : 0) - (from < target ? 1 : 0);
+    if (insertion == from) return;
+    order.insert(insertion, order.removeAt(from));
+    await store.saveBoardOrder(_boardDayKey(date), order);
+  });
 
   Future<void> toggleOccurrence(TaskOccurrence occurrence) => _commit(() async {
     final task = _tasks

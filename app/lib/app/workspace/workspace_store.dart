@@ -9,6 +9,7 @@ class WorkspaceSnapshot {
     required this.lists,
     required this.notes,
     required this.overrides,
+    required this.boardOrder,
     required this.pendingChanges,
   });
 
@@ -16,6 +17,7 @@ class WorkspaceSnapshot {
   final List<TaskList> lists;
   final List<PlanivroNote> notes;
   final Map<String, OccurrenceOverride> overrides;
+  final Map<String, List<String>> boardOrder;
   final int pendingChanges;
 }
 
@@ -31,6 +33,7 @@ abstract interface class WorkspaceStore {
   Future<void> saveTask(PlanivroTask task);
   Future<void> deleteTask(PlanivroTask task);
   Future<void> saveOverride(OccurrenceOverride value);
+  Future<void> saveBoardOrder(String day, List<String> taskKeys);
   Future<void> saveList(TaskList list);
   Future<void> deleteList(TaskList list);
   Future<void> saveNote(PlanivroNote note);

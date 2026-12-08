@@ -37,7 +37,7 @@ class PlanivroDatabase extends GeneratedDatabase {
       _tables[kind] ?? (throw ArgumentError('Unknown entity kind'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
@@ -63,11 +63,41 @@ class PlanivroDatabase extends GeneratedDatabase {
       await customStatement('CREATE INDEX outbox_by_user ON outbox(user_id)');
       await _createTaskDrafts();
       await _createSync();
+      await _createBoardOrder();
     },
     onUpgrade: (_, from, to) async {
       if (from < 2) await _createTaskDrafts();
       if (from < 3) await _createSync();
+      if (from < 4) await _createBoardOrder();
     },
+  );
+
+  Future<void> _createBoardOrder() =>
+      customStatement('''CREATE TABLE IF NOT EXISTS board_day_order (
+    user_id TEXT NOT NULL, day TEXT NOT NULL, task_keys TEXT NOT NULL,
+    PRIMARY KEY(user_id, day)
+  )''');
+
+  Future<Map<String, List<String>>> readBoardOrder(String accountId) async {
+    final rows = await customSelect(
+      'SELECT day, task_keys FROM board_day_order WHERE user_id = ?',
+      variables: [Variable(accountId)],
+    ).get();
+    return {
+      for (final row in rows)
+        row.read<String>('day'):
+            (jsonDecode(row.read<String>('task_keys')) as List).cast<String>(),
+    };
+  }
+
+  Future<void> writeBoardOrder(
+    String accountId,
+    String day,
+    List<String> taskKeys,
+  ) => customStatement(
+    '''INSERT INTO board_day_order(user_id, day, task_keys) VALUES (?, ?, ?)
+    ON CONFLICT(user_id, day) DO UPDATE SET task_keys = excluded.task_keys''',
+    [accountId, day, jsonEncode(taskKeys)],
   );
 
   Future<void> _createSync() async {

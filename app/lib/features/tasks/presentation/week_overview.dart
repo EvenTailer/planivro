@@ -6,23 +6,24 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/ui/planivro_theme_tokens.dart';
 import '../domain/task_models.dart';
 import 'board_backdrop.dart';
+import 'day_task_cards.dart';
 
 class WeekOverview extends StatelessWidget {
   const WeekOverview({
     super.key,
     required this.days,
-    required this.items,
+    required this.tasksForDay,
     required this.card,
     required this.onAdd,
     required this.onOpenDay,
     required this.onMove,
-    this.revealTaskId,
+    this.onReorder,
   });
 
   final List<DateTime?> days;
-  final List<TaskOccurrence> items;
+  final List<TaskOccurrence> Function(DateTime?) tasksForDay;
   final Widget Function(TaskOccurrence) card;
-  final String? revealTaskId;
+  final ReorderDayTask? onReorder;
   final ValueChanged<DateTime?> onAdd;
   final ValueChanged<DateTime> onOpenDay;
   final void Function(TaskOccurrence, DateTime?) onMove;
@@ -76,13 +77,7 @@ class WeekOverview extends StatelessWidget {
     final tokens = PlanivroThemeTokens.of(context);
     final colors = Theme.of(context).colorScheme;
     final today = DateUtils.isSameDay(day, DateTime.now());
-    final tasks = items
-        .where(
-          (item) => !item.isWeekTask && DateUtils.isSameDay(item.date, day),
-        )
-        .toList();
-    final revealed = tasks.indexWhere((item) => item.task.id == revealTaskId);
-    if (revealed > 0) tasks.insert(0, tasks.removeAt(revealed));
+    final tasks = tasksForDay(day);
     final label = day == null
         ? 'Без даты'
         : DateFormat('d MMMM', 'ru').format(day);
@@ -193,12 +188,12 @@ class WeekOverview extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: ListView.separated(
-                primary: false,
+              child: DayTaskCards(
                 padding: const EdgeInsets.fromLTRB(3, 6, 3, 12),
-                itemCount: tasks.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 6),
-                itemBuilder: (context, index) => card(tasks[index]),
+                items: tasks,
+                spacing: 6,
+                card: card,
+                onReorder: onReorder,
               ),
             ),
           ],
