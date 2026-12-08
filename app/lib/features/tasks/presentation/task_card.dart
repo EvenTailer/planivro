@@ -18,6 +18,7 @@ class TaskCard extends StatelessWidget {
     this.showDate = false,
     this.seriesOnly = false,
     this.dense = false,
+    this.dragPreview = false,
     this.wrapHeader,
   });
   final TaskOccurrence occurrence;
@@ -26,6 +27,7 @@ class TaskCard extends StatelessWidget {
   final bool showDate;
   final bool seriesOnly;
   final bool dense;
+  final bool dragPreview;
   final Widget Function(Widget)? wrapHeader;
 
   Future<void> _subtask(BuildContext context) => showTaskDialog(
@@ -200,7 +202,10 @@ class TaskCard extends StatelessWidget {
     );
     return Material(
       key: ValueKey('task-card-${task.id}'),
-      color: tokens.taskSurface.withValues(alpha: tokens.glass ? .88 : .94),
+      color: tokens.taskSurface.withValues(
+        alpha: dragPreview ? 1 : (tokens.glass ? .88 : .94),
+      ),
+      elevation: dragPreview ? 6 : 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(
           dense
@@ -209,11 +214,13 @@ class TaskCard extends StatelessWidget {
               ? 20
               : 14,
         ),
-        side: BorderSide(
-          color: tokens.glass
-              ? scheme.onSurface.withValues(alpha: .12)
-              : scheme.outlineVariant.withValues(alpha: .7),
-        ),
+        side: dragPreview
+            ? BorderSide(color: scheme.primary, width: 2)
+            : BorderSide(
+                color: tokens.glass
+                    ? scheme.onSurface.withValues(alpha: .12)
+                    : scheme.outlineVariant.withValues(alpha: .7),
+              ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

@@ -21,21 +21,42 @@ class BoardTaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget card({Widget Function(Widget)? wrapHeader}) => TaskCard(
+    final accent = Theme.of(context).colorScheme.primary;
+    Widget card({
+      Widget Function(Widget)? wrapHeader,
+      bool dragPreview = false,
+    }) => TaskCard(
       occurrence: occurrence,
       workspace: workspace,
       onOpenNote: onOpenNote,
       dense: dense,
       wrapHeader: wrapHeader,
+      dragPreview: dragPreview,
     );
     final feedback = Material(
       type: MaterialType.transparency,
-      child: SizedBox(width: dense ? 176 : 240, child: card()),
+      child: SizedBox(
+        key: const ValueKey('task-drag-preview'),
+        width: dense ? 176 : 240,
+        child: card(dragPreview: true),
+      ),
     );
     return card(
       wrapHeader: (header) => _TaskHeaderDraggable(
         data: occurrence,
         feedback: feedback,
+        childWhenDragging: MouseRegion(
+          cursor: SystemMouseCursors.grabbing,
+          child: DecoratedBox(
+            key: const ValueKey('task-drag-source'),
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: .18),
+              border: Border(bottom: BorderSide(color: accent, width: 2)),
+            ),
+            child: header,
+          ),
+        ),
         child: MouseRegion(cursor: SystemMouseCursors.grab, child: header),
       ),
     );
@@ -47,10 +68,11 @@ class _TaskHeaderDraggable extends Draggable<TaskOccurrence> {
     required TaskOccurrence super.data,
     required super.feedback,
     required super.child,
+    required super.childWhenDragging,
   }) : super(
          maxSimultaneousDrags: 1,
          dragAnchorStrategy: pointerDragAnchorStrategy,
-         onDragStarted: HapticFeedback.selectionClick,
+         onDragStarted: HapticFeedback.mediumImpact,
          hitTestBehavior: HitTestBehavior.opaque,
        );
 

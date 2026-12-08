@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_app.dart';
@@ -255,6 +256,15 @@ void main() {
   testWidgets('mouse drag is immediate and touch requires a hold', (
     tester,
   ) async {
+    final haptics = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+    });
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -282,6 +292,23 @@ void main() {
     final header = find.byKey(
       ValueKey('task-status-${workspace.tasks.single.id}'),
     );
+    final source = find.byKey(const ValueKey('task-drag-source'));
+    final preview = find.byKey(const ValueKey('task-drag-preview'));
+    void expectDragFeedback() {
+      expect(source, findsOneWidget);
+      final liftedCard = tester.widget<Material>(
+        find.descendant(
+          of: preview,
+          matching: find.byKey(
+            ValueKey('task-card-${workspace.tasks.single.id}'),
+          ),
+        ),
+      );
+      expect(liftedCard.elevation, greaterThan(0));
+      expect((liftedCard.shape! as RoundedRectangleBorder).side.width, 2);
+      expect(haptics.last, 'HapticFeedbackType.mediumImpact');
+    }
+
     final horizontal = tester.state<ScrollableState>(
       find.ancestor(
         of: header,
@@ -297,25 +324,34 @@ void main() {
     await settleWorkspace(tester, workspace);
     expect(horizontal.position.pixels, greaterThan(initialOffset));
     expect(workspace.tasks.single.plannedDate, monday);
+    expect(source, findsNothing);
+    expect(preview, findsNothing);
+    expect(haptics, isEmpty);
     await showBoardStart(tester);
 
     Future<void> moveTo(Finder destination, {required bool mouse}) async {
+      final previousHaptics = haptics.length;
       final gesture = await tester.startGesture(
         tester.getCenter(header),
         kind: mouse ? PointerDeviceKind.mouse : PointerDeviceKind.touch,
       );
       if (!mouse) {
         await tester.pump(const Duration(seconds: 1));
-        expect(find.text('Перераспределить'), findsOneWidget);
+        expect(preview, findsNothing);
+        expect(source, findsNothing);
+        expect(haptics, hasLength(previousHaptics));
         await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('Перераспределить'), findsNWidgets(2));
+        expectDragFeedback();
       }
       await gesture.moveBy(const Offset(24, 0));
       await gesture.moveTo(tester.getCenter(destination));
       await tester.pump();
-      expect(find.text('Перераспределить'), findsNWidgets(2));
+      expectDragFeedback();
+      expect(haptics, hasLength(previousHaptics + 1));
       await gesture.up();
       await settleWorkspace(tester, workspace);
+      expect(source, findsNothing);
+      expect(preview, findsNothing);
     }
 
     await moveTo(
@@ -329,6 +365,14 @@ void main() {
       mouse: false,
     );
     expect(workspace.tasks.single.schedule, TaskSchedule.day);
+    expect(workspace.tasks.single.plannedDate, monday);
+    final cancelled = await tester.startGesture(tester.getCenter(header));
+    await tester.pump(const Duration(milliseconds: 1100));
+    expectDragFeedback();
+    await cancelled.cancel();
+    await tester.pumpAndSettle();
+    expect(source, findsNothing);
+    expect(preview, findsNothing);
     expect(workspace.tasks.single.plannedDate, monday);
     expect(tester.takeException(), isNull);
   });
