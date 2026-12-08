@@ -50,7 +50,9 @@ void main() {
       final origin = tester.getCenter(card(title, 'task-status'));
       final target = tester.getRect(card(anchor, 'task-card'));
       final gesture = await tester.startGesture(origin, kind: kind);
-      await tester.pump(const Duration(milliseconds: 1100));
+      if (kind == PointerDeviceKind.touch) {
+        await tester.pump(const Duration(milliseconds: 1100));
+      }
       await gesture.moveBy(Offset(0, after ? 24 : -24));
       await gesture.moveTo(
         Offset(target.center.dx, after ? target.bottom + 2 : target.top + 6),
@@ -250,7 +252,7 @@ void main() {
     },
   );
 
-  testWidgets('a swipe scrolls the board and only a long hold moves a task', (
+  testWidgets('mouse drag is immediate and touch requires a hold', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -302,13 +304,16 @@ void main() {
         tester.getCenter(header),
         kind: mouse ? PointerDeviceKind.mouse : PointerDeviceKind.touch,
       );
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Перераспределить'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Перераспределить'), findsNWidgets(2));
+      if (!mouse) {
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Перераспределить'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Перераспределить'), findsNWidgets(2));
+      }
       await gesture.moveBy(const Offset(24, 0));
       await gesture.moveTo(tester.getCenter(destination));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(find.text('Перераспределить'), findsNWidgets(2));
       await gesture.up();
       await settleWorkspace(tester, workspace);
     }
