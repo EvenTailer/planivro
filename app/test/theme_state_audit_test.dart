@@ -1,8 +1,10 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/planivro_theme.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/core/database/planivro_database.dart';
+import 'package:planivro/features/tasks/presentation/board_task_card.dart';
 import 'package:planivro/features/tasks/presentation/task_card.dart';
 import 'package:planivro/features/tasks/presentation/task_priority_ui.dart';
 import 'package:planivro/features/tasks/presentation/planning_cover.dart';
@@ -11,6 +13,118 @@ import 'package:planivro/shared/ui/planivro_theme_tokens.dart';
 import 'package:planivro/shared/ui/sidebar_surface.dart';
 
 void main() {
+  testWidgets('drag highlights stay legible in all light and dark themes', (
+    tester,
+  ) async {
+    final workspace = (await tester.runAsync(
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+    ))!;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(workspace.close);
+    });
+    final occurrence = TaskOccurrence(
+      task: PlanivroTask(id: 'moving', title: 'Перенести задачу'),
+      date: null,
+      completed: false,
+      key: 'moving',
+    );
+    final colors = <Color>{};
+    for (final appearance in appearances) {
+      for (final dark in [false, true]) {
+        final theme = planivroTheme(dark: dark, appearanceId: appearance.id);
+        final tokens = theme.extension<PlanivroThemeTokens>()!;
+        final mode = '${appearance.id}/$dark';
+        colors.add(tokens.dragAccent);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 280,
+                  child: BoardTaskCard(
+                    occurrence: occurrence,
+                    workspace: workspace,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byKey(const ValueKey('task-status-moving'))),
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.moveBy(const Offset(24, 0));
+        await tester.pumpAndSettle();
+        final source = tester.widget<DecoratedBox>(
+          find.byKey(const ValueKey('task-drag-source')),
+        );
+        final decoration = source.decoration as BoxDecoration;
+        final line = (decoration.border! as Border).bottom.color;
+        final tint = decoration.color!;
+        final preview = tester.widget<Material>(
+          find.descendant(
+            of: find.byKey(const ValueKey('task-drag-preview')),
+            matching: find.byKey(const ValueKey('task-card-moving')),
+          ),
+        );
+        expect(line, tokens.dragAccent, reason: mode);
+        expect((preview.shape! as RoundedRectangleBorder).side.color, line);
+        expect(
+          _contrast(line, preview.color!),
+          greaterThanOrEqualTo(3),
+          reason: mode,
+        );
+        expect(
+          _contrast(line, theme.colorScheme.primaryContainer),
+          greaterThanOrEqualTo(3),
+          reason: mode,
+        );
+
+        for (final wallpaper in [Colors.black, Colors.white]) {
+          final column = Color.alphaBlend(
+            tokens.columnSurface.withValues(
+              alpha: tokens.imageAsset == null ? 1 : (tokens.glass ? .48 : .76),
+            ),
+            wallpaper,
+          );
+          final body = Color.alphaBlend(
+            tokens.taskSurface.withValues(alpha: tokens.glass ? .88 : .94),
+            column,
+          );
+          expect(_contrast(line, body), greaterThanOrEqualTo(3), reason: mode);
+          for (final (header, ink) in [
+            for (final surface in tokens.cardSurfaces)
+              (surface.withValues(alpha: .65), tokens.taskInk),
+            (tokens.softCompletion, tokens.softCompletionInk),
+          ]) {
+            final highlighted = Color.alphaBlend(
+              tint,
+              Color.alphaBlend(header, body),
+            );
+            expect(
+              _contrast(line, highlighted),
+              greaterThanOrEqualTo(3),
+              reason: mode,
+            );
+            expect(
+              _contrast(Color.alphaBlend(tint, ink), highlighted),
+              greaterThanOrEqualTo(4.5),
+              reason: mode,
+            );
+          }
+        }
+        await gesture.cancel();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    }
+    expect(colors, hasLength(appearances.length * 2));
+  });
+
   testWidgets(
     'all 28 modes have themed chrome, explicit states and calm card bodies and palette-specific status headers',
     (tester) async {
@@ -176,4 +290,10 @@ void main() {
       );
     },
   );
+}
+
+double _contrast(Color first, Color second) {
+  final luminances = [first.computeLuminance(), second.computeLuminance()]
+    ..sort();
+  return (luminances.last + .05) / (luminances.first + .05);
 }

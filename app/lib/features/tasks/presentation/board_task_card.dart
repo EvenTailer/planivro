@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/workspace/workspace_controller.dart';
+import '../../../shared/ui/planivro_theme_tokens.dart';
 import 'task_card.dart';
 
 class BoardTaskCard extends StatelessWidget {
@@ -21,7 +22,7 @@ class BoardTaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final accent = PlanivroThemeTokens.of(context).dragAccent;
     Widget card({
       Widget Function(Widget)? wrapHeader,
       bool dragPreview = false,
@@ -51,7 +52,7 @@ class BoardTaskCard extends StatelessWidget {
             key: const ValueKey('task-drag-source'),
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: .18),
+              color: accent.withValues(alpha: .14),
               border: Border(bottom: BorderSide(color: accent, width: 2)),
             ),
             child: header,

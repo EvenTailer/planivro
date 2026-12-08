@@ -215,7 +215,7 @@ class TaskCard extends StatelessWidget {
               : 14,
         ),
         side: dragPreview
-            ? BorderSide(color: scheme.primary, width: 2)
+            ? BorderSide(color: tokens.dragAccent, width: 2)
             : BorderSide(
                 color: tokens.glass
                     ? scheme.onSurface.withValues(alpha: .12)

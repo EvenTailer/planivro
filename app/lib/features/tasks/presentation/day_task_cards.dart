@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/ui/planivro_theme_tokens.dart';
 import '../domain/task_models.dart';
 
 typedef ReorderDayTask = void Function(
@@ -113,7 +114,7 @@ class _TaskInsertionTargetState extends State<_TaskInsertionTarget> {
                 key: const ValueKey('task-insertion-line'),
                 height: 3,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: PlanivroThemeTokens.of(context).dragAccent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

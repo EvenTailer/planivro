@@ -18,6 +18,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     required this.sidebarEnd,
     required this.coverEnd,
     required this.completionAccent,
+    required this.dragAccent,
     this.imageAsset,
     this.motionEnabled = true,
     this.glass = false,
@@ -36,6 +37,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
   final Color sidebarEnd;
   final Color coverEnd;
   final Color completionAccent;
+  final Color dragAccent;
   final String? imageAsset;
   final bool motionEnabled;
   final bool glass;
@@ -124,6 +126,9 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
       taskSurface: scheme.surface,
       taskInk: scheme.onSurface,
       completionAccent: appearance.completionAccent,
+      dragAccent: dark
+          ? appearance.dragAccent.dark
+          : appearance.dragAccent.light,
       sidebarSurface: Color.lerp(
         dark ? const Color(0xFF141721) : Colors.white,
         appearance.accent,
@@ -158,6 +163,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     Color? sidebarEnd,
     Color? coverEnd,
     Color? completionAccent,
+    Color? dragAccent,
     String? imageAsset,
     bool? motionEnabled,
     bool? glass,
@@ -175,6 +181,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
     sidebarEnd: sidebarEnd ?? this.sidebarEnd,
     coverEnd: coverEnd ?? this.coverEnd,
     completionAccent: completionAccent ?? this.completionAccent,
+    dragAccent: dragAccent ?? this.dragAccent,
     imageAsset: imageAsset ?? this.imageAsset,
     motionEnabled: motionEnabled ?? this.motionEnabled,
     glass: glass ?? this.glass,
@@ -211,6 +218,7 @@ class PlanivroThemeTokens extends ThemeExtension<PlanivroThemeTokens> {
         other.completionAccent,
         t,
       )!,
+      dragAccent: Color.lerp(dragAccent, other.dragAccent, t)!,
       imageAsset: t < .5 ? imageAsset : other.imageAsset,
       motionEnabled: other.motionEnabled,
       glass: t < .5 ? glass : other.glass,

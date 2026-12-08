@@ -7,6 +7,7 @@ class PlanivroAppearance {
     this.description,
     this.accent,
     this.colors, {
+    required this.dragAccent,
     this.imageAsset,
   });
 
@@ -15,6 +16,7 @@ class PlanivroAppearance {
   final String description;
   final Color accent;
   final List<Color> colors;
+  final ({Color light, Color dark}) dragAccent;
   final String? imageAsset;
 
   // Completion is part of each illustrated world's palette, not a global green.
@@ -80,6 +82,7 @@ const appearances = [
       Color(0xFF9A7BBF),
       Color(0xFF4268C8),
     ],
+    dragAccent: (light: Color(0xFF304BC5), dark: Color(0xFF9BAEFF)),
   ),
   PlanivroAppearance(
     'sakura',
@@ -92,6 +95,7 @@ const appearances = [
       Color(0xFF9B83B9),
       Color(0xFFBB826F),
     ],
+    dragAccent: (light: Color(0xFF8B2D5E), dark: Color(0xFFFFA8CD)),
     imageAsset: 'assets/themes/sakura.png',
   ),
   PlanivroAppearance(
@@ -105,6 +109,7 @@ const appearances = [
       Color(0xFFB18B9C),
       Color(0xFF6C91A4),
     ],
+    dragAccent: (light: Color(0xFF794421), dark: Color(0xFFF6BB84)),
     imageAsset: 'assets/themes/cozy_cat.png',
   ),
   PlanivroAppearance(
@@ -118,6 +123,7 @@ const appearances = [
       Color(0xFFC38DA9),
       Color(0xFFAD9D69),
     ],
+    dragAccent: (light: Color(0xFF424391), dark: Color(0xFFB4B8FF)),
     imageAsset: 'assets/themes/star_train.png',
   ),
   PlanivroAppearance(
@@ -131,6 +137,7 @@ const appearances = [
       Color(0xFF88A77F),
       Color(0xFFB7869B),
     ],
+    dragAccent: (light: Color(0xFF145B72), dark: Color(0xFF82D9EC)),
     imageAsset: 'assets/themes/summer_coast.png',
   ),
   PlanivroAppearance(
@@ -144,6 +151,7 @@ const appearances = [
       Color(0xFF8A8EB1),
       Color(0xFFA77F7A),
     ],
+    dragAccent: (light: Color(0xFF315B3A), dark: Color(0xFFAADE9E)),
     imageAsset: 'assets/themes/forest_library.png',
   ),
   PlanivroAppearance(
@@ -157,6 +165,7 @@ const appearances = [
       Color(0xFF6C9A97),
       Color(0xFFAD809F),
     ],
+    dragAccent: (light: Color(0xFF8B3E2B), dark: Color(0xFFFFA989)),
     imageAsset: 'assets/themes/lantern_city.png',
   ),
   PlanivroAppearance(
@@ -170,6 +179,7 @@ const appearances = [
       Color(0xFFBF95AE),
       Color(0xFFC5A873),
     ],
+    dragAccent: (light: Color(0xFF355B8C), dark: Color(0xFFA9D4FF)),
     imageAsset: 'assets/themes/floating_islands.png',
   ),
   PlanivroAppearance(
@@ -183,6 +193,7 @@ const appearances = [
       Color(0xFF9C8DCB),
       Color(0xFFCD9D68),
     ],
+    dragAccent: (light: Color(0xFF8A317B), dark: Color(0xFFF4AAE8)),
     imageAsset: 'assets/themes/candy_garden.png',
   ),
   PlanivroAppearance(
@@ -196,6 +207,7 @@ const appearances = [
       Color(0xFF8E9F8D),
       Color(0xFFA18DAD),
     ],
+    dragAccent: (light: Color(0xFF335775), dark: Color(0xFFBCD9EE)),
     imageAsset: 'assets/themes/winter_cabin.png',
   ),
   PlanivroAppearance(
@@ -209,6 +221,7 @@ const appearances = [
       Color(0xFFA6AA83),
       Color(0xFF8F9AB5),
     ],
+    dragAccent: (light: Color(0xFF455C51), dark: Color(0xFFBDE0C5)),
     imageAsset: 'assets/themes/watercolor_mountains.png',
   ),
   PlanivroAppearance(
@@ -222,6 +235,7 @@ const appearances = [
       Color(0xFF8B83A8),
       Color(0xFF6586A6),
     ],
+    dragAccent: (light: Color(0xFF863C0D), dark: Color(0xFFFFC263)),
     imageAsset: 'assets/themes/naruto_dawn.png',
   ),
   PlanivroAppearance(
@@ -235,6 +249,7 @@ const appearances = [
       Color(0xFF8A93BA),
       Color(0xFF88A280),
     ],
+    dragAccent: (light: Color(0xFF155E5D), dark: Color(0xFF85DFC9)),
     imageAsset: 'assets/themes/anime_tide.png',
   ),
   PlanivroAppearance(
@@ -248,6 +263,7 @@ const appearances = [
       Color(0xFF9D9BBA),
       Color(0xFFB89B85),
     ],
+    dragAccent: (light: Color(0xFF2C5081), dark: Color(0xFFA5C7F9)),
     imageAsset: 'assets/themes/glass_tide.png',
   ),
 ];
