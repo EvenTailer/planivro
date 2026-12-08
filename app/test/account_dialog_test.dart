@@ -96,7 +96,7 @@ void main() {
             .text,
         'a long test password',
       );
-      expect(find.textContaining('Проверьте почту, пароль'), findsOneWidget);
+      expect(find.text('Проверьте почту и пароль.'), findsOneWidget);
       expect(
         tester
             .widget<IconButton>(

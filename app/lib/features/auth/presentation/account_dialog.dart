@@ -148,6 +148,7 @@ class _AccountPanelState extends State<AccountPanel> {
                     ),
                   if (!widget.embedded || profile) const SizedBox(height: 20),
                   if (widget.embedded &&
+                      account.mailActionsEnabled &&
                       !profile &&
                       (_mode == AccountFormMode.signIn ||
                           _mode == AccountFormMode.register)) ...[

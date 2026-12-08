@@ -107,7 +107,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Private workspace'), findsNothing);
       expect(find.byTooltip('Закрыть'), findsNothing);
-      expect(find.text('Создать аккаунт'), findsOneWidget);
+      expect(find.text('Создать аккаунт'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Войти'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Private workspace'), findsNothing);
@@ -127,7 +128,8 @@ void main() {
       await tester.runAsync(() => account.logout(revokeRemote: false));
       await tester.pumpAndSettle();
       expect(find.text('Private workspace'), findsNothing);
-      expect(find.text('Создать аккаунт'), findsOneWidget);
+      expect(find.text('Создать аккаунт'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Войти'), findsOneWidget);
     },
   );
 

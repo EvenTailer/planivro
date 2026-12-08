@@ -12,10 +12,12 @@ class AccountController extends ChangeNotifier {
     required this.api,
     required this.vault,
     this.initialServerUrl = '',
+    this.mailActionsEnabled = false,
   });
   final AuthApi api;
   final AccountVault vault;
   final String initialServerUrl;
+  final bool mailActionsEnabled;
   AccountRecord _record = const AccountRecord();
   Future<void> _vaultTail = Future.value();
   Future<AuthSession>? _refreshFuture;

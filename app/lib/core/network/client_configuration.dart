@@ -2,6 +2,11 @@ import 'package:flutter/foundation.dart';
 
 const productionApiUrl = 'https://api.gramilya.xyz/v1';
 
+// Enable only for deployments with verified email delivery.
+const accountMailActionsEnabled = bool.fromEnvironment(
+  'PLANIVRO_ACCOUNT_MAIL_ACTIONS',
+);
+
 // Developer overrides can never enable anonymous access in a release build.
 const developerToolsEnabled =
     kDebugMode && bool.fromEnvironment('PLANIVRO_DEVELOPER_TOOLS');

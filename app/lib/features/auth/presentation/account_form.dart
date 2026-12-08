@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/api_failure.dart';
 import 'account_controller.dart';
 import '../domain/account_models.dart';
 import 'account_messages.dart';
@@ -38,6 +39,8 @@ class _AccountFormState extends State<AccountForm> {
   final _totp = TextEditingController();
   bool _obscure = true;
   bool _working = false;
+  bool _offerCode = false;
+  bool _showCode = false;
   String? _error;
   String? _success;
 
@@ -74,10 +77,11 @@ class _AccountFormState extends State<AccountForm> {
       switch (widget.mode) {
         case AccountFormMode.signIn:
           if (!await widget.beforeSignIn()) return;
+          final code = _totp.text.trim();
           await account.login(
             _email.text,
             _password.text,
-            totp: _totp.text.trim(),
+            totp: code.isEmpty ? null : code,
           );
           if (mounted) widget.onSignedIn();
         case AccountFormMode.register:
@@ -115,7 +119,20 @@ class _AccountFormState extends State<AccountForm> {
           }
       }
     } catch (error) {
-      if (mounted) setState(() => _error = accountFailureMessage(error));
+      if (mounted) {
+        setState(() {
+          if (widget.mode == AccountFormMode.signIn &&
+              error is ApiFailure &&
+              error.code == 'invalid_credentials') {
+            _offerCode = true;
+            _error = _showCode
+                ? 'Проверьте почту, пароль и код из приложения.'
+                : 'Проверьте почту и пароль.';
+          } else {
+            _error = accountFailureMessage(error);
+          }
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _working = false);
@@ -149,6 +166,7 @@ class _AccountFormState extends State<AccountForm> {
       AccountFormMode.reset => 'Новый пароль',
     };
     final busy = widget.account.busy || _working;
+    final mailActions = widget.account.mailActionsEnabled;
     return Form(
       key: _form,
       child: Column(
@@ -173,6 +191,17 @@ class _AccountFormState extends State<AccountForm> {
               enabled: !busy,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
+              onChanged: mode == AccountFormMode.signIn
+                  ? (_) {
+                      if (!_offerCode) return;
+                      _totp.clear();
+                      setState(() {
+                        _offerCode = false;
+                        _showCode = false;
+                        _error = null;
+                      });
+                    }
+                  : null,
               decoration: const InputDecoration(labelText: 'Электронная почта'),
               validator: (value) => value == null || !value.trim().contains('@')
                   ? 'Укажите электронную почту'
@@ -250,19 +279,21 @@ class _AccountFormState extends State<AccountForm> {
             ),
             const SizedBox(height: 16),
           ],
-          if (mode == AccountFormMode.signIn) ...[
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: const Text('Двухэтапный вход'),
-              children: [
-                TextFormField(
-                  controller: _totp,
-                  enabled: !busy,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  decoration: const InputDecoration(labelText: 'Код из 6 цифр'),
-                ),
-              ],
+          if (mode == AccountFormMode.signIn && _showCode) ...[
+            TextFormField(
+              controller: _totp,
+              enabled: !busy,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              decoration: const InputDecoration(labelText: 'Код из 6 цифр'),
+              validator: (value) =>
+                  value != null &&
+                      value.isNotEmpty &&
+                      !RegExp(r'^\d{6}$').hasMatch(value)
+                  ? 'Введите 6 цифр'
+                  : null,
+              onFieldSubmitted: (_) => busy ? null : _submit(),
             ),
             const SizedBox(height: 16),
           ],
@@ -273,6 +304,14 @@ class _AccountFormState extends State<AccountForm> {
             ),
             const SizedBox(height: 16),
           ],
+          if (mode == AccountFormMode.signIn && _offerCode && !_showCode)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: busy ? null : () => setState(() => _showCode = true),
+                child: const Text('Ввести код из приложения'),
+              ),
+            ),
           if (_success != null) ...[
             Text(_success!, style: const TextStyle(color: Color(0xFF236548))),
             const SizedBox(height: 16),
@@ -291,49 +330,52 @@ class _AccountFormState extends State<AccountForm> {
                     },
             ),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            children: [
-              if (mode != AccountFormMode.signIn)
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => widget.onModeChanged(AccountFormMode.signIn),
-                  child: const Text('Назад ко входу'),
-                ),
-              if (mode == AccountFormMode.signIn) ...[
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => widget.onModeChanged(AccountFormMode.register),
-                  child: const Text('Создать аккаунт'),
-                ),
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => widget.onModeChanged(AccountFormMode.recover),
-                  child: const Text('Забыли пароль?'),
-                ),
+          if (mailActions || mode != AccountFormMode.signIn) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                if (mode != AccountFormMode.signIn)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => widget.onModeChanged(AccountFormMode.signIn),
+                    child: const Text('Назад ко входу'),
+                  ),
+                if (mailActions && mode == AccountFormMode.signIn) ...[
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => widget.onModeChanged(AccountFormMode.register),
+                    child: const Text('Создать аккаунт'),
+                  ),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => widget.onModeChanged(AccountFormMode.recover),
+                    child: const Text('Забыли пароль?'),
+                  ),
+                ],
+                if (mailActions &&
+                    (mode == AccountFormMode.register ||
+                        mode == AccountFormMode.signIn))
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => widget.onModeChanged(AccountFormMode.verify),
+                    child: const Text('Подтвердить почту'),
+                  ),
+                if (mode == AccountFormMode.recover)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => widget.onModeChanged(AccountFormMode.reset),
+                    child: const Text('Уже есть письмо'),
+                  ),
               ],
-              if (mode == AccountFormMode.register ||
-                  mode == AccountFormMode.signIn)
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => widget.onModeChanged(AccountFormMode.verify),
-                  child: const Text('Подтвердить почту'),
-                ),
-              if (mode == AccountFormMode.recover)
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => widget.onModeChanged(AccountFormMode.reset),
-                  child: const Text('Уже есть письмо'),
-                ),
-            ],
-          ),
+            ),
+          ],
         ],
       ),
     );

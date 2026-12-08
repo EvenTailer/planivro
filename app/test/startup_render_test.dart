@@ -82,10 +82,6 @@ void main() {
       await capture('welcome-${size.width.toInt()}');
       expect(tester.takeException(), isNull);
     }
-    await tester.tap(find.text('Регистрация'));
-    await tester.pumpAndSettle();
-    await capture('registration-mobile');
-    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   }, skip: output == null);
 }

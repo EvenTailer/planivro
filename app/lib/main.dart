@@ -57,6 +57,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
           : Uri.parse(productionApiUrl),
     ),
     initialServerUrl: clientApiUrl,
+    mailActionsEnabled: accountMailActionsEnabled,
   );
   late final _workspaces = AccountWorkspaceController(
     account: _account,

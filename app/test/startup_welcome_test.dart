@@ -1,12 +1,75 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:planivro/app/startup_transition.dart';
+import 'package:planivro/core/network/api_failure.dart';
 import 'package:planivro/features/auth/presentation/workspace_access_gate.dart';
 import 'package:planivro/features/settings/presentation/settings_controller.dart';
 
 import 'support/auth_fakes.dart';
 
 void main() {
+  testWidgets('welcome hides unavailable mail actions and keeps MFA recovery', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final transport = FakeAuthTransport((call) {
+      if (call.body['totp'] == '123456') return authLoginResponse(owner: true);
+      throw const ApiFailure('invalid_credentials', status: 401);
+    });
+    final account = authController(transport, FakeAccountVault());
+    final settings = SettingsController();
+    addTearDown(account.dispose);
+    addTearDown(settings.dispose);
+    await account.initialize();
+    await tester.pumpWidget(
+      WorkspaceAccessGate(
+        account: account,
+        settings: settings,
+        child: const MaterialApp(home: Text('Моё пространство')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Регистрация',
+      'Создать аккаунт',
+      'Забыли пароль?',
+      'Подтвердить почту',
+      'Двухэтапный вход',
+      'Ввести код из приложения',
+    ]) {
+      expect(find.text(label), findsNothing);
+    }
+    final code = find.widgetWithText(TextFormField, 'Код из 6 цифр');
+    expect(code, findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Электронная почта'),
+      'owner@example.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Пароль'),
+      'a valid test password',
+    );
+    final signIn = find.widgetWithText(FilledButton, 'Войти');
+    await tester.ensureVisible(signIn);
+    await tester.tap(signIn);
+    await tester.pumpAndSettle();
+    expect(transport.calls.single.body.containsKey('totp'), isFalse);
+    expect(find.text('Проверьте почту и пароль.'), findsOneWidget);
+    final showCode = find.text('Ввести код из приложения');
+    await tester.ensureVisible(showCode);
+    await tester.tap(showCode);
+    await tester.pumpAndSettle();
+    await tester.enterText(code, '123456');
+    await tester.ensureVisible(signIn);
+    await tester.tap(signIn);
+    await tester.pumpAndSettle();
+    expect(transport.calls.last.body['totp'], '123456');
+    expect(find.text('Моё пространство'), findsOneWidget);
+  });
+
   testWidgets(
     'brand appears once before content, and reduced motion skips the entrance',
     (tester) async {
@@ -58,7 +121,11 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
       final transport = FakeAuthTransport((call) => {'accepted': true});
-      final account = authController(transport, FakeAccountVault());
+      final account = authController(
+        transport,
+        FakeAccountVault(),
+        mailActionsEnabled: true,
+      );
       final settings = SettingsController();
       await account.initialize();
       addTearDown(account.dispose);

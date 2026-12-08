@@ -22,6 +22,7 @@ void main() {
     final account = authController(
       FakeAuthTransport((_) => authLoginResponse()),
       FakeAccountVault(),
+      mailActionsEnabled: true,
     );
     final workspace = (await tester.runAsync(() async {
       await initializeDateFormatting('ru');

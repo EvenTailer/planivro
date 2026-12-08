@@ -81,11 +81,13 @@ Map<String, dynamic> authLoginResponse({
 
 AccountController authController(
   FakeAuthTransport transport,
-  FakeAccountVault vault,
-) => AccountController(
+  FakeAccountVault vault, {
+  bool mailActionsEnabled = false,
+}) => AccountController(
   api: AuthApi(transport, now: () => authNow),
   vault: vault,
   initialServerUrl: testServer.toString(),
+  mailActionsEnabled: mailActionsEnabled,
 );
 
 AuthSession savedAuthSession({bool pending = false}) => AuthSession.fromJson({
