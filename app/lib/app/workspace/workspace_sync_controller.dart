@@ -22,6 +22,7 @@ class WorkspaceSyncController extends ChangeNotifier
   Timer? _poll;
   Timer? _debounce;
   bool _disposed = false;
+  bool _resumePending = false;
   Future<void> _stopping = Future.value();
   int _pending = 0;
   bool busy = false;
@@ -35,6 +36,7 @@ class WorkspaceSyncController extends ChangeNotifier
       : error;
 
   void start() {
+    if (_disposed || _poll != null) return;
     WidgetsBinding.instance.addObserver(this);
     workspaces.stopSync = stop;
     workspaces.addListener(_changed);
@@ -148,7 +150,10 @@ class WorkspaceSyncController extends ChangeNotifier
       }
     } finally {
       busy = false;
-      if (!identical(engine, _engine) && _engine != null) _schedule();
+      if ((_resumePending || !identical(engine, _engine)) && _engine != null) {
+        _schedule();
+      }
+      _resumePending = false;
       if (!_disposed) notifyListeners();
     }
   }
@@ -170,6 +175,7 @@ class WorkspaceSyncController extends ChangeNotifier
   }
 
   Future<void> stop() async {
+    _resumePending = false;
     _retire();
     _debounce?.cancel();
     await _stopping;
@@ -186,7 +192,12 @@ class WorkspaceSyncController extends ChangeNotifier
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(synchronize());
+    if (state != AppLifecycleState.resumed || _engine == null) return;
+    if (busy) {
+      _resumePending = true;
+    } else {
+      unawaited(synchronize());
+    }
   }
 
   @override

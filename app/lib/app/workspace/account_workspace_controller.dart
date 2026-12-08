@@ -50,6 +50,9 @@ class AccountWorkspaceController extends ChangeNotifier {
 
   Future<void> initialize() async {
     await account.initialize();
+    if (_disposed) return;
+    // Startup may be retried after loading settings or the local store fails.
+    account.removeListener(_accountChanged);
     account.addListener(_accountChanged);
     await _activate(_workspaceId);
   }

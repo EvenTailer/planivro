@@ -99,10 +99,12 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
     _updates!,
     beforeInstall: _workspaces.flushForSync,
   );
-  late Future<void> _initialization = Future.wait([
-    _workspaces.initialize(),
-    _settings.load(),
-  ]).then((_) => _sync.start());
+  late Future<void> _initialization = _initialize();
+
+  Future<void> _initialize() async {
+    await Future.wait([_workspaces.initialize(), _settings.load()]);
+    if (mounted) _sync.start();
+  }
 
   @override
   void dispose() {
@@ -226,8 +228,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
                                         FilledButton(
                                           onPressed: () => setState(() {
                                             if (snapshot.hasError) {
-                                              _initialization = _workspaces
-                                                  .initialize();
+                                              _initialization = _initialize();
                                             } else {
                                               _workspaces.retry();
                                             }

@@ -8,12 +8,13 @@ this updater. Subsequent releases can be checked and downloaded from the app;
 Android still asks the user to confirm installation.
 
 Version 0.1.7+8 adds a quiet foreground monitor and an update icon in the
-workspace header and signed-out welcome screen. It checks at launch, every
-15 minutes while visible and on resume (with a one-minute request throttle).
-Failed checks retry once per minute while visible, so connectivity returning
-can be discovered without a new dependency or system notification. Polling
-pauses in the background and stops checking once a newer compatible release
-is known. No APK downloads without an explicit tap. The icon opens progress
+workspace header and signed-out welcome screen. It checks at launch, on return
+to the foreground, and every 15 minutes while visible. Failed checks retry
+while visible on a 15-second timer, so the app can recover when connectivity
+returns. Polling pauses in the background and stops once a newer compatible
+release is known. After the system installer opens, returning to the app also
+checks the installed version again. No APK downloads without an explicit tap.
+The icon opens progress
 and starts download/install handoff immediately; Settings remains a manual
 fallback. Unknown-source permission and final installation remain Android
 system confirmations. Automatic restart is not implemented or promised.

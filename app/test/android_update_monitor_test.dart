@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:planivro/features/updates/domain/android_release.dart';
@@ -51,7 +53,7 @@ void main() {
   );
 
   testWidgets(
-    'offline checks retry quietly when connectivity returns and throttle rapid resume',
+    'offline checks retry within fifteen seconds without duplicate resume events',
     (tester) async {
       var now = DateTime.utc(2026, 12, 7);
       final gateway = UpdateGatewayFake()
@@ -73,11 +75,37 @@ void main() {
       await tester.pump();
       expect(gateway.checks, 1);
       gateway.checkFailure = null;
-      now = now.add(const Duration(minutes: 1));
-      await tester.pump(const Duration(minutes: 1));
+      now = now.add(const Duration(seconds: 15));
+      await tester.pump(const Duration(seconds: 15));
       expect(gateway.checks, 2);
       expect(controller.available, isTrue);
       expect(gateway.downloads, 0);
+    },
+  );
+
+  testWidgets(
+    'a resumed app retries a feed request started before suspension',
+    (tester) async {
+      final gateway = _InterruptedFeed();
+      final controller = AndroidUpdatesController(
+        gateway: gateway,
+        platform: UpdatePlatformFake('unused'),
+      );
+      final monitor = AndroidUpdateMonitor(controller);
+      addTearDown(() {
+        monitor.dispose();
+        controller.dispose();
+      });
+      monitor.start();
+      await tester.pump();
+      expect(gateway.checks, 1);
+      monitor.didChangeAppLifecycleState(AppLifecycleState.paused);
+      monitor.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(gateway.checks, 1);
+      gateway.firstCheck.completeError(const UpdateFailure('check_failed'));
+      await tester.pump();
+      expect(gateway.checks, 2);
+      expect(controller.available, isTrue);
     },
   );
 
@@ -105,4 +133,15 @@ void main() {
       expect(gateway.downloads, 0);
     },
   );
+}
+
+class _InterruptedFeed extends UpdateGatewayFake {
+  final firstCheck = Completer<AndroidRelease?>();
+
+  @override
+  Future<AndroidRelease?> latest() {
+    if (checks != 0) return super.latest();
+    checks++;
+    return firstCheck.future;
+  }
 }

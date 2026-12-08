@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:planivro/app/workspace/account_workspace_controller.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
+import 'package:planivro/app/workspace/workspace_sync_controller.dart';
 import 'package:planivro/core/database/planivro_database.dart';
+import 'package:planivro/core/network/api_failure.dart';
 
 import 'support/auth_fakes.dart';
 
@@ -23,6 +26,71 @@ Future<void> waitForAccountWorkspace(
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'resume retries sync after a request from before suspension fails',
+    () async {
+      final offlineRequest = Completer<Map<String, dynamic>>();
+      final requestStarted = Completer<void>();
+      var pulls = 0;
+      final account = authController(
+        FakeAuthTransport((call) {
+          if (call.path == 'auth/login') return authLoginResponse();
+          expect(call.path, startsWith('sync/changes?'));
+          if (++pulls == 1) {
+            requestStarted.complete();
+            return offlineRequest.future;
+          }
+          return {'changes': [], 'nextCursor': '1', 'hasMore': false};
+        }),
+        FakeAccountVault(),
+      );
+      final workspaces = AccountWorkspaceController(
+        account: account,
+        openWorkspace: (id) => WorkspaceFactory.withDatabase(
+          PlanivroDatabase.memory(),
+          accountId: id,
+        ),
+      );
+      final sync = WorkspaceSyncController(account, workspaces);
+      addTearDown(() async {
+        if (!offlineRequest.isCompleted) {
+          offlineRequest.completeError(StateError('Test ended'));
+        }
+        sync.dispose();
+        await workspaces.close();
+        workspaces.dispose();
+        account.dispose();
+      });
+      await workspaces.initialize();
+      await account.login('person@example.com', 'a long test password');
+      await waitForAccountWorkspace(workspaces, account.workspaceId!);
+      sync.start();
+      sync.start();
+      await requestStarted.future.timeout(const Duration(seconds: 5));
+      sync.didChangeAppLifecycleState(AppLifecycleState.paused);
+      sync.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(sync.busy, isTrue);
+      expect(pulls, 1);
+
+      final recovered = Completer<void>();
+      var reportedOffline = false;
+      sync.addListener(() {
+        reportedOffline |= sync.connectionProblem != null;
+        if (sync.lastSynced != null && !sync.busy && !recovered.isCompleted) {
+          recovered.complete();
+        }
+      });
+      offlineRequest.completeError(
+        const ApiFailure('network_unavailable', networkUnavailable: true),
+      );
+      await recovered.future.timeout(const Duration(seconds: 5));
+      expect(reportedOffline, isTrue);
+      expect(pulls, 3);
+      expect(sync.connectionProblem, isNull);
+    },
+  );
+
   test('local work and each authenticated account retain separate notes and unsent drafts', () async {
     final directory = await Directory.systemTemp.createTemp(
       'planivro-accounts-',
