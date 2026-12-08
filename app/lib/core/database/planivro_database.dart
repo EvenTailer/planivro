@@ -31,13 +31,14 @@ class PlanivroDatabase extends GeneratedDatabase {
     'list': 'task_lists',
     'note': 'notes',
     'occurrence': 'task_occurrences',
+    'board_order': 'board_orders',
   };
 
   String tableFor(String kind) =>
       _tables[kind] ?? (throw ArgumentError('Unknown entity kind'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
@@ -49,11 +50,7 @@ class PlanivroDatabase extends GeneratedDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (_) async {
       for (final table in _tables.values) {
-        await customStatement('''CREATE TABLE $table (
-          user_id TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL,
-          revision INTEGER NOT NULL DEFAULT 1, deleted INTEGER NOT NULL DEFAULT 0,
-          PRIMARY KEY(user_id, id)
-        )''');
+        await _createEntityTable(table);
       }
       await customStatement('''CREATE TABLE outbox (
         operation_id TEXT PRIMARY KEY, user_id TEXT NOT NULL,
@@ -69,8 +66,16 @@ class PlanivroDatabase extends GeneratedDatabase {
       if (from < 2) await _createTaskDrafts();
       if (from < 3) await _createSync();
       if (from < 4) await _createBoardOrder();
+      if (from < 5) await _createEntityTable(tableFor('board_order'));
     },
   );
+
+  Future<void> _createEntityTable(String table) =>
+      customStatement('''CREATE TABLE IF NOT EXISTS $table (
+    user_id TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 1, deleted INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(user_id, id)
+  )''');
 
   Future<void> _createBoardOrder() =>
       customStatement('''CREATE TABLE IF NOT EXISTS board_day_order (
@@ -78,7 +83,7 @@ class PlanivroDatabase extends GeneratedDatabase {
     PRIMARY KEY(user_id, day)
   )''');
 
-  Future<Map<String, List<String>>> readBoardOrder(String accountId) async {
+  Future<Map<String, List<String>>> _legacyBoardOrders(String accountId) async {
     final rows = await customSelect(
       'SELECT day, task_keys FROM board_day_order WHERE user_id = ?',
       variables: [Variable(accountId)],
@@ -90,15 +95,53 @@ class PlanivroDatabase extends GeneratedDatabase {
     };
   }
 
+  Future<Map<String, List<String>>> readBoardOrder(String accountId) async {
+    final legacy = await _legacyBoardOrders(accountId);
+    final synced = await readEntities('board_order', accountId);
+    return {
+      ...legacy,
+      for (final entry in synced)
+        entry['day'] as String: (entry['taskKeys'] as List).cast<String>(),
+    };
+  }
+
   Future<void> writeBoardOrder(
     String accountId,
     String day,
     List<String> taskKeys,
-  ) => customStatement(
-    '''INSERT INTO board_day_order(user_id, day, task_keys) VALUES (?, ?, ?)
-    ON CONFLICT(user_id, day) DO UPDATE SET task_keys = excluded.task_keys''',
-    [accountId, day, jsonEncode(taskKeys)],
-  );
+  ) => transaction(() async {
+    await writeEntities(accountId, [
+      EntityWrite('board_order', day, {'day': day, 'taskKeys': taskKeys}),
+    ]);
+    await customStatement(
+      'DELETE FROM board_day_order WHERE user_id = ? AND day = ?',
+      [accountId, day],
+    );
+  });
+
+  // Run after pulling the order feed, so a device's old local preference does
+  // not overwrite a day already shared by another device.
+  Future<bool> importLegacyBoardOrders(String accountId) =>
+      transaction(() async {
+        final legacy = await _legacyBoardOrders(accountId);
+        if (legacy.isEmpty) return false;
+        final existing = (await customSelect(
+          'SELECT id FROM board_orders WHERE user_id = ?',
+          variables: [Variable(accountId)],
+        ).get()).map((row) => row.read<String>('id')).toSet();
+        await writeEntities(accountId, [
+          for (final entry in legacy.entries)
+            if (!existing.contains(entry.key))
+              EntityWrite('board_order', entry.key, {
+                'day': entry.key,
+                'taskKeys': entry.value,
+              }),
+        ]);
+        await customStatement('DELETE FROM board_day_order WHERE user_id = ?', [
+          accountId,
+        ]);
+        return true;
+      });
 
   Future<void> _createSync() async {
     // An older client can reset user_version while leaving newer tables intact.

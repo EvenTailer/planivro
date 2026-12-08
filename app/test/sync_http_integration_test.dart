@@ -65,6 +65,7 @@ void main() {
         );
         if (legacyFeed && path.startsWith('sync/changes')) {
           result.remove('supportsOccurrenceCancellation');
+          result.remove('supportsBoardOrder');
         }
         if (path == 'sync/push' && loseReply) {
           loseReply = false;
@@ -256,6 +257,82 @@ void main() {
               .occurrences(DateTime(2026, 12, 7), DateTime(2026, 12, 8))
               .any((t) => t.task.id == task.id),
           isFalse,
+        );
+
+        final early = PlanivroTask(
+          id: 'early-task',
+          title: 'Собрать материалы',
+          schedule: TaskSchedule.day,
+          plannedDate: nextDay,
+        );
+        final late = PlanivroTask(
+          id: 'late-task',
+          title: 'Уточнить план',
+          schedule: TaskSchedule.day,
+          plannedDate: nextDay,
+        );
+        await first.workspace.saveTask(early);
+        await first.workspace.saveTask(late);
+        Iterable<TaskOccurrence> dayTasks(SyncDevice device) => device.workspace
+            .occurrences(nextDay, nextDay)
+            .where((item) => item.date == nextDay && !item.isWeekTask);
+        Iterable<String> dayOrder(SyncDevice device) => device.workspace
+            .orderedBoardDay(nextDay, dayTasks(device))
+            .map((item) => item.key);
+        Future<void> saveV4Order(SyncDevice device, List<String> keys) =>
+            device.database.customStatement(
+              'INSERT INTO board_day_order VALUES (?, ?, ?)',
+              [id, dateKey(nextDay), jsonEncode(keys)],
+            );
+        await saveV4Order(first, [late.id, early.id]);
+        await saveV4Order(second, [early.id, late.id]);
+        legacyFeed = true;
+        await first.engine.run();
+        expect(first.engine.waitingForBoardOrderSupport, isTrue);
+        expect(
+          pushed.any((operation) => operation['entity'] == 'board_order'),
+          isFalse,
+        );
+        expect(dayOrder(first), [late.id, early.id]);
+        legacyFeed = false;
+        await first.engine.run();
+        await second.engine.run();
+        expect(dayOrder(second), [late.id, early.id]);
+        expect(await second.sync.conflicts(), isEmpty);
+
+        final tabletTasks = dayTasks(second);
+        await second.workspace.reorderBoardDay(
+          tabletTasks.first,
+          tabletTasks.last,
+          after: false,
+        );
+        offline = true;
+        await expectLater(second.engine.run(), throwsA(isA<ApiFailure>()));
+        expect(second.workspace.pendingChangesCount, 1);
+        offline = false;
+        await second.engine.run();
+        await first.engine.run();
+        expect(dayOrder(first), [early.id, late.id]);
+        expect(dayOrder(second), [early.id, late.id]);
+        final windowsTasks = dayTasks(first);
+        await first.workspace.reorderBoardDay(
+          windowsTasks.last,
+          windowsTasks.first,
+          after: false,
+        );
+        await first.engine.run();
+        await second.engine.run();
+        expect(dayOrder(second), [late.id, early.id]);
+
+        final oldFeed = await account.authenticated(
+          'sync/changes',
+          method: 'GET',
+        );
+        expect(
+          (oldFeed['changes'] as List).every(
+            (record) => record['entity'] != 'board_order',
+          ),
+          isTrue,
         );
 
         foreign = await SyncDevice.open(

@@ -21,6 +21,7 @@ class SyncRecord {
           'note',
           'list',
           'occurrence',
+          'board_order',
         ].contains(value['entity']) ||
         value['id'] is! String ||
         !RegExp(r'^[A-Za-z0-9_-]{1,80}(@[0-9]{4}-[0-9]{2}-[0-9]{2})?$')

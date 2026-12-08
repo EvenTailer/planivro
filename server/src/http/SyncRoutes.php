@@ -29,7 +29,7 @@ final class SyncRoutes implements Route
             $actor = $this->sessions->authenticate($request->bearerToken());
             return new Response($this->sync->push($actor->userId, $operations));
         }
-        if ($request->method === 'GET' && $request->path === '/sync/changes') {
+        if ($request->method === 'GET' && in_array($request->path, ['/sync/changes', '/sync/board-order'], true)) {
             Input::only($request->query, ['cursor', 'limit']);
             Input::only($request->body, []);
             $cursor = isset($request->query['cursor'])
@@ -37,6 +37,7 @@ final class SyncRoutes implements Route
             $actor = $this->sessions->authenticate($request->bearerToken());
             return new Response($this->sync->changes(
                 $actor->userId, $cursor, Input::page($request->query, 'limit', 100, 200),
+                boardOrder: $request->path === '/sync/board-order',
             ));
         }
         return null;

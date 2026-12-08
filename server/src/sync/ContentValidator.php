@@ -27,6 +27,7 @@ final class ContentValidator
                 'note' => $this->notes->validate($data, $id),
                 'list' => $this->taskList($userId, $id, $data),
                 'occurrence' => $this->occurrence($userId, $id, $data),
+                'board_order' => $this->boardOrder($id, $data),
                 default => Values::invalid('Unsupported content type.'),
             };
             return $validated;
@@ -107,6 +108,31 @@ final class ContentValidator
             $exception['cancelled'] = true;
         }
         return $exception;
+    }
+
+    private function boardOrder(string $id, array $data): array
+    {
+        Values::fields($data, ['day', 'taskKeys'], ['day', 'taskKeys']);
+        $keys = $data['taskKeys'];
+        if ($data['day'] !== $id || !is_array($keys) || !array_is_list($keys)) {
+            Values::invalid('Invalid board order.');
+        }
+        if ($id !== 'unscheduled') {
+            Values::date($id);
+        }
+        $seen = [];
+        foreach ($keys as $key) {
+            $occurrence = is_string($key) && str_contains($key, '@');
+            Values::id($key, $occurrence);
+            if ($occurrence) {
+                Values::date(explode('@', $key, 2)[1]);
+            }
+            if (isset($seen[$key])) {
+                Values::invalid('Duplicate board order entry.');
+            }
+            $seen[$key] = true;
+        }
+        return ['day' => $id, 'taskKeys' => $keys];
     }
 
     private function reference(string $userId, string $kind, string $id): array

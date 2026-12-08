@@ -118,11 +118,14 @@ class WorkspaceSyncController extends ChangeNotifier
       await engine.run();
       if (!identical(engine, _engine) || _disposed) return;
       conflicts = await engine.store.conflicts();
-      error = engine.waitingForOccurrenceSupport
+      error = engine.waitingForBoardOrderSupport
+          ? 'Порядок задач сохранён на устройстве и синхронизируется после обновления сервера.'
+          : engine.waitingForOccurrenceSupport
           ? 'Удаление повтора сохранено на устройстве и синхронизируется после обновления сервера.'
           : null;
       lastSynced = DateTime.now();
       if (!engine.waitingForOccurrenceSupport &&
+          !engine.waitingForBoardOrderSupport &&
           await engine.store.pendingCount() > 0 &&
           conflicts.isEmpty) {
         _schedule();

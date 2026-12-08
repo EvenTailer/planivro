@@ -8,7 +8,7 @@ import 'package:planivro/app/workspace/workspace_factory.dart';
 
 void main() {
   test(
-    'day order is durable, isolated and independent from task synchronization',
+    'day order and its pending operation are durable and account-scoped',
     () async {
       final directory = await Directory.systemTemp.createTemp(
         'planivro-db-test-',
@@ -44,7 +44,8 @@ void main() {
         await seed();
         final tasks = workspace.occurrences(day, day);
         await database.customStatement('''
-          CREATE TRIGGER fail_board_order BEFORE INSERT ON board_day_order
+          CREATE TRIGGER fail_board_order BEFORE INSERT ON outbox
+          WHEN NEW.entity_kind = 'board_order'
           BEGIN SELECT RAISE(ABORT, 'test failure'); END
         ''');
         await expectLater(
@@ -52,6 +53,7 @@ void main() {
           throwsA(anything),
         );
         expect(order(), titles);
+        expect(workspace.pendingChangesCount, 3);
         await database.customStatement('DROP TRIGGER fail_board_order');
         await workspace.reorderBoardDay(tasks[2], tasks[0], after: false);
         expect(order(), [titles[2], titles[0], titles[1]]);
@@ -65,7 +67,7 @@ void main() {
               .map((item) => item.task.title),
           titles,
         );
-        expect(workspace.pendingChangesCount, 3);
+        expect(workspace.pendingChangesCount, 4);
         await workspace.close();
         workspace.dispose();
         workspace = await WorkspaceFactory.open(

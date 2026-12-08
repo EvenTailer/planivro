@@ -157,10 +157,20 @@ class SyncStatusButton extends StatelessWidget {
     'note' => 'Заметка',
     'list' => 'Список',
     'occurrence' => 'Повторение',
+    'board_order' => 'Порядок задач',
     _ => 'Задача',
   };
   String _preview(Map<String, dynamic>? data, bool deleted) {
     if (deleted || data == null) return 'Удалено';
+    if (data['taskKeys'] case final List keys) {
+      final tasks = controller.workspaces.workspace?.tasks ?? [];
+      final titles = {for (final task in tasks) task.id: task.title};
+      final day = data['day'];
+      return [
+        day == 'unscheduled' ? 'Без даты' : '$day',
+        for (final key in keys.cast<String>()) ?titles[key.split('@').first],
+      ].join('\n');
+    }
     final lines = <String>[
       '${data['title'] ?? data['name'] ?? data['originalDate'] ?? ''}',
     ];

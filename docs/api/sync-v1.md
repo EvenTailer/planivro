@@ -123,6 +123,16 @@ pruning or accommodating substantially larger data volumes.
 
 ## Content rules and relationships
 
+- The main feed advertises `supportsBoardOrder: true` when the server accepts
+  `board_order` push operations. Their ID is the day (`YYYY-MM-DD` or
+  `unscheduled`) and the payload holds `day` plus a unique, ordered
+  `taskKeys` array of task or occurrence IDs. Keys hold display positions and
+  do not grant access to the referenced records.
+- `GET /v1/sync/board-order` carries these records with the same pagination
+  rules and a separate account-scoped cursor. Clients keep order changes
+  pending while the server lacks support. An order already on the server takes
+  precedence over an old device-only order during first import.
+
 - Tasks: trimmed nonempty title up to 300 characters; `unscheduled`, `day`, or
   `week`; calendar dates validated without normalization of nonexistent dates;
   week dates are Mondays. Time uses `HH:MM` and is available only for day tasks.

@@ -23,7 +23,9 @@ class SyncEngine {
   bool _stopped = false;
   Future<void>? _running;
   bool _waitingForOccurrenceSupport = false;
+  bool _waitingForBoardOrderSupport = false;
   bool get waitingForOccurrenceSupport => _waitingForOccurrenceSupport;
+  bool get waitingForBoardOrderSupport => _waitingForBoardOrderSupport;
 
   Future<void> run() => _running ??= _run().whenComplete(() => _running = null);
   Future<void> stop() async {
@@ -45,33 +47,47 @@ class SyncEngine {
     _check();
   }
 
-  Future<bool> _pull() async {
+  Future<({bool occurrenceCancellation, bool boardOrder})> _pull({
+    bool boardOrder = false,
+  }) async {
     var more = true;
     var supportsOccurrenceCancellation = false;
+    var supportsBoardOrder = false;
     while (more) {
       _check();
-      final cursor = await store.cursor();
+      final cursor = await store.cursor(boardOrder: boardOrder);
+      final collection = boardOrder ? 'board-order' : 'changes';
       final path =
-          'sync/changes?limit=100${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}';
+          'sync/$collection?limit=100${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}';
       final page = await request(path, 'GET', const {});
       await _prepareApply();
-      await store.applyPage(page);
+      await store.applyPage(page, boardOrder: boardOrder);
       more = page['hasMore'] as bool;
       supportsOccurrenceCancellation =
           page['supportsOccurrenceCancellation'] == true;
+      supportsBoardOrder = page['supportsBoardOrder'] == true;
       if ((page['changes'] as List).isNotEmpty) await onApplied();
     }
-    return supportsOccurrenceCancellation;
+    return (
+      occurrenceCancellation: supportsOccurrenceCancellation,
+      boardOrder: supportsBoardOrder,
+    );
   }
 
   Future<void> _run() async {
     await _prepareApply();
-    final supportsOccurrenceCancellation = await _pull();
+    final support = await _pull();
+    if (support.boardOrder) {
+      await _pull(boardOrder: true);
+      await _prepareApply();
+      if (await store.importLegacyBoardOrders()) await onApplied();
+    }
     // Bound a pass so continuous editing cannot monopolize the connection.
     for (var count = 0; count < 100; count++) {
       _check();
       final operation = await store.lease(
-        supportsOccurrenceCancellation: supportsOccurrenceCancellation,
+        supportsOccurrenceCancellation: support.occurrenceCancellation,
+        supportsBoardOrder: support.boardOrder,
       );
       if (operation == null) break;
       Map<String, dynamic> result;
@@ -94,8 +110,11 @@ class SyncEngine {
       await onApplied();
     }
     await _pull();
+    if (support.boardOrder) await _pull(boardOrder: true);
     _waitingForOccurrenceSupport =
-        !supportsOccurrenceCancellation &&
+        !support.occurrenceCancellation &&
         await store.hasPendingOccurrenceCancellation();
+    _waitingForBoardOrderSupport =
+        !support.boardOrder && await store.hasPendingBoardOrder();
   }
 }

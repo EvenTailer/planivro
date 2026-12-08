@@ -38,6 +38,34 @@ function contentOp(string $operationId, string $entity, array $data, int $base =
     ];
 }
 
+test('board orders have an account-scoped feed and reject invalid or stale writes', function (): void {
+    contentUser('alice');
+    contentUser('bob');
+    [$records, $sync] = contentServices();
+    $day = '2026-12-08';
+    $keys = ['task-2', 'task-1@2026-12-07'];
+    $operation = [
+        'operationId' => 'order-1', 'entity' => 'board_order', 'id' => $day,
+        'baseRevision' => 0, 'deleted' => false, 'data' => ['day' => $day, 'taskKeys' => $keys],
+    ];
+    expect($sync->push('alice', [$operation])['results'][0]['status'] === 'accepted');
+    expect($records->get('alice', 'board_order', $day)['data']['taskKeys'] === $keys);
+    expect($sync->changes('alice', null)['changes'] === []);
+    expect($sync->changes('alice', null)['supportsBoardOrder'] === true);
+    $order = $sync->changes('alice', null, boardOrder: true);
+    expect($order['changes'][0]['data']['taskKeys'] === $keys);
+    expect($sync->changes('bob', null, boardOrder: true)['changes'] === []);
+    expectError(fn() => $sync->changes('bob', $order['nextCursor'], boardOrder: true), 403, 'cursor_account_mismatch');
+    expectError(fn() => $sync->changes('alice', $order['nextCursor']), 403, 'cursor_account_mismatch');
+    $duplicate = array_replace($operation, [
+        'operationId' => 'order-bad', 'baseRevision' => 1,
+        'data' => ['day' => $day, 'taskKeys' => ['task-2', 'task-2']],
+    ]);
+    expectError(fn() => $sync->push('alice', [$duplicate]), 422, 'invalid_content');
+    $stale = array_replace($operation, ['operationId' => 'order-stale']);
+    expect($sync->push('alice', [$stale])['results'][0]['status'] === 'conflict');
+});
+
 function contentTask(string $id = 'task-1', array $changes = []): array
 {
     return array_replace([

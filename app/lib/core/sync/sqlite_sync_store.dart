@@ -19,17 +19,21 @@ class SqliteSyncStore {
     Variable(id),
   ];
 
-  Future<String?> cursor() async =>
+  String _cursorKey(bool boardOrder) =>
+      boardOrder ? '$accountId/board-order' : accountId;
+
+  Future<String?> cursor({bool boardOrder = false}) async =>
       (await db
               .customSelect(
                 'SELECT cursor FROM sync_state WHERE user_id = ?',
-                variables: [Variable(accountId)],
+                variables: [Variable(_cursorKey(boardOrder))],
               )
               .getSingleOrNull())
           ?.readNullable<String>('cursor');
 
   Future<Map<String, dynamic>?> lease({
     bool supportsOccurrenceCancellation = true,
+    bool supportsBoardOrder = true,
   }) => db.transaction(() async {
     final row = await db
         .customSelect(
@@ -37,6 +41,7 @@ class SqliteSyncStore {
       WHERE o.user_id = ?
       AND (? = 1 OR o.entity_kind != 'occurrence'
            OR COALESCE(json_extract(o.payload, '\$.data.cancelled'), 0) != 1)
+      AND (? = 1 OR o.entity_kind != 'board_order')
       AND NOT EXISTS (
         SELECT 1 FROM sync_conflicts c WHERE c.user_id = o.user_id
         AND c.entity_kind = o.entity_kind AND c.entity_id = o.entity_id)
@@ -46,6 +51,7 @@ class SqliteSyncStore {
           variables: [
             Variable(accountId),
             Variable(supportsOccurrenceCancellation ? 1 : 0),
+            Variable(supportsBoardOrder ? 1 : 0),
           ],
         )
         .getSingleOrNull();
@@ -118,7 +124,10 @@ class SqliteSyncStore {
     );
   }
 
-  Future<void> applyPage(Map<String, dynamic> page) => db.transaction(() async {
+  Future<void> applyPage(
+    Map<String, dynamic> page, {
+    bool boardOrder = false,
+  }) => db.transaction(() async {
     if (page['changes'] is! List ||
         page['nextCursor'] is! String ||
         page['hasMore'] is! bool) {
@@ -126,6 +135,9 @@ class SqliteSyncStore {
     }
     for (final value in page['changes'] as List) {
       final record = SyncRecord.parse(value);
+      if ((record.entity == 'board_order') != boardOrder) {
+        throw const ApiFailure('invalid_server_response');
+      }
       await _remember(record);
       final current = await _remote(record.entity, record.id);
       if (current!.revision == record.revision &&
@@ -137,7 +149,7 @@ class SqliteSyncStore {
     await db.customStatement(
       '''INSERT INTO sync_state VALUES (?, ?)
       ON CONFLICT(user_id) DO UPDATE SET cursor = excluded.cursor''',
-      [accountId, page['nextCursor']],
+      [_cursorKey(boardOrder), page['nextCursor']],
     );
   });
 
@@ -277,6 +289,19 @@ class SqliteSyncStore {
   });
 
   Future<int> pendingCount() => db.pendingCount(accountId);
+
+  Future<bool> importLegacyBoardOrders() =>
+      db.importLegacyBoardOrders(accountId);
+
+  Future<bool> hasPendingBoardOrder() async =>
+      await db
+          .customSelect(
+            '''SELECT 1 FROM outbox WHERE user_id = ? AND entity_kind = 'board_order'
+        UNION ALL SELECT 1 FROM board_day_order WHERE user_id = ? LIMIT 1''',
+            variables: [Variable(accountId), Variable(accountId)],
+          )
+          .getSingleOrNull() !=
+      null;
 
   Future<bool> hasPendingOccurrenceCancellation() async =>
       await db

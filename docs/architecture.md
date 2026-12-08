@@ -99,7 +99,10 @@ remain normal native widgets; source artwork is unchanged.
 SQLite schema 4 adds account-scoped local order for kanban columns. Dragging
 within a day records occurrence keys for that day, so recurring instances can
 have different positions. Date sorting uses these positions within each day.
-The order is a device preference without task or outbox writes.
+SQLite schema 5 introduces independent, synchronized day orders. They use the
+outbox without modifying task records and are exchanged in a separate feed
+with its own cursor. After a full pull, existing local orders are queued only
+for days with no shared order yet.
 
 ## Offline-first data flow
 

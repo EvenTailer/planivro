@@ -15,7 +15,7 @@ final class Operation
             Values::fields($operation, ['operationId', 'entity', 'id', 'baseRevision', 'deleted', 'data'],
                 ['operationId', 'entity', 'id', 'baseRevision', 'deleted', 'data']);
             Values::id($operation['operationId']);
-            if (!in_array($operation['entity'], ['task', 'list', 'note', 'occurrence'], true)
+            if (!in_array($operation['entity'], ['task', 'list', 'note', 'occurrence', 'board_order'], true)
                 || !is_int($operation['baseRevision']) || $operation['baseRevision'] < 0
                 || $operation['baseRevision'] >= PHP_INT_MAX || !is_bool($operation['deleted'])
                 || !is_array($operation['data']) || array_is_list($operation['data'])) {

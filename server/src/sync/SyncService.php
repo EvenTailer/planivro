@@ -37,17 +37,21 @@ final class SyncService
         return ['results' => $results];
     }
 
-    public function changes(string $userId, ?string $cursor, int $limit = 100): array
+    public function changes(string $userId, ?string $cursor, int $limit = 100, bool $boardOrder = false): array
     {
         $this->active($userId);
         if ($limit < 1 || $limit > 200) {
             throw new ApiError(422, 'invalid_page', 'Page size must be between 1 and 200.');
         }
         $epoch = $this->database->one("SELECT value FROM settings WHERE name = 'sync_epoch'")['value'];
-        $after = $cursor === null ? 0 : $this->cursors->decode($cursor, $userId, $epoch);
+        $scope = $boardOrder ? 'board-order:' . $userId : $userId;
+        $after = $cursor === null ? 0 : $this->cursors->decode($cursor, $scope, $epoch);
+        // Keep this feed separate so old clients can still read the content feed.
+        $collection = $boardOrder ? "kind = 'board_order'" : "kind <> 'board_order'";
         $page = ContentPage::read($this->database,
             'SELECT change_id,kind,id,revision,deleted,payload FROM changes
-             WHERE user_id = ? AND change_id > ? ORDER BY change_id LIMIT ' . ($limit + 1),
+             WHERE user_id = ? AND change_id > ? AND ' . $collection .
+             ' ORDER BY change_id LIMIT ' . ($limit + 1),
             [$userId, $after], $limit,
         );
         $changes = [];
@@ -57,9 +61,10 @@ final class SyncService
         }
         // Advancing to the global maximum could skip an uncommitted own change.
         return [
-            'changes' => $changes, 'nextCursor' => $this->cursors->encode($userId, $epoch, $after),
+            'changes' => $changes, 'nextCursor' => $this->cursors->encode($scope, $epoch, $after),
             'hasMore' => $page['hasMore'],
             'supportsOccurrenceCancellation' => true,
+            'supportsBoardOrder' => true,
         ];
     }
 

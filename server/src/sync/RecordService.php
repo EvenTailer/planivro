@@ -155,7 +155,7 @@ final class RecordService
     private function identity(string $kind, ?string $id = null): void
     {
         try {
-            if (!in_array($kind, ['task', 'list', 'note', 'occurrence'], true)) {
+            if (!in_array($kind, ['task', 'list', 'note', 'occurrence', 'board_order'], true)) {
                 Values::invalid('Unsupported content type.');
             }
             if ($id !== null) {

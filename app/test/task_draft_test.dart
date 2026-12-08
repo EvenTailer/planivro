@@ -229,7 +229,7 @@ void main() {
       final version = await databaseOf(workspace)
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.single, 4);
+      expect(version.data.values.single, 5);
     } finally {
       await workspace.close();
       await removeTestDirectory(directory);
