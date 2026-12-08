@@ -28,17 +28,25 @@ class SqliteSyncStore {
               .getSingleOrNull())
           ?.readNullable<String>('cursor');
 
-  Future<Map<String, dynamic>?> lease() => db.transaction(() async {
+  Future<Map<String, dynamic>?> lease({
+    bool supportsOccurrenceCancellation = true,
+  }) => db.transaction(() async {
     final row = await db
         .customSelect(
           '''SELECT o.* FROM outbox o
-      WHERE o.user_id = ? AND NOT EXISTS (
+      WHERE o.user_id = ?
+      AND (? = 1 OR o.entity_kind != 'occurrence'
+           OR COALESCE(json_extract(o.payload, '\$.data.cancelled'), 0) != 1)
+      AND NOT EXISTS (
         SELECT 1 FROM sync_conflicts c WHERE c.user_id = o.user_id
         AND c.entity_kind = o.entity_kind AND c.entity_id = o.entity_id)
       AND NOT EXISTS (SELECT 1 FROM outbox p WHERE p.user_id = o.user_id
         AND p.entity_kind = o.entity_kind AND p.entity_id = o.entity_id AND p.rowid < o.rowid)
       ORDER BY o.rowid LIMIT 1''',
-          variables: [Variable(accountId)],
+          variables: [
+            Variable(accountId),
+            Variable(supportsOccurrenceCancellation ? 1 : 0),
+          ],
         )
         .getSingleOrNull();
     if (row == null) return null;
@@ -269,6 +277,16 @@ class SqliteSyncStore {
   });
 
   Future<int> pendingCount() => db.pendingCount(accountId);
+
+  Future<bool> hasPendingOccurrenceCancellation() async =>
+      await db
+          .customSelect(
+            '''SELECT 1 FROM outbox WHERE user_id = ? AND entity_kind = 'occurrence'
+        AND json_extract(payload, '\$.data.cancelled') = 1 LIMIT 1''',
+            variables: [Variable(accountId)],
+          )
+          .getSingleOrNull() !=
+      null;
 
   Future<void> reject(Map<String, dynamic> operation, String code) =>
       db.customStatement(

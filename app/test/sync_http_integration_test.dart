@@ -38,6 +38,7 @@ void main() {
       SyncDevice? foreign;
       var offline = false;
       var loseReply = false;
+      var legacyFeed = false;
       final pushed = <Map<String, dynamic>>[];
       Future<Map<String, dynamic>> request(
         String path,
@@ -62,6 +63,9 @@ void main() {
           method: method,
           body: body,
         );
+        if (legacyFeed && path.startsWith('sync/changes')) {
+          result.remove('supportsOccurrenceCancellation');
+        }
         if (path == 'sync/push' && loseReply) {
           loseReply = false;
           throw const ApiFailure(
@@ -142,6 +146,30 @@ void main() {
               .completed,
           isTrue,
         );
+
+        final start = DateTime(2026, 12, 7);
+        final nextDay = DateTime(2026, 12, 8);
+        await a.moveOccurrence(a.occurrences(start, start).single, nextDay);
+        await first.engine.run();
+        await a.deleteOccurrence(
+          a
+              .occurrences(nextDay, nextDay)
+              .singleWhere((item) => item.originalDate == start),
+        );
+        legacyFeed = true;
+        final pushesBeforeCancel = pushed.length;
+        await first.engine.run();
+        expect(pushed, hasLength(pushesBeforeCancel));
+        expect(a.pendingChangesCount, 1);
+        expect(await first.sync.conflicts(), isEmpty);
+        legacyFeed = false;
+        await first.engine.run();
+        await second.engine.run();
+        expect(
+          second.workspace.occurrences(start, nextDay).single.originalDate,
+          nextDay,
+        );
+        expect(a.pendingChangesCount, 0);
 
         offline = true;
         await a.saveNote(

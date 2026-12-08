@@ -7,9 +7,14 @@ import 'package:planivro/app/planivro_theme.dart';
 import 'package:planivro/core/database/planivro_database.dart';
 import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/features/tasks/presentation/tasks_view.dart';
+import 'package:planivro/features/tasks/presentation/task_card.dart';
 import 'package:planivro/features/tasks/presentation/week_navigation.dart';
+import 'package:planivro/features/tasks/presentation/week_board.dart';
+import 'package:planivro/features/tasks/presentation/week_overview.dart';
 
 import 'support/calendar_harness.dart';
+import 'support/workspace_harness.dart'
+    show pumpWorkspaceOperation, settleWorkspace;
 
 Widget host(Widget child) => MaterialApp(
   theme: planivroTheme(),
@@ -126,6 +131,15 @@ void main() {
         find.descendant(of: card, matching: find.text('Новая видимая задача')),
       );
       await settle(tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      final actions = find.descendant(
+        of: card,
+        matching: find.byKey(const ValueKey('task-actions')),
+      );
+      await tester.tap(actions);
+      await settle(tester);
+      await tester.tap(find.text('Изменить задачу'));
+      await settle(tester);
       expect(find.byType(AlertDialog), findsOneWidget);
       debugPrint('navigation fixture: edit works');
       await tester.tap(find.text('Отмена'));
@@ -133,7 +147,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: card,
-          matching: find.byTooltip('Действия с задачей'),
+          matching: find.byKey(const ValueKey('task-actions')),
         ),
       );
       await settle(tester);
@@ -150,6 +164,104 @@ void main() {
       debugPrint('navigation fixture: complete');
     },
   );
+
+  testWidgets('a narrow board fits seven days and moves a repeat by dragging', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final monday = DateTime(2035, 6, 11);
+    final tuesday = addCalendarDays(monday, 1);
+    final workspace = (await tester.runAsync(
+      () => WorkspaceFactory.withDatabase(PlanivroDatabase.memory()),
+    ))!;
+    addTearDown(workspace.dispose);
+    await tester.runAsync(
+      () => workspace.saveTask(
+        PlanivroTask(
+          title: 'Тренировка',
+          schedule: TaskSchedule.day,
+          plannedDate: monday,
+          recurrence: const RecurrenceRule(frequency: RepeatFrequency.daily),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      host(
+        ListenableBuilder(
+          listenable: workspace,
+          builder: (context, _) => WeekBoard(
+            workspace: workspace,
+            week: monday,
+            items: workspace.occurrences(monday, addCalendarDays(monday, 6)),
+            onAdd: (_) {},
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Вся неделя'));
+    await settle(tester);
+    for (var index = 0; index < 7; index++) {
+      final day = addCalendarDays(monday, index);
+      final column = find.byKey(ValueKey('overview-${dateKey(day)}'));
+      expect(column, findsOneWidget);
+      expect(tester.getRect(column).right, lessThanOrEqualTo(390));
+    }
+    final source = find.descendant(
+      of: find.byKey(ValueKey('overview-${dateKey(monday)}')),
+      matching: find.text('Тренировка'),
+    );
+    final target = find.byKey(ValueKey('overview-${dateKey(tuesday)}'));
+    final drag = await tester.startGesture(tester.getCenter(source));
+    await tester.pump(const Duration(milliseconds: 300));
+    await drag.moveTo(tester.getCenter(target));
+    await tester.pump();
+    await drag.up();
+    await settleWorkspace(tester, workspace);
+    expect(workspace.occurrences(monday, monday), isEmpty);
+    expect(workspace.occurrences(tuesday, tuesday), hasLength(2));
+    expect(
+      workspace.occurrences(tuesday, tuesday).map((item) => item.originalDate),
+      containsAll([monday, tuesday]),
+    );
+    await tester.tap(find.text('Обычный вид'));
+    await settle(tester);
+    expect(find.byType(WeekOverview), findsNothing);
+    expect(find.text('Вся неделя'), findsOneWidget);
+    await tester.tap(find.text('Вся неделя'));
+    await settle(tester);
+    await tester.tap(
+      find.descendant(of: target, matching: find.text('${tuesday.day}')),
+    );
+    await settle(tester);
+    final moved = find.byWidgetPredicate(
+      (widget) =>
+          widget is TaskCard && widget.occurrence.originalDate == monday,
+    );
+    final actions = find.descendant(
+      of: moved,
+      matching: find.byKey(const ValueKey('task-actions')),
+    );
+    await tester.tap(actions);
+    await settle(tester);
+    expect(find.text('Удалить всю серию'), findsOneWidget);
+    await tester.tap(find.text('Удалить этот повтор'));
+    await settle(tester);
+    expect(find.text('Удалить этот повтор?'), findsOneWidget);
+    await tester.tap(find.text('Удалить'));
+    await settleWorkspace(tester, workspace);
+    expect(workspace.tasks, hasLength(1));
+    expect(
+      workspace.occurrences(tuesday, tuesday).single.originalDate,
+      tuesday,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpWorkspaceOperation(tester, workspace.close);
+  });
 
   testWidgets(
     'week and list view survive leaving and returning to the section',
@@ -287,12 +399,13 @@ void main() {
               .hitTestable(),
           findsOneWidget,
         );
-        await tester.tap(
-          find.descendant(
-            of: card,
-            matching: find.text('Новая карточка в недельном списке'),
-          ),
+        final actions = find.descendant(
+          of: card,
+          matching: find.byKey(const ValueKey('task-actions')),
         );
+        await tester.tap(actions);
+        await settle(tester);
+        await tester.tap(find.text('Изменить задачу'));
         await settle(tester);
         expect(find.byType(AlertDialog), findsOneWidget);
         await tester.tap(find.text('Отмена'));
@@ -300,7 +413,7 @@ void main() {
         await tester.tap(
           find.descendant(
             of: card,
-            matching: find.byTooltip('Действия с задачей'),
+            matching: find.byKey(const ValueKey('task-actions')),
           ),
         );
         await settle(tester);

@@ -59,6 +59,7 @@ final class SyncService
         return [
             'changes' => $changes, 'nextCursor' => $this->cursors->encode($userId, $epoch, $after),
             'hasMore' => $page['hasMore'],
+            'supportsOccurrenceCancellation' => true,
         ];
     }
 

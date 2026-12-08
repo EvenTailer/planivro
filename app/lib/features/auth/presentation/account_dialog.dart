@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/client_configuration.dart';
+import '../../../shared/ui/planivro_theme_tokens.dart';
 
 import 'account_controller.dart';
 import 'account_form.dart';
@@ -100,10 +101,20 @@ class _AccountPanelState extends State<AccountPanel> {
       final busy = account.busy || _working;
       final profile = user != null && !_switchAccount;
       final dimensions = MediaQuery.sizeOf(context);
+      final motion =
+          widget.embedded &&
+          !MediaQuery.disableAnimationsOf(context) &&
+          PlanivroThemeTokens.of(context).motionEnabled;
       return PopScope(
         canPop: !busy && !widget.embedded,
         child: Dialog(
           insetPadding: const EdgeInsets.all(16),
+          backgroundColor: widget.embedded
+              ? Theme.of(context).colorScheme.surface
+              : null,
+          shape: widget.embedded
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))
+              : null,
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: 520,
@@ -135,12 +146,22 @@ class _AccountPanelState extends State<AccountPanel> {
                           ),
                       ],
                     ),
-                  const SizedBox(height: 20),
+                  if (!widget.embedded || profile) const SizedBox(height: 20),
                   if (widget.embedded &&
                       !profile &&
                       (_mode == AccountFormMode.signIn ||
                           _mode == AccountFormMode.register)) ...[
                     SegmentedButton<AccountFormMode>(
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                        selectedBackgroundColor: Theme.of(context)
+                            .colorScheme
+                            .primaryContainer,
+                        selectedForegroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimaryContainer,
+                      ),
                       segments: const [
                         ButtonSegment(
                           value: AccountFormMode.signIn,
@@ -212,16 +233,31 @@ class _AccountPanelState extends State<AccountPanel> {
                       label: const Text('Выйти из аккаунта'),
                     ),
                   ] else
-                    AccountForm(
+                    TweenAnimationBuilder<double>(
                       key: ValueKey(_mode),
-                      account: account,
-                      mode: _mode,
-                      beforeSignIn: _beforeSignIn,
-                      beforeAction: _configure,
-                      onSignedIn: () => setState(() => _switchAccount = false),
-                      onWorkingChanged: (value) =>
-                          setState(() => _working = value),
-                      onModeChanged: (mode) => setState(() => _mode = mode),
+                      tween: Tween(begin: motion ? 0 : 1, end: 1),
+                      duration: motion
+                          ? const Duration(milliseconds: 240)
+                          : Duration.zero,
+                      curve: Curves.easeOutCubic,
+                      builder: (context, progress, form) => Transform.translate(
+                        offset: Offset(0, 8 * (1 - progress)),
+                        child: Opacity(
+                          opacity: .65 + .35 * progress,
+                          child: form,
+                        ),
+                      ),
+                      child: AccountForm(
+                        account: account,
+                        mode: _mode,
+                        beforeSignIn: _beforeSignIn,
+                        beforeAction: _configure,
+                        onSignedIn: () =>
+                            setState(() => _switchAccount = false),
+                        onWorkingChanged: (value) =>
+                            setState(() => _working = value),
+                        onModeChanged: (mode) => setState(() => _mode = mode),
+                      ),
                     ),
                   if (developerToolsEnabled) ...[
                     const SizedBox(height: 20),

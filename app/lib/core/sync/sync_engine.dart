@@ -22,6 +22,8 @@ class SyncEngine {
   final Future<void> Function() onApplied;
   bool _stopped = false;
   Future<void>? _running;
+  bool _waitingForOccurrenceSupport = false;
+  bool get waitingForOccurrenceSupport => _waitingForOccurrenceSupport;
 
   Future<void> run() => _running ??= _run().whenComplete(() => _running = null);
   Future<void> stop() async {
@@ -43,8 +45,9 @@ class SyncEngine {
     _check();
   }
 
-  Future<void> _pull() async {
+  Future<bool> _pull() async {
     var more = true;
+    var supportsOccurrenceCancellation = false;
     while (more) {
       _check();
       final cursor = await store.cursor();
@@ -54,17 +57,22 @@ class SyncEngine {
       await _prepareApply();
       await store.applyPage(page);
       more = page['hasMore'] as bool;
+      supportsOccurrenceCancellation =
+          page['supportsOccurrenceCancellation'] == true;
       if ((page['changes'] as List).isNotEmpty) await onApplied();
     }
+    return supportsOccurrenceCancellation;
   }
 
   Future<void> _run() async {
     await _prepareApply();
-    await _pull();
+    final supportsOccurrenceCancellation = await _pull();
     // Bound a pass so continuous editing cannot monopolize the connection.
     for (var count = 0; count < 100; count++) {
       _check();
-      final operation = await store.lease();
+      final operation = await store.lease(
+        supportsOccurrenceCancellation: supportsOccurrenceCancellation,
+      );
       if (operation == null) break;
       Map<String, dynamic> result;
       try {
@@ -86,5 +94,8 @@ class SyncEngine {
       await onApplied();
     }
     await _pull();
+    _waitingForOccurrenceSupport =
+        !supportsOccurrenceCancellation &&
+        await store.hasPendingOccurrenceCancellation();
   }
 }

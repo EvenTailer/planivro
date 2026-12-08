@@ -192,6 +192,7 @@ class OccurrenceOverride {
     this.completed,
     this.movedDate,
     this.hasMoved = false,
+    this.cancelled = false,
     this.completedSubtaskIds = const {},
   });
 
@@ -200,6 +201,7 @@ class OccurrenceOverride {
   final bool? completed;
   final DateTime? movedDate;
   final bool hasMoved;
+  final bool cancelled;
   final Set<String> completedSubtaskIds;
 
   String get key => '$taskId@${dateKey(originalDate)}';
@@ -208,6 +210,7 @@ class OccurrenceOverride {
     bool? completed,
     DateTime? movedDate,
     bool? hasMoved,
+    bool? cancelled,
     Set<String>? completedSubtaskIds,
   }) => OccurrenceOverride(
     taskId: taskId,
@@ -215,6 +218,7 @@ class OccurrenceOverride {
     completed: completed ?? this.completed,
     movedDate: movedDate ?? this.movedDate,
     hasMoved: hasMoved ?? this.hasMoved,
+    cancelled: cancelled ?? this.cancelled,
     completedSubtaskIds: Set.unmodifiable(
       completedSubtaskIds ?? this.completedSubtaskIds,
     ),
@@ -226,6 +230,7 @@ class OccurrenceOverride {
     'completed': completed,
     'movedDate': movedDate == null ? null : dateKey(movedDate!),
     'hasMoved': hasMoved,
+    if (cancelled) 'cancelled': true,
     'completedSubtaskIds': completedSubtaskIds.toList()..sort(),
   };
 
@@ -236,6 +241,7 @@ class OccurrenceOverride {
         completed: json['completed'] as bool?,
         movedDate: parseDate(json['movedDate'] as String?),
         hasMoved: json['hasMoved'] as bool,
+        cancelled: json['cancelled'] as bool? ?? false,
         completedSubtaskIds: (json['completedSubtaskIds'] as List? ?? const [])
             .cast<String>()
             .toSet(),

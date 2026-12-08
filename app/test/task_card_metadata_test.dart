@@ -63,7 +63,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byTooltip(task.title), findsOneWidget);
         expect(
-          find.byTooltip('Действия с задачей').hitTestable(),
+          find.byKey(const ValueKey('task-actions')).hitTestable(),
           findsOneWidget,
         );
         // Enlarged labels can extend below the column viewport; scroll the

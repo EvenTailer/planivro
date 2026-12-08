@@ -118,9 +118,13 @@ class WorkspaceSyncController extends ChangeNotifier
       await engine.run();
       if (!identical(engine, _engine) || _disposed) return;
       conflicts = await engine.store.conflicts();
-      error = null;
+      error = engine.waitingForOccurrenceSupport
+          ? 'Удаление повтора сохранено на устройстве и синхронизируется после обновления сервера.'
+          : null;
       lastSynced = DateTime.now();
-      if (await engine.store.pendingCount() > 0 && conflicts.isEmpty) {
+      if (!engine.waitingForOccurrenceSupport &&
+          await engine.store.pendingCount() > 0 &&
+          conflicts.isEmpty) {
         _schedule();
       }
     } on SyncCancelled {

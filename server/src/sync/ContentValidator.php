@@ -68,14 +68,16 @@ final class ContentValidator
 
     private function occurrence(string $userId, string $id, array $data): array
     {
-        Values::fields($data, ['taskId', 'originalDate', 'completed', 'movedDate', 'hasMoved', 'completedSubtaskIds'],
+        Values::fields($data, ['taskId', 'originalDate', 'completed', 'movedDate', 'hasMoved', 'completedSubtaskIds', 'cancelled'],
             ['taskId', 'originalDate', 'hasMoved']);
         $taskId = Values::id($data['taskId']);
         $date = Values::date($data['originalDate']);
         $moved = Values::date($data['movedDate'] ?? null);
+        $cancelled = array_key_exists('cancelled', $data) ? $data['cancelled'] : false;
         if ($date === null || $id !== $taskId . '@' . $date || !is_bool($data['hasMoved'])
             || ($data['hasMoved'] && $moved === null)
             || (!$data['hasMoved'] && $moved !== null)
+            || !is_bool($cancelled)
             || (($data['completed'] ?? null) !== null && !is_bool($data['completed']))) {
             Values::invalid('Invalid occurrence identity or exception.');
         }
@@ -96,11 +98,15 @@ final class ContentValidator
             }
         }
         sort($completedSubtasks);
-        return [
+        $exception = [
             'taskId' => $taskId, 'originalDate' => $date, 'completed' => $data['completed'] ?? null,
             'movedDate' => $moved, 'hasMoved' => $data['hasMoved'],
             'completedSubtaskIds' => $completedSubtasks,
         ];
+        if ($cancelled) {
+            $exception['cancelled'] = true;
+        }
+        return $exception;
     }
 
     private function reference(string $userId, string $kind, string $id): array

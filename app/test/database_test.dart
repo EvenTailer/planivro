@@ -52,6 +52,16 @@ void main() {
           .single;
       expect(moved.completed, isTrue);
       expect(moved.originalDate, DateTime(2026, 12, 4));
+      await workspace.deleteOccurrence(moved);
+      await workspace.close();
+      workspace.dispose();
+      workspace = await WorkspaceFactory.open(databasePath: dbPath);
+      expect(
+        workspace
+            .occurrences(DateTime(2026, 12, 4), DateTime(2026, 12, 10))
+            .map((item) => item.date),
+        [DateTime(2026, 12, 5), DateTime(2026, 12, 6)],
+      );
       await workspace.deleteList(list.id);
       expect(workspace.tasks.single.listId, isNull);
       expect(workspace.notes, hasLength(1));

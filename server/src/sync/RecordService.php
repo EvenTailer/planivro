@@ -101,10 +101,14 @@ final class RecordService
         if ($version === null || (bool)$version['deleted']) {
             throw new ApiError(404, 'history_not_found', 'A readable recovery version was not found.');
         }
+        $data = json_decode($version['payload'], true, 64, JSON_THROW_ON_ERROR);
+        if ($kind === 'occurrence') {
+            $data['cancelled'] ??= false;
+        }
         return $this->apply($actorId, $userId, [
             'operationId' => $operationId, 'entity' => $kind, 'id' => $id,
             'baseRevision' => $expectedRevision, 'deleted' => false,
-            'data' => json_decode($version['payload'], true, 64, JSON_THROW_ON_ERROR),
+            'data' => $data,
         ]);
     }
 
@@ -117,6 +121,12 @@ final class RecordService
         $kind = $operation['entity'];
         $id = $operation['id'];
         $data = $deleted ? $current['data'] : $this->validator->validate($userId, $kind, $id, $operation['data']);
+        // Older clients can send completion or move updates without the cancellation field.
+        if (!$deleted && $kind === 'occurrence' && !($current['deleted'] ?? true)
+            && ($current['data']['cancelled'] ?? false)
+            && !array_key_exists('cancelled', $operation['data'])) {
+            $data['cancelled'] = true;
+        }
         $record = $this->records->save($actorId, $userId, $kind, $id,
             ($current['revision'] ?? 0) + 1, $deleted, $data);
         $this->relationships->afterWrite($actorId, $userId, $kind, $id, $deleted, $data);

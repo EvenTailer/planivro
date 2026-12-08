@@ -65,6 +65,7 @@ List<TaskOccurrence> expandOccurrences(
       final key = '${task.id}@${dateKey(original)}';
       if (!seen.add(key)) return;
       final exception = overrides[key];
+      if (exception?.cancelled == true) return;
       final actual = exception?.hasMoved == true
           ? exception!.movedDate!
           : original;

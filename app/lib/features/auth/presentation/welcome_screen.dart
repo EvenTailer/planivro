@@ -23,77 +23,113 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   final _formKey = GlobalKey(debugLabel: 'Welcome account form');
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Stack(
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return Scaffold(
+      backgroundColor: const Color(0xFF0B2A3B),
+      body: Stack(
         fit: StackFit.expand,
         children: [
-          LayoutBuilder(
-            builder: (context, bounds) {
-              final wide = bounds.maxWidth >= 1000 && bounds.maxHeight >= 650;
-              final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-              final form = AccountPanel(
-                key: _formKey,
-                embedded: true,
-                account: widget.account,
-                beforeIdentityChange: () async => true,
-              );
-              if (wide) {
-                return Row(
+          const Image(
+            image: AssetImage('assets/themes/summer_coast.png'),
+            fit: BoxFit.cover,
+            alignment: Alignment(0.12, 0),
+            excludeFromSemantics: true,
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xEC0B2535),
+                  Color(0x480B2535),
+                  Color(0xD4092331),
+                ],
+                stops: [0, .53, 1],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final wide = bounds.maxWidth >= 960 && bounds.maxHeight >= 540;
+                final form = AccountPanel(
+                  key: _formKey,
+                  embedded: true,
+                  account: widget.account,
+                  beforeIdentityChange: () async => true,
+                );
+                final signIn = Column(
                   children: [
-                    const Expanded(child: _WelcomeStory()),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Expanded(child: Center(child: form)),
-                          if (widget.onUpdates != null)
-                            TextButton.icon(
-                              onPressed: () => widget.onUpdates!(context),
-                              icon: const Icon(
-                                Icons.system_update_outlined,
-                                size: 18,
-                              ),
-                              label: const Text('Обновления приложения'),
-                            ),
-                        ],
+                    if (!wide && !keyboard && bounds.maxHeight >= 500)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(24, 32, 68, 4),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _WelcomeBrand(),
+                        ),
                       ),
-                    ),
+                    Expanded(child: Center(child: form)),
+                    if (!keyboard && widget.onUpdates != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: const Color(0xEB102E3D),
+                            minimumSize: const Size(0, 44),
+                          ),
+                          onPressed: () => widget.onUpdates!(context),
+                          icon: const Icon(
+                            Icons.system_update_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Обновления приложения'),
+                        ),
+                      ),
                   ],
                 );
-              }
-              return Column(
-                children: [
-                  if (!keyboard)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 8),
-                      child: Column(
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (wide)
+                      Row(
                         children: [
-                          const SizedBox(width: 220, child: PlanivroBrand()),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Своя неделя. Свой ритм.',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
+                          const Expanded(child: _WelcomeStory()),
+                          Expanded(child: signIn),
                         ],
+                      )
+                    else
+                      signIn,
+                    if (!keyboard && widget.updateAction != null)
+                      Positioned(
+                        top: 8,
+                        right: 12,
+                        child: Material(
+                          color: Theme.of(context).colorScheme.surface,
+                          shape: const CircleBorder(),
+                          child: widget.updateAction!,
+                        ),
                       ),
-                    ),
-                  Expanded(child: Center(child: form)),
-                  if (!keyboard && widget.onUpdates != null)
-                    TextButton.icon(
-                      onPressed: () => widget.onUpdates!(context),
-                      icon: const Icon(Icons.system_update_outlined, size: 18),
-                      label: const Text('Обновления приложения'),
-                    ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
-          if (widget.updateAction != null &&
-              MediaQuery.viewInsetsOf(context).bottom == 0)
-            Positioned(top: 8, right: 12, child: widget.updateAction!),
         ],
       ),
-    ),
+    );
+  }
+}
+
+class _WelcomeBrand extends StatelessWidget {
+  const _WelcomeBrand();
+
+  @override
+  Widget build(BuildContext context) => const DefaultTextStyle(
+    style: TextStyle(color: Colors.white, fontFamily: 'Manrope'),
+    child: SizedBox(width: 180, child: PlanivroBrand()),
   );
 }
 
@@ -101,80 +137,32 @@ class _WelcomeStory extends StatelessWidget {
   const _WelcomeStory();
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(32, 32, 16, 32),
-      padding: const EdgeInsets.all(40),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: DefaultTextStyle(
-        style: Theme.of(context).textTheme.bodyMedium!
-            .copyWith(color: scheme.onSurface),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(width: 220, child: PlanivroBrand()),
-            const Spacer(),
-            const Text(
-              'Своя неделя.\nСвой ритм.',
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontSize: 44,
-                height: 1.15,
-                fontWeight: FontWeight.w500,
-                letterSpacing: -1,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(48),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _WelcomeBrand(),
+        const Spacer(),
+        Flexible(
+          flex: 3,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomLeft,
+              child: Text(
+                'Своя неделя.\nСвой ритм.',
+                style: Theme.of(context).textTheme.displayMedium!.copyWith(
+                  color: Colors.white,
+                  height: 1.1,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            const SizedBox(height: 24),
-            const Text(
-              'Соберите задачи, мысли и планы\nв одном месте.',
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontSize: 18,
-                height: 1.6,
-              ),
-            ),
-            const SizedBox(height: 36),
-            Row(
-              children: [
-                for (final day in ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'])
-                  Expanded(
-                    child: Container(
-                      margin: const EdgeInsets.only(right: 4),
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      decoration: BoxDecoration(
-                        color: day == 'Вт'
-                            ? scheme.surface
-                            : scheme.surface.withValues(alpha: .3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: Text(
-                          day,
-                          style: TextStyle(
-                            fontFamily: 'Manrope',
-                            color: scheme.onSurface,
-                            fontWeight: day == 'Вт'
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const Spacer(),
-            const Text(
-              'Работайте без сети. Продолжайте на другом устройстве.',
-              style: TextStyle(fontFamily: 'Manrope', height: 1.5),
-            ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }

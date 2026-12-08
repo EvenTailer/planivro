@@ -51,7 +51,9 @@ void main() {
     expect(workspace.tasks.single.title, 'Подготовить план недели');
     dumpScreen(tester, 'weekly task created');
 
-    await tester.tap(find.text('Подготовить план недели'));
+    await tester.tap(find.byKey(const ValueKey('task-actions')).first);
+    await settleWorkspace(tester, workspace);
+    await tester.tap(find.text('Изменить задачу'));
     await settleWorkspace(tester, workspace);
     dumpScreen(tester, 'task opened');
     await tester.enterText(taskModalTitle, 'Уточнить план недели');
@@ -104,7 +106,7 @@ void main() {
     );
     await settleWorkspace(tester, workspace);
     dumpScreen(tester, 'all tasks search result');
-    await tester.tap(find.byTooltip('Действия с задачей').first);
+    await tester.tap(find.byKey(const ValueKey('task-actions')).first);
     await settleWorkspace(tester, workspace);
     dumpScreen(tester, 'task actions');
     await tester.tap(find.text('Перенести на день…'));

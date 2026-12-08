@@ -205,6 +205,11 @@ test('occurrences validate their own parent and become tombstones after a rule c
     $occurrence = ['taskId' => 'task-1', 'originalDate' => '2026-12-07', 'hasMoved' => true,
         'movedDate' => '2026-12-08', 'completed' => true];
     $sync->push('alice', [contentOp('occurrence-new', 'occurrence', $occurrence)]);
+    $cancelled = $occurrence + ['cancelled' => true];
+    $sync->push('alice', [contentOp('occurrence-cancel', 'occurrence', $cancelled, 1)]);
+    $sync->push('alice', [contentOp('occurrence-old-client', 'occurrence', $occurrence, 2)]);
+    expect($records->get('alice', 'occurrence', 'task-1@2026-12-07')['data']['cancelled'] === true);
+    expect($sync->changes('alice', null)['supportsOccurrenceCancellation'] === true);
     $invalid = $occurrence;
     $invalid['originalDate'] = '2026-12-08';
     expectError(fn() => $sync->push('alice', [contentOp('occurrence-invalid', 'occurrence', $invalid)]), 422, 'invalid_content');

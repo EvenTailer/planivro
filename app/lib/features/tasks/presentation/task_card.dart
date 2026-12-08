@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
@@ -55,79 +56,80 @@ class TaskCard extends StatelessWidget {
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => showTaskDialog(context, workspace, task: task),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              key: ValueKey('task-status-${task.id}'),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: completed
-                    ? tokens.softCompletion
-                    : tokens.cardSurface(index).withValues(alpha: .65),
-                border: Border(
-                  bottom: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: .4),
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            key: ValueKey('task-status-${task.id}'),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: completed
+                  ? tokens.softCompletion
+                  : tokens.cardSurface(index).withValues(alpha: .65),
+              border: Border(
+                bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: .4),
                 ),
               ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: compact ? 48 : 40,
-                    height: compact ? 48 : 40,
-                    child: seriesOnly
-                        ? Tooltip(
-                            message: 'Серия. Отмечайте повторы в «Сегодня» или «Неделя».',
-                            child: Icon(
-                              Icons.repeat_rounded,
-                              size: 20,
-                              color: headerInk,
-                            ),
-                          )
-                        : Checkbox(
-                            activeColor: headerInk,
-                            checkColor: completed ? tokens.taskSurface : null,
-                            shape: const CircleBorder(),
-                            value: occurrence.completed,
-                            semanticLabel: occurrence.completed
-                                ? 'Вернуть в работу: ${task.title}'
-                                : 'Завершить: ${task.title}',
-                            onChanged: (_) async {
-                              try {
-                                await workspace.toggleOccurrence(occurrence);
-                              } catch (error) {
-                                if (context.mounted) {
-                                  showFailure(context, error);
-                                }
-                              }
-                            },
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: compact ? 48 : 40,
+                  height: compact ? 48 : 40,
+                  child: seriesOnly
+                      ? Tooltip(
+                          message: 'Серия. Отмечайте повторы в «Сегодня» или «Неделя».',
+                          child: Icon(
+                            Icons.repeat_rounded,
+                            size: 20,
+                            color: headerInk,
                           ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      completed
-                          ? 'Выполнено'
-                          : seriesOnly
-                          ? 'Серия'
-                          : 'В работе',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: headerInk,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                        )
+                      : Checkbox(
+                          activeColor: headerInk,
+                          checkColor: completed ? tokens.taskSurface : null,
+                          shape: const CircleBorder(),
+                          value: occurrence.completed,
+                          semanticLabel: occurrence.completed
+                              ? 'Вернуть в работу: ${task.title}'
+                              : 'Завершить: ${task.title}',
+                          onChanged: (_) async {
+                            try {
+                              await workspace.toggleOccurrence(occurrence);
+                            } catch (error) {
+                              if (context.mounted) {
+                                showFailure(context, error);
+                              }
+                            }
+                          },
+                        ),
+                ),
+                Expanded(
+                  child: Text(
+                    completed
+                        ? 'Выполнено'
+                        : seriesOnly
+                        ? 'Серия'
+                        : 'В работе',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: headerInk,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(
-                    width: compact ? 48 : 36,
-                    height: compact ? 48 : 40,
+                ),
+                SizedBox(
+                  width: compact ? 48 : 36,
+                  height: compact ? 48 : 40,
+                  child: Semantics(
+                    label: 'Действия с задачей',
                     child: PopupMenuButton<String>(
+                      key: const ValueKey('task-actions'),
                       padding: EdgeInsets.zero,
-                      tooltip: 'Действия с задачей',
+                      tooltip: '',
                       icon: Icon(
                         Icons.more_horiz_rounded,
                         size: 20,
@@ -163,6 +165,14 @@ class TaskCard extends StatelessWidget {
                             value: 'note',
                             child: Text('Открыть заметку'),
                           ),
+                        if (!seriesOnly && occurrence.originalDate != null)
+                          PopupMenuItem(
+                            value: 'delete-occurrence',
+                            child: Text(
+                              'Удалить этот повтор',
+                              style: TextStyle(color: scheme.error),
+                            ),
+                          ),
                         PopupMenuItem(
                           value: 'delete',
                           child: Text(
@@ -177,60 +187,60 @@ class TaskCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Tooltip(
-                    message: task.title,
-                    child: Text(
-                      task.title,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        height: 1.5,
-                        color: ink,
-                        decoration: occurrence.completed
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Tooltip(
+                  message: task.title,
+                  child: Text(
+                    task.title,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      height: 1.5,
+                      color: ink,
+                      decoration: occurrence.completed
+                          ? TextDecoration.lineThrough
+                          : null,
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  TaskCardMetadata(
-                    occurrence: occurrence,
+                ),
+                const SizedBox(height: 14),
+                TaskCardMetadata(
+                  occurrence: occurrence,
+                  ink: ink,
+                  list: list,
+                  showDate: showDate,
+                  seriesOnly: seriesOnly,
+                  onOpenNote: onOpenNote,
+                ),
+                if (occurrence.subtasks.isNotEmpty)
+                  TaskChecklist(
+                    key: ValueKey('checklist-${occurrence.key}'),
+                    items: occurrence.subtasks,
                     ink: ink,
-                    list: list,
-                    showDate: showDate,
                     seriesOnly: seriesOnly,
-                    onOpenNote: onOpenNote,
+                    onAdd: () => _subtask(context),
+                    onToggle: (item) async {
+                      try {
+                        await workspace.toggleSubtask(occurrence, item.id);
+                      } catch (error) {
+                        if (context.mounted) showFailure(context, error);
+                      }
+                    },
                   ),
-                  if (occurrence.subtasks.isNotEmpty)
-                    TaskChecklist(
-                      key: ValueKey('checklist-${occurrence.key}'),
-                      items: occurrence.subtasks,
-                      ink: ink,
-                      seriesOnly: seriesOnly,
-                      onAdd: () => _subtask(context),
-                      onToggle: (item) async {
-                        try {
-                          await workspace.toggleSubtask(occurrence, item.id);
-                        } catch (error) {
-                          if (context.mounted) showFailure(context, error);
-                        }
-                      },
-                    ),
-                ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -252,38 +262,67 @@ class TaskCard extends StatelessWidget {
     if (action == 'move' || action == 'assign') {
       final date = await showDatePicker(
         context: context,
+        helpText: occurrence.originalDate != null
+            ? 'Куда перенести этот повтор?'
+            : 'Куда перенести задачу?',
+        confirmText: 'Перенести',
         initialDate: clampToSupportedDate(occurrence.date ?? DateTime.now()),
         firstDate: firstSupportedDate,
         lastDate: lastSupportedDate,
       );
-      if (date != null) {
+      if (date != null && context.mounted) {
         try {
-          if (action == 'assign') {
-            await workspace.saveTask(
-              occurrence.task.copyWith(
-                schedule: TaskSchedule.day,
-                plannedDate: date,
-              ),
+          final weekly =
+              action == 'move' && occurrence.task.schedule == TaskSchedule.week;
+          final destination = weekly ? weekStart(date) : date;
+          if (!DateUtils.isSameDay(destination, occurrence.date) ||
+              action == 'assign') {
+            await workspace.moveOccurrence(
+              occurrence,
+              date,
+              assignDay: action == 'assign',
             );
-          } else {
-            await workspace.moveOccurrence(occurrence, date);
+            if (context.mounted) {
+              final label = DateFormat('d MMMM', 'ru').format(destination);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    weekly
+                        ? 'Перенесено на неделю с $label'
+                        : 'Перенесено на $label',
+                  ),
+                ),
+              );
+            }
           }
         } catch (error) {
           if (context.mounted) showFailure(context, error);
         }
       }
+      return;
     }
-    if (action == 'delete' &&
+    final single = action == 'delete-occurrence';
+    if ((single || action == 'delete') &&
         context.mounted &&
         await confirmDelete(
           context,
-          title: 'Удалить задачу?',
-          message: occurrence.task.repeats
+          title: single
+              ? 'Удалить этот повтор?'
+              : occurrence.task.repeats
+              ? 'Удалить всю серию?'
+              : 'Удалить задачу?',
+          message: single
+              ? 'Повтор на ${DateFormat('d MMMM', 'ru').format(occurrence.date!)} будет удалён. Остальные повторы сохранятся.'
+              : occurrence.task.repeats
               ? 'Будет удалена вся серия, включая все её повторы.'
-              : 'Задача будет удалена с этого устройства.',
+              : 'Задача будет удалена.',
         )) {
       try {
-        await workspace.deleteTask(occurrence.task.id);
+        if (single) {
+          await workspace.deleteOccurrence(occurrence);
+        } else {
+          await workspace.deleteTask(occurrence.task.id);
+        }
       } catch (error) {
         if (context.mounted) showFailure(context, error);
       }

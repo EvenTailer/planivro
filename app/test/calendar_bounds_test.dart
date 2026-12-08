@@ -295,7 +295,7 @@ void main() {
       await tester.pumpAndSettle();
       await closeCalendar(tester, weekStart(date));
 
-      await tester.tap(find.byTooltip('Действия с задачей'));
+      await tester.tap(find.byKey(const ValueKey('task-actions')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Перенести на день…'));
       await tester.pumpAndSettle();

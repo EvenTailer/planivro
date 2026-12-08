@@ -303,49 +303,71 @@ class WorkspaceController extends ChangeNotifier {
     }
   });
 
-  Future<void> moveOccurrence(TaskOccurrence occurrence, DateTime? date) =>
-      _commit(() async {
-        if (date != null && !isSupportedDate(date)) {
-          throw ArgumentError('Дата должна быть между 1 и 9999 годом');
-        }
-        final task = _tasks
-            .where((value) => value.id == occurrence.task.id)
-            .firstOrNull;
-        if (task == null) throw StateError('Задача не найдена');
-        if (!task.repeats) {
-          await _saveTask(
-            task.copyWith(
-              schedule: date == null
-                  ? TaskSchedule.unscheduled
-                  : task.schedule == TaskSchedule.week
-                  ? TaskSchedule.week
-                  : TaskSchedule.day,
-              plannedDate: date == null
-                  ? null
-                  : task.schedule == TaskSchedule.week
-                  ? weekStart(date)
-                  : date,
-              clearDate: date == null,
-              clearTime: date == null,
-              clearReminder: date == null,
-            ),
-          );
-        } else {
-          final original = occurrence.originalDate;
-          if (date == null) {
-            throw ArgumentError('Для отдельного повторения выберите день');
-          }
-          if (original == null || !isRecurrenceDate(task, original)) {
-            throw StateError('Повторение изменено');
-          }
-          final current =
-              _overrides[occurrence.key] ??
-              OccurrenceOverride(taskId: task.id, originalDate: original);
-          await store.saveOverride(
-            current.copyWith(movedDate: dateOnly(date), hasMoved: true),
-          );
-        }
-      });
+  Future<void> deleteOccurrence(TaskOccurrence occurrence) => _commit(() async {
+    final task = _tasks
+        .where((value) => value.id == occurrence.task.id)
+        .firstOrNull;
+    final original = occurrence.originalDate;
+    if (task == null || original == null || !isRecurrenceDate(task, original)) {
+      throw StateError('Повторение изменено');
+    }
+    final key = '${task.id}@${dateKey(original)}';
+    final current =
+        _overrides[key] ??
+        OccurrenceOverride(taskId: task.id, originalDate: original);
+    if (!current.cancelled) {
+      await store.saveOverride(current.copyWith(cancelled: true));
+    }
+  });
+
+  Future<void> moveOccurrence(
+    TaskOccurrence occurrence,
+    DateTime? date, {
+    bool assignDay = false,
+  }) => _commit(() async {
+    if (date != null && !isSupportedDate(date)) {
+      throw ArgumentError('Дата должна быть между 1 и 9999 годом');
+    }
+    final task = _tasks
+        .where((value) => value.id == occurrence.task.id)
+        .firstOrNull;
+    if (task == null) throw StateError('Задача не найдена');
+    if (!task.repeats) {
+      final targetSchedule = date == null
+          ? TaskSchedule.unscheduled
+          : assignDay || task.schedule != TaskSchedule.week
+          ? TaskSchedule.day
+          : TaskSchedule.week;
+      await _saveTask(
+        task.copyWith(
+          schedule: targetSchedule,
+          plannedDate: date == null
+              ? null
+              : targetSchedule == TaskSchedule.week
+              ? weekStart(date)
+              : date,
+          clearDate: date == null,
+          clearTime: date == null,
+          clearReminder: date == null,
+        ),
+      );
+    } else {
+      final original = occurrence.originalDate;
+      if (date == null) {
+        throw ArgumentError('Для отдельного повторения выберите день');
+      }
+      if (original == null || !isRecurrenceDate(task, original)) {
+        throw StateError('Повторение изменено');
+      }
+      final current =
+          _overrides[occurrence.key] ??
+          OccurrenceOverride(taskId: task.id, originalDate: original);
+      if (current.cancelled) throw StateError('Повторение удалено');
+      await store.saveOverride(
+        current.copyWith(movedDate: dateOnly(date), hasMoved: true),
+      );
+    }
+  });
 
   Future<void> saveNote(PlanivroNote note) => _commit(() async {
     await store.saveNote(validateNoteDocument(note));
