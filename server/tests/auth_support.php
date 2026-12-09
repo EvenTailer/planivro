@@ -20,12 +20,12 @@ final class CaptureMailer implements Mailer
     public array $messages = [];
     public bool $fail = false;
 
-    public function send(string $to, string $subject, string $text): void
+    public function send(string $to, string $subject, string $text, ?string $html = null): void
     {
         if ($this->fail) {
             throw new RuntimeException('Simulated transport failure');
         }
-        $this->messages[] = compact('to', 'subject', 'text');
+        $this->messages[] = compact('to', 'subject', 'text', 'html');
     }
 
     public function token(string $purpose): string

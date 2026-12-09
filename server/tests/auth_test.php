@@ -58,6 +58,15 @@ test('action tokens expire and password reset revokes every device and outstandi
     $unknown = $fixture->accounts->forgotPassword('absent@example.com', '1.1.1.1');
     expect($known === $unknown);
     $old = $fixture->mail->token('reset');
+    $link = 'https://planivro.example/reset-password#reset=' . $old;
+    $email = $fixture->mail->messages[0];
+    expect($email['subject'] === 'Сброс пароля Planivro');
+    expect(str_contains($email['text'], $link));
+    expect(str_contains($email['html'], 'href="' . $link . '"'));
+    [$headers, $body] = \Planivro\Auth\MailContent::encode($email['text'], $email['html']);
+    expect(str_starts_with($headers['Content-Type'], 'multipart/alternative; boundary='));
+    expect(str_contains($body, chunk_split(base64_encode($email['text']))));
+    expect(str_contains($body, chunk_split(base64_encode($email['html']))));
     clock()->timestamp += 3601;
     expectError(fn () => $fixture->accounts->resetPassword($old, 'a replacement password', '1.1.1.1'), 401, 'invalid_token');
     $fixture->accounts->forgotPassword('user@example.com', '1.1.1.1');
@@ -128,7 +137,8 @@ test('TOTP matches published RFC6238 SHA1 vectors and rejects counter replay', f
 test('encrypted mail survives transport failure retries and erases delivered secrets', function () {
     $fixture = new AuthFixture();
     $queue = new OutboxMailer(db(), clock(), $fixture->config);
-    $queue->send('user@example.com', 'Verify', 'private-token-and-message');
+    $html = '<p>private-token-and-html</p>';
+    $queue->send('user@example.com', 'Verify', 'private-token-and-message', $html);
     $row = db()->one('SELECT * FROM mail_outbox');
     expect(!str_contains($row['payload'], 'private-token'));
     $fixture->mail->fail = true;
@@ -141,6 +151,7 @@ test('encrypted mail survives transport failure retries and erases delivered sec
     expect($worker->run() === ['sent' => 1, 'failed' => 0]);
     expect(db()->one('SELECT payload FROM mail_outbox')['payload'] === '');
     expect($fixture->mail->messages[0]['text'] === 'private-token-and-message');
+    expect($fixture->mail->messages[0]['html'] === $html);
     $encrypted = SecretBox::encrypt('secret', $fixture->config->appKey, 'test');
     $bytes = base64_decode($encrypted);
     $bytes[20] = chr(ord($bytes[20]) ^ 1);

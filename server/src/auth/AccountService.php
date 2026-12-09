@@ -134,8 +134,13 @@ final class AccountService
         $this->db->run('INSERT INTO action_tokens (hash,user_id,purpose,expires_at) VALUES (?,?,?,?)', [
             Credentials::tokenHash($token), $userId, $purpose, $this->clock->now() + $ttl,
         ]);
-        $link = rtrim($this->config->appUrl, '/') . '/#' . $purpose . '=' . $token;
-        $subject = $purpose === 'verify' ? 'Verify your Planivro email' : 'Reset your Planivro password';
+        $path = $purpose === 'reset' ? '/reset-password' : '/';
+        $link = rtrim($this->config->appUrl, '/') . $path . '#' . $purpose . '=' . $token;
+        if ($purpose === 'reset') {
+            ResetPasswordMessage::send($this->mailer, $email, $link);
+            return;
+        }
+        $subject = 'Verify your Planivro email';
         $this->mailer->send($email, $subject,
             $subject . ". Open this link in the Planivro account flow:\n" . $link
             . "\nIf you did not request this, ignore the message.\n");

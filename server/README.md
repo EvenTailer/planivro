@@ -86,11 +86,24 @@ Public registration is closed by default. It requires **all** of these:
 - an active owner (with confirmed MFA when the hosting policy requires it);
 - registration enabled in database settings by an authenticated owner endpoint.
 
-Run `php bin/console.php mail:work` from the hosting CRON scheduler, normally once
-per minute. Verify real delivery, sender configuration and retry behavior on the
-hosting account before setting the mail-delivery flag. Development tests use an
-in-memory mail transport and send no email. Authentication email links keep tokens
-in fragments to avoid HTTP access logs; native forms accept the pasted verification/reset link. OS-level deep-link routing remains to be implemented. The API accepts the received token in a POST JSON body.
+For authenticated SMTP, enable PHP cURL with SMTPS support and set
+`PLANIVRO_SMTP_HOST` to the provider's submission hostname (implicit TLS on port
+465). Set `PLANIVRO_MAIL_FROM` to the full mailbox address and
+`PLANIVRO_SMTP_PASSWORD` to its password in the private configuration or process
+environment. The mailbox address is also the SMTP login and envelope sender.
+With both SMTP settings empty, the worker uses PHP's native mail transport.
+For Hoster Mail, the provider documents `smtp.hoster.by` on port 465.
+See [Hoster Mail client settings](https://hoster.by/help/hoster-mail/kak-podklyuchit-populyarnye-pochtovye-klienty-k-pochtovomu-serveru/).
+
+Run `php bin/console.php mail:test <email>` from the hosting CLI to check SMTP
+before opening recovery. Then run `php bin/console.php mail:work` from hosting
+CRON, normally once per minute. Verify delivery, mail authentication, and the
+worker on the hosting account before setting `PLANIVRO_MAIL_DELIVERY_VERIFIED=1`.
+For recovery only, keep `PLANIVRO_REGISTRATION_ENABLED=0`. Development tests use an
+in-memory mail transport and send no email. Point `PLANIVRO_APP_URL` at the
+API site's HTTPS origin for browser recovery. Reset emails open `/reset-password`;
+older links at the root still work. Tokens stay in URL fragments until the form
+posts them to the API. The native forms also accept pasted links.
 
 Owner actions require password reauthentication within the preceding five
 minutes, plus TOTP when MFA is configured or required. Owners can reset/revoke access, never retrieve existing passwords or

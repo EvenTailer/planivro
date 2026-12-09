@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/bootstrap.php';
 use Planivro\Administration\OwnerProvisioner;
 use Planivro\Auth\MailWorker;
 use Planivro\Auth\NativeMailer;
+use Planivro\Auth\SmtpMailer;
 use Planivro\Http\ApplicationFactory;
 use Planivro\Shared\Migrator;
 use Planivro\Shared\ServerConfig;
@@ -22,16 +23,29 @@ if ($command === 'key:generate') {
     exit;
 }
 if ($command === 'help') {
-    echo "Commands: key:generate, migrate, owner:bootstrap, owner:create, owner:recover --confirm, mail:work\n";
+    echo "Commands: key:generate, migrate, owner:bootstrap, owner:create, owner:recover --confirm, mail:work, mail:test <email>\n";
     echo "Owner commands read PLANIVRO_OWNER_EMAIL/PASSWORD from the process environment.\n";
     exit;
 }
 
 try {
     $config = ServerConfig::load();
+    $auth = ApplicationFactory::authConfig($config);
+    if (in_array($command, ['mail:work', 'mail:test'], true)) {
+        $host = $config->text('PLANIVRO_SMTP_HOST');
+        $password = $config->text('PLANIVRO_SMTP_PASSWORD');
+        $transport = $host !== '' || $password !== '' || $command === 'mail:test'
+            ? new SmtpMailer($host, $auth->mailFrom, $password)
+            : new NativeMailer($auth->mailFrom);
+    }
+    if ($command === 'mail:test') {
+        $transport->send($argv[2] ?? '', 'Planivro — проверка SMTP',
+            'Это тест отправки писем Planivro. Никаких действий не требуется.');
+        echo "SMTP accepted the test message. Check the recipient's inbox.\n";
+        exit;
+    }
     $db = $config->connect();
     $clock = new SystemClock();
-    $auth = ApplicationFactory::authConfig($config);
     switch ($command) {
         case 'migrate':
             echo json_encode(['applied' => (new Migrator($db))->migrate(dirname(__DIR__) . '/migrations')], JSON_THROW_ON_ERROR);
@@ -59,7 +73,7 @@ try {
             echo "Owner access recovered. Sessions revoked; sign in again.\n";
             break;
         case 'mail:work':
-            $worker = new MailWorker($db, $clock, $auth, new NativeMailer($auth->mailFrom));
+            $worker = new MailWorker($db, $clock, $auth, $transport);
             echo json_encode($worker->run(), JSON_THROW_ON_ERROR) . PHP_EOL;
             break;
         default:

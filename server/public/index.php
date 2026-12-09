@@ -13,9 +13,14 @@ use Planivro\Shared\SystemClock;
 try {
     $config = ServerConfig::load();
     $request = Request::fromGlobals($config->text('PLANIVRO_ENV') === 'local');
+    $basePath = $config->text('PLANIVRO_API_BASE_PATH', '/v1');
+    if ($request->method === 'GET' && in_array($request->path, ['/', '/reset-password'], true)) {
+        require dirname(__DIR__) . '/src/http/password_reset_page.php';
+        exit;
+    }
     $api = ApplicationFactory::create(
         $config->connect(), new SystemClock(), ApplicationFactory::authConfig($config),
-        $config->text('PLANIVRO_API_BASE_PATH', '/v1'),
+        $basePath,
     );
     $response = $api->handle($request);
 } catch (ApiError $error) {

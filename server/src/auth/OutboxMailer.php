@@ -14,9 +14,9 @@ final class OutboxMailer implements Mailer
         private readonly AuthConfig $config,
     ) {}
 
-    public function send(string $to, string $subject, string $text): void
+    public function send(string $to, string $subject, string $text, ?string $html = null): void
     {
-        $payload = json_encode(['to' => $to, 'subject' => $subject, 'text' => $text], JSON_THROW_ON_ERROR);
+        $payload = json_encode(compact('to', 'subject', 'text', 'html'), JSON_THROW_ON_ERROR);
         $encrypted = SecretBox::encrypt($payload, $this->config->appKey, 'planivro-mail-v1');
         $this->db->run('INSERT INTO mail_outbox (id,payload,available_at,created_at) VALUES (?,?,?,?)', [
             Credentials::id(), $encrypted, $this->clock->now(), $this->clock->now(),

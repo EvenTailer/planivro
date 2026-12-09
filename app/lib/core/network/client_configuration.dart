@@ -6,6 +6,9 @@ const productionApiUrl = 'https://api.gramilya.xyz/v1';
 const accountMailActionsEnabled = bool.fromEnvironment(
   'PLANIVRO_ACCOUNT_MAIL_ACTIONS',
 );
+const accountPasswordRecoveryEnabled = bool.fromEnvironment(
+  'PLANIVRO_PASSWORD_RECOVERY_ENABLED',
+);
 
 // Developer overrides can never enable anonymous access in a release build.
 const developerToolsEnabled =

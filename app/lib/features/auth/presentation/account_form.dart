@@ -167,6 +167,7 @@ class _AccountFormState extends State<AccountForm> {
     };
     final busy = widget.account.busy || _working;
     final mailActions = widget.account.mailActionsEnabled;
+    final recovery = mailActions || widget.account.passwordRecoveryEnabled;
     return Form(
       key: _form,
       child: Column(
@@ -330,7 +331,7 @@ class _AccountFormState extends State<AccountForm> {
                     },
             ),
           ),
-          if (mailActions || mode != AccountFormMode.signIn) ...[
+          if (recovery || mode != AccountFormMode.signIn) ...[
             const SizedBox(height: 12),
             Wrap(
               alignment: WrapAlignment.center,
@@ -343,20 +344,20 @@ class _AccountFormState extends State<AccountForm> {
                         : () => widget.onModeChanged(AccountFormMode.signIn),
                     child: const Text('Назад ко входу'),
                   ),
-                if (mailActions && mode == AccountFormMode.signIn) ...[
+                if (mailActions && mode == AccountFormMode.signIn)
                   TextButton(
                     onPressed: busy
                         ? null
                         : () => widget.onModeChanged(AccountFormMode.register),
                     child: const Text('Создать аккаунт'),
                   ),
+                if (recovery && mode == AccountFormMode.signIn)
                   TextButton(
                     onPressed: busy
                         ? null
                         : () => widget.onModeChanged(AccountFormMode.recover),
                     child: const Text('Забыли пароль?'),
                   ),
-                ],
                 if (mailActions &&
                     (mode == AccountFormMode.register ||
                         mode == AccountFormMode.signIn))

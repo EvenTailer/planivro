@@ -11,6 +11,8 @@ return [
     'PLANIVRO_APP_URL' => 'https://example.com',
     'PLANIVRO_API_BASE_PATH' => '/v1',
     'PLANIVRO_MAIL_FROM' => 'no-reply@example.com',
+    'PLANIVRO_SMTP_HOST' => '',
+    'PLANIVRO_SMTP_PASSWORD' => '',
     'PLANIVRO_MAIL_DELIVERY_VERIFIED' => '0',
     'PLANIVRO_REGISTRATION_ENABLED' => '0',
     'PLANIVRO_OWNER_MFA_REQUIRED' => '0',

@@ -58,6 +58,7 @@ class _PlanivroBootstrapState extends State<_PlanivroBootstrap> {
     ),
     initialServerUrl: clientApiUrl,
     mailActionsEnabled: accountMailActionsEnabled,
+    passwordRecoveryEnabled: accountPasswordRecoveryEnabled,
   );
   late final _workspaces = AccountWorkspaceController(
     account: _account,

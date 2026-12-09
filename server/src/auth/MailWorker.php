@@ -33,7 +33,7 @@ final class MailWorker
                 try {
                     $payload = json_decode(SecretBox::decrypt($row['payload'], $this->config->appKey,
                         'planivro-mail-v1'), true, 16, JSON_THROW_ON_ERROR);
-                    $this->transport->send($payload['to'], $payload['subject'], $payload['text']);
+                    $this->transport->send($payload['to'], $payload['subject'], $payload['text'], $payload['html'] ?? null);
                     // Delivery is at least once if SMTP succeeds but the following commit fails.
                     $this->db->run('UPDATE mail_outbox SET sent_at = ?, payload = ? WHERE id = ?', [
                         $this->clock->now(), '', $row['id'],

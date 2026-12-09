@@ -83,11 +83,13 @@ AccountController authController(
   FakeAuthTransport transport,
   FakeAccountVault vault, {
   bool mailActionsEnabled = false,
+  bool passwordRecoveryEnabled = false,
 }) => AccountController(
   api: AuthApi(transport, now: () => authNow),
   vault: vault,
   initialServerUrl: testServer.toString(),
   mailActionsEnabled: mailActionsEnabled,
+  passwordRecoveryEnabled: passwordRecoveryEnabled,
 );
 
 AuthSession savedAuthSession({bool pending = false}) => AuthSession.fromJson({

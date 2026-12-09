@@ -35,8 +35,9 @@ User builds connect exclusively to `https://api.gramilya.xyz/v1`, require sign-i
 
 Registration, email verification and password recovery are hidden by default in
 the client. Once production email delivery is verified, build with
-`--dart-define=PLANIVRO_ACCOUNT_MAIL_ACTIONS=true` to expose them. The server
-continues to enforce its mail and registration settings.
+`--dart-define=PLANIVRO_PASSWORD_RECOVERY_ENABLED=true` to expose password recovery.
+The separate `PLANIVRO_ACCOUNT_MAIL_ACTIONS` flag also exposes registration and
+email verification. The server enforces its mail and registration settings.
 
 Debug builds may explicitly enable `--dart-define=PLANIVRO_DEVELOPER_TOOLS=true` to expose connection settings and honor `PLANIVRO_API_URL`. Anonymous local review additionally requires `--dart-define=PLANIVRO_LOCAL_REVIEW=true`; neither flag enables this in release builds. These switches are development tools, not owner authorization. Authenticated account workspaces synchronize content using the configured API.
 
