@@ -192,9 +192,38 @@ server/
 
 Use a single modular API. Keep application configuration, secrets, and private storage outside `public`. Hosting PHP/MySQL versions, extensions, resource limits, and document-root configuration still need practical verification.
 
+## Week and month summaries
+
+Summaries count finished tasks by the calendar day their completion was
+recorded. A repeating task contributes one completion per recorded occurrence.
+Changing a planned date does not change its completion date. Reopening,
+deleting, or cancelling an item removes it from the current totals. The
+application leaves historical completions without a known date unassigned.
+Open items are grouped by their planned date. A week-level item belongs to
+the period containing that week's Monday.
+
+The day is committed with the task or occurrence and its outbox operation.
+The account-scoped API capability and compatibility behavior are documented in
+[sync v1](api/sync-v1.md#completion-dates).
+
 ## Platform boundaries and delivery
 
-Notifications use local system scheduling, reconciled with persisted reminders after edits and app startup. Verify Android permissions and restart behavior and Windows scheduling on real devices.
+Task reminders use the existing UTC `reminderAt` field in sync. The editor
+offers a local time for a non-repeating task assigned to a day. Moving the
+task to a different day moves its reminder to the same local hour. Removing
+the day or enabling recurrence clears the reminder. Completing or deleting a
+task cancels its reminder. Equal times share one generic notification.
+
+Each device reconciles committed local and incoming sync changes with its OS
+schedule at startup and while open. Leaving an account clears its scheduled
+notifications on that device. Closing the application leaves the schedule
+with the OS. The device registers the active account's schedule and shows
+generic app text. Android uses AlarmManager and restores future reminders after
+restart or upgrade. Without exact-alarm access its notifications can arrive
+later. Windows uses scheduled system notifications under its Start menu
+application identity. System settings and the device's availability affect
+delivery. A device that was closed during an edit on another device updates
+its local schedule when it next opens and synchronizes.
 
 Updates use signed platform packages and persistent application identity. Keep user data outside install directories. Test migrations and preserve unsent changes across upgrades. Support a documented range of client/API versions so devices can update at different times.
 

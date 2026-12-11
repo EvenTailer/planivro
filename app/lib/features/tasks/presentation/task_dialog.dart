@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import '../../../shared/ui/planivro_colors.dart';
+import '../../reminders/application/reminder_controller.dart';
+import '../../reminders/presentation/reminder_scope.dart';
+import '../domain/task_reminder.dart';
 import 'task_priority_ui.dart';
 import 'task_schedule_fields.dart';
 import 'task_subtasks_editor.dart';
@@ -62,6 +65,12 @@ class _TaskDialogState extends State<_TaskDialog> {
   bool _closing = false;
   String? _draftError;
   bool get _creating => widget.task == null;
+  bool _changedReminder(DateTime? value) {
+    final previous = widget.task?.reminderAt;
+    return value == null
+        ? previous != null
+        : previous?.isAtSameMomentAs(value) != true;
+  }
 
   @override
   void initState() {
@@ -76,6 +85,7 @@ class _TaskDialogState extends State<_TaskDialog> {
             listId: task.listId,
             noteId: task.noteId,
             scheduledTime: task.scheduledTime,
+            reminderAt: task.reminderAt,
             priority: task.priority,
             recurrence: task.recurrence,
             subtasks: task.subtasks,
@@ -118,6 +128,11 @@ class _TaskDialogState extends State<_TaskDialog> {
     return draft.copyWith(
       schedule: TaskSchedule.day,
       plannedDate: day,
+      reminderAt: moveTaskReminder(
+        draft.reminderAt,
+        from: draft.plannedDate,
+        to: day,
+      ),
       recurrence: RecurrenceRule(
         frequency: rule.frequency,
         weekdays: rule.frequency == RepeatFrequency.weekly
@@ -171,8 +186,8 @@ class _TaskDialogState extends State<_TaskDialog> {
   Future<void> _save() async {
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
+    final PlanivroTask saved;
     try {
-      final PlanivroTask saved;
       if (_creating) {
         await widget.workspace.saveTaskDraft(_draft);
         saved = await widget.workspace.submitTaskDraft(
@@ -193,22 +208,77 @@ class _TaskDialogState extends State<_TaskDialog> {
           scheduledTime: _draft.scheduledTime,
           clearTime: _draft.scheduledTime == null,
           subtasks: _draft.subtasks,
-          clearReminder:
-              _draft.schedule != TaskSchedule.day ||
-              _draft.recurrence.frequency != RepeatFrequency.none,
+          reminderAt: _draft.reminderAt,
+          clearReminder: _draft.reminderAt == null,
         );
-        await widget.workspace.saveTask(task);
+        await widget.workspace.saveTask(task, preserveCompletion: true);
         saved = widget.workspace.tasks.firstWhere(
           (value) => value.id == task.id,
         );
       }
-      _finish(saved);
     } catch (error) {
       if (mounted) {
         setState(() => _saving = false);
         showFailure(context, error);
         _titleFocus.requestFocus();
       }
+      return;
+    }
+    if (!mounted) return;
+    final reminders = _changedReminder(saved.reminderAt)
+        ? ReminderScope.maybeOf(context)
+        : null;
+    final messenger = ScaffoldMessenger.of(context);
+    _finish(saved);
+    if (reminders != null) {
+      await _showReminderWarning(
+        messenger,
+        reminders,
+        () => reminders.enableOnDevice(
+          requestPermission:
+              !saved.completed &&
+              saved.reminderAt?.isAfter(DateTime.now()) == true,
+        ),
+      );
+    }
+  }
+
+  Future<void> _showReminderWarning(
+    ScaffoldMessengerState messenger,
+    ReminderController reminders,
+    Future<String?> Function() operation,
+  ) async {
+    String? warning;
+    try {
+      warning = await operation();
+    } catch (_) {
+      warning = 'Задача сохранена. Не удалось обновить напоминания на этом устройстве.';
+    }
+    if (warning != null && messenger.mounted) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(warning),
+          action: reminders.canRetry
+              ? SnackBarAction(
+                  label: 'Повторить',
+                  onPressed: () => unawaited(
+                    _showReminderWarning(messenger, reminders, reminders.retry),
+                  ),
+                )
+              : reminders.hasPermissionIssue
+              ? SnackBarAction(
+                  label: 'Настройки',
+                  onPressed: () => unawaited(
+                    _showReminderWarning(
+                      messenger,
+                      reminders,
+                      reminders.openDeviceSettings,
+                    ),
+                  ),
+                )
+              : null,
+        ),
+      );
     }
   }
 
@@ -286,6 +356,7 @@ class _TaskDialogState extends State<_TaskDialog> {
                 SizedBox(height: 16),
                 TaskScheduleFields(
                   draft: _draft,
+                  requireFutureReminder: _changedReminder(_draft.reminderAt),
                   fixedDay: widget.fixedDay,
                   onChanged: _saving ? null : _change,
                 ),

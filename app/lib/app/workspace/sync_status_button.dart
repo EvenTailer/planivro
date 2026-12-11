@@ -176,7 +176,14 @@ class SyncStatusButton extends StatelessWidget {
     ];
     if (data['plainText'] != null) lines.add(data['plainText'] as String);
     if (data.containsKey('completed')) {
-      lines.add(data['completed'] == true ? 'Выполнено' : 'В работе');
+      final completedOn = data['completedOn'];
+      lines.add(
+        data['completed'] != true
+            ? 'В работе'
+            : completedOn == null
+            ? 'Выполнено'
+            : 'Выполнено · $completedOn',
+      );
     }
     if (data['priority'] != null) {
       lines.add(

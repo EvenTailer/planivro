@@ -25,6 +25,12 @@ Huawei MatePad Pro 2024 update remain separate required checks. An absent feed
 is shown as unpublished, never as proof that the installed version is current.
 This does not resolve Huawei's pre-install owner-password prompt.
 
+Starting with 0.1.23+24, the updater can download a smaller binary patch if
+the installed single APK matches the base build number and SHA-256 in the
+feed. Older clients download the full APK for their first update. Clients
+with a different base or a missing, invalid or corrupted patch automatically
+download the full APK. Cancellation stops the current transfer.
+
 ## Prepare and publish a release
 
 1. Increase both the version and monotonically increasing build number in
@@ -35,6 +41,7 @@ This does not resolve Huawei's pre-install owner-password prompt.
    ```powershell
    ./scripts/prepare-android-update.ps1 `
      -ApkPath artifacts/Planivro-Android.apk `
+     -BaseApkPath 'path/to/the-previous-published.apk' `
      -BuildToolsDirectory 'D:/program/progrmming/sdk/android/build-tools/36.0.0' `
      -OutputZip artifacts/Planivro-Android-Update.zip `
      -Notes 'Описание изменений для пользователя.'
@@ -43,16 +50,20 @@ This does not resolve Huawei's pre-install owner-password prompt.
    Set process-local `JAVA_HOME` to the configured JDK if `apksigner` needs it.
    The script verifies APK signing and identity, extracts version/minimum SDK,
    calculates size/SHA-256 and packages `updates/android/` with the APK, feed and
-   Apache headers. It refuses to overwrite an existing archive.
-3. Upload `updates/android/planivro-<build>.apk` and `.htaccess` under the API
-   public document root. Existing API files and configuration stay in place.
-   Publish the APK first, verify its HTTPS size/hash, then atomically replace
-   `updates/android/latest.json` last. Never replace an APK for the same build;
-   publish a higher build number. On non-Apache hosting configure equivalent
-   APK MIME type and no-cache for `latest.json`.
-4. Fetch the public feed and APK without authentication; verify status 200,
-   JSON content, package/version, size, SHA-256 and cache headers. No redirects
-   are supported. The existing PHP router already lets real static files pass.
+   Apache headers. With an optional `-BaseApkPath`, use the exact previous APK
+   distributed to tablets. Dart must be on PATH and app dependencies resolved.
+   The script checks the base package and signer, reconstructs the signed
+   target to verify the patch, and includes it only when smaller than the APK.
+   The script refuses to overwrite an existing archive.
+3. Upload `updates/android/planivro-<build>.apk`, the versioned `.delta` when
+   present, and `.htaccess` under the API public document root. Existing API
+   files and configuration stay in place. Verify the APK and patch sizes and
+   hashes over HTTPS, then atomically replace `updates/android/latest.json`
+   last. Treat versioned artifacts as immutable. On non-Apache hosting
+   configure matching MIME types and no-cache for `latest.json`.
+4. Fetch the public feed without authentication and verify status 200, JSON,
+   package/version, artifact sizes and SHA-256 values, and cache headers.
+   No redirects are supported. The PHP router lets real static files pass.
 5. On the tablet, update without uninstalling. Confirm account, tasks, notes,
    drafts and offline outbox survive. Check cancel/retry, source permission,
    final Android installation confirmation, restart and reported version.
@@ -68,6 +79,11 @@ Git publication and hosting publication are separate operations.
 The versioned format-1 feed contains `packageName`, `version`, `versionCode`,
 `minimumSdk`, `file`, `sizeBytes`, `sha256` and optional `notes`. Only the exact
 `planivro-<versionCode>.apk` name in the same HTTPS directory is accepted.
+The optional `delta` object contains `fromVersionCode`, `baseSha256`, `file`,
+`sizeBytes` and `sha256`. Its filename is `planivro-<from>-to-<versionCode>.delta`.
+The patch copies unchanged byte ranges from the original APK and supplies the
+changed bytes. The verified output must match the full signed APK byte for
+byte and goes through the same installation path.
 Metadata is limited to 16 KiB and packages to 300 MiB. Downloads have timeouts,
 progress, cancellation and partial-file cleanup. Failed downloads never open
 the installer or replace a previously completed cached file.

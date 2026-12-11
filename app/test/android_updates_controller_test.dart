@@ -29,12 +29,14 @@ class UpdateGatewayFake implements AndroidUpdateGateway {
   @override
   Future<String> download(
     AndroidRelease release,
-    String directory,
+    InstalledAndroidApp installed,
     void Function(double) onProgress,
   ) async {
     downloads++;
     if (pending != null) return pending!.future;
-    final file = File('$directory/update-${release.build}.apk');
+    final file = File(
+      '${installed.cacheDirectory}/update-${release.build}.apk',
+    );
     await file.writeAsBytes([1, 2, 3, 4]);
     onProgress(1);
     return file.path;

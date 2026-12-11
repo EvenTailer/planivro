@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/calendar_bounds.dart';
 import '../domain/task_draft.dart';
 import '../domain/task_models.dart';
+import '../domain/task_reminder.dart';
 import '../../../shared/ui/planivro_theme_tokens.dart';
+import 'task_reminder_field.dart';
 import 'task_repeat_dialog.dart';
 
 class TaskScheduleFields extends StatelessWidget {
@@ -14,11 +16,13 @@ class TaskScheduleFields extends StatelessWidget {
     required this.draft,
     required this.onChanged,
     this.fixedDay = false,
+    this.requireFutureReminder = false,
   });
 
   final TaskDraft draft;
   final ValueChanged<TaskDraft>? onChanged;
   final bool fixedDay;
+  final bool requireFutureReminder;
   DateTime get _date => draft.plannedDate ?? dateOnly(DateTime.now());
 
   void _schedule(TaskSchedule schedule, DateTime date) {
@@ -38,6 +42,8 @@ class TaskScheduleFields extends StatelessWidget {
         plannedDate: date,
         recurrence: rule,
         clearTime: schedule != TaskSchedule.day,
+        reminderAt: moveTaskReminder(draft.reminderAt, from: _date, to: date),
+        clearReminder: schedule != TaskSchedule.day,
       ),
     );
   }
@@ -91,6 +97,7 @@ class TaskScheduleFields extends StatelessWidget {
               ? draft.schedule
               : TaskSchedule.day,
           plannedDate: _date,
+          clearReminder: rule.frequency != RepeatFrequency.none,
         ),
       );
     }
@@ -184,6 +191,21 @@ class TaskScheduleFields extends StatelessWidget {
           ),
         ],
       ),
+      if (draft.schedule == TaskSchedule.day &&
+          draft.recurrence.frequency == RepeatFrequency.none)
+        TaskReminderField(
+          date: _date,
+          reminderAt: draft.reminderAt,
+          requireFuture: requireFutureReminder,
+          onChanged: onChanged == null
+              ? null
+              : (value) => onChanged!(
+                  draft.copyWith(
+                    reminderAt: value,
+                    clearReminder: value == null,
+                  ),
+                ),
+        ),
       SizedBox(height: 8),
       Text(
         draft.schedule == TaskSchedule.week
@@ -191,7 +213,9 @@ class TaskScheduleFields extends StatelessWidget {
             : draft.schedule != TaskSchedule.day
             ? 'В списке будущих дел, без дедлайна. Для времени и повторов выберите «На дату».'
             : draft.recurrence.until != null
-            ? 'Повторять до ${DateFormat('d MMM yyyy', 'ru').format(draft.recurrence.until!)} включительно'
+            ? 'Повторять до ${DateFormat('d MMM yyyy', 'ru').format(draft.recurrence.until!)} включительно. Напоминания доступны для задач без повторения.'
+            : draft.recurrence.frequency != RepeatFrequency.none
+            ? 'Напоминания доступны для задач без повторения.'
             : 'Задача появится в выбранный день. Время и повторение — по желанию.',
         style: TextStyle(
           fontSize: 12,

@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'appearance_gallery.dart';
 import '../../../shared/ui/appearance_catalog.dart';
+import '../../reminders/presentation/reminder_scope.dart';
+import 'appearance_gallery.dart';
 import 'settings_controller.dart';
 
 Future<void> showSettingsDialog(
@@ -150,8 +151,24 @@ Future<void> showSettingsDialog(
                         ),
                       ),
                     ],
-                    if (onProfile != null || onAdministration != null)
+                    if (onProfile != null ||
+                        onAdministration != null ||
+                        ReminderScope.maybeOf(context) != null)
                       const Divider(height: 40),
+                    if (ReminderScope.maybeOf(context) case final reminders?)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.notifications_none_outlined),
+                        title: const Text('Уведомления на этом устройстве'),
+                        trailing: const Icon(
+                          Icons.open_in_new_rounded,
+                          size: 20,
+                        ),
+                        onTap: () => _openNotificationSettings(
+                          context,
+                          reminders.openDeviceSettings,
+                        ),
+                      ),
                     if (onUpdates != null)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -196,6 +213,17 @@ Future<void> showSettingsDialog(
     ),
   ),
 );
+
+Future<void> _openNotificationSettings(
+  BuildContext context,
+  Future<String?> Function() open,
+) async {
+  final warning = await open();
+  if (warning != null && context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(warning)));
+  }
+}
 
 Future<void> _save(BuildContext context, Future<void> Function() action) async {
   try {

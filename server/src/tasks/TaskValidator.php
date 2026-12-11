@@ -12,7 +12,7 @@ final class TaskValidator
     {
         Values::fields($data, [
             'id', 'title', 'listId', 'schedule', 'plannedDate', 'recurrence',
-            'completed', 'priority', 'noteId', 'scheduledTime', 'reminderAt', 'updatedAt', 'subtasks',
+            'completed', 'completedOn', 'priority', 'noteId', 'scheduledTime', 'reminderAt', 'updatedAt', 'subtasks',
         ], ['id', 'title', 'schedule', 'recurrence', 'completed']);
         if (($data['id'] ?? null) !== $id || !is_bool($data['completed'])) {
             Values::invalid('Invalid task identity or completion state.');
@@ -33,6 +33,10 @@ final class TaskValidator
             Values::invalid('Week tasks must use the Monday date.');
         }
         $rule = $this->recurrence($data['recurrence'], $schedule, $date);
+        $completedOn = Values::date($data['completedOn'] ?? null);
+        if ($completedOn !== null && (!$data['completed'] || $rule['frequency'] !== 'none')) {
+            Values::invalid('Only a completed one-time task can have a completion date.');
+        }
         $time = $data['scheduledTime'] ?? null;
         if ($time !== null && (!is_string($time) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $time))) {
             Values::invalid('Invalid scheduled time.');
@@ -53,6 +57,7 @@ final class TaskValidator
             'listId' => $data['listId'] ?? null, 'schedule' => $schedule,
             'plannedDate' => $date, 'recurrence' => $rule,
             'completed' => $rule['frequency'] === 'none' ? $data['completed'] : false,
+            'completedOn' => $completedOn,
             'priority' => $priority,
             'noteId' => $data['noteId'] ?? null, 'scheduledTime' => $time,
             'reminderAt' => $reminder, 'updatedAt' => $data['updatedAt'] ?? null,

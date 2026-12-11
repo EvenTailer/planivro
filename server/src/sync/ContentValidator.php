@@ -69,18 +69,22 @@ final class ContentValidator
 
     private function occurrence(string $userId, string $id, array $data): array
     {
-        Values::fields($data, ['taskId', 'originalDate', 'completed', 'movedDate', 'hasMoved', 'completedSubtaskIds', 'cancelled'],
+        Values::fields($data, ['taskId', 'originalDate', 'completed', 'completedOn', 'movedDate', 'hasMoved', 'completedSubtaskIds', 'cancelled'],
             ['taskId', 'originalDate', 'hasMoved']);
         $taskId = Values::id($data['taskId']);
         $date = Values::date($data['originalDate']);
         $moved = Values::date($data['movedDate'] ?? null);
         $cancelled = array_key_exists('cancelled', $data) ? $data['cancelled'] : false;
+        $completedOn = Values::date($data['completedOn'] ?? null);
         if ($date === null || $id !== $taskId . '@' . $date || !is_bool($data['hasMoved'])
             || ($data['hasMoved'] && $moved === null)
             || (!$data['hasMoved'] && $moved !== null)
             || !is_bool($cancelled)
             || (($data['completed'] ?? null) !== null && !is_bool($data['completed']))) {
             Values::invalid('Invalid occurrence identity or exception.');
+        }
+        if ($completedOn !== null && (($data['completed'] ?? null) !== true || $cancelled)) {
+            Values::invalid('Only a completed occurrence can have a completion date.');
         }
         $task = $this->reference($userId, 'task', $taskId);
         if (!$this->tasks->isRecurrenceDate($task, $date)) {
@@ -101,6 +105,7 @@ final class ContentValidator
         sort($completedSubtasks);
         $exception = [
             'taskId' => $taskId, 'originalDate' => $date, 'completed' => $data['completed'] ?? null,
+            'completedOn' => $completedOn,
             'movedDate' => $moved, 'hasMoved' => $data['hasMoved'],
             'completedSubtaskIds' => $completedSubtasks,
         ];

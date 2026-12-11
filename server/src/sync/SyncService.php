@@ -65,6 +65,7 @@ final class SyncService
             'hasMore' => $page['hasMore'],
             'supportsOccurrenceCancellation' => true,
             'supportsBoardOrder' => true,
+            'supportsCompletionDates' => true,
         ];
     }
 

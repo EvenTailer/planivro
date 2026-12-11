@@ -8,8 +8,10 @@ import 'package:intl/intl.dart';
 
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
+import '../../statistics/presentation/statistics_dialog.dart';
 import 'task_card.dart';
 import 'task_dialog.dart';
+import 'task_reschedule.dart';
 import '../domain/task_query.dart';
 import 'task_filters.dart';
 import 'planning_cover.dart';
@@ -159,6 +161,32 @@ class _TasksViewState extends State<TasksView> {
     if (task != null && mounted) _created(task);
   }
 
+  Future<void> _showSummary() async {
+    final workspace = widget.workspace;
+    final selected = await showStatisticsDialog(
+      context,
+      initialDate: _monday,
+      readSummary: workspace.summary,
+      updates: workspace,
+    );
+    if (!mounted || selected == null || widget.workspace != workspace) return;
+    if (selected.originalDate != null && selected.date != null) {
+      final date = selected.date!;
+      final current = workspace
+          .occurrences(date, date)
+          .where((item) => item.key == selected.key && !item.completed)
+          .firstOrNull;
+      if (current != null) {
+        await showTaskReschedule(context, workspace, current);
+      }
+      return;
+    }
+    final task = workspace.tasks
+        .where((task) => task.id == selected.task.id)
+        .firstOrNull;
+    if (task != null) await showTaskDialog(context, workspace, task: task);
+  }
+
   List<TaskOccurrence> _filter(Iterable<TaskOccurrence> source) => _query.apply(
     source.where(
       (item) => widget.listId == null || item.task.listId == widget.listId,
@@ -229,6 +257,7 @@ class _TasksViewState extends State<TasksView> {
       children: [
         WeekNavigation(
           week: _monday,
+          onSummary: widget.mode == TasksViewMode.week ? _showSummary : null,
           onChanged: (week) => setState(() {
             _selectedWeek = week;
             _revealTaskId = null;

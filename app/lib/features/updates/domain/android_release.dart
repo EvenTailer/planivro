@@ -8,12 +8,58 @@ class InstalledAndroidApp {
     this.version,
     this.build,
     this.sdk,
-    this.cacheDirectory,
-  );
+    this.cacheDirectory, {
+    this.sourceApk,
+  });
   final String version;
   final int build;
   final int sdk;
   final String cacheDirectory;
+  final String? sourceApk;
+}
+
+final _sha256Pattern = RegExp(r'^[a-f0-9]{64}$');
+
+class AndroidDelta {
+  const AndroidDelta._(
+    this.fromBuild,
+    this.baseSha256,
+    this.bytes,
+    this.sha256,
+  );
+
+  final int fromBuild;
+  final String baseSha256;
+  final int bytes;
+  final String sha256;
+
+  String fileName(int build) => 'planivro-$fromBuild-to-$build.delta';
+
+  static AndroidDelta? fromJson(
+    Object? json,
+    int targetBuild,
+    int targetBytes,
+  ) {
+    if (json is! Map<String, dynamic>) return null;
+    final from = json['fromVersionCode'];
+    final base = json['baseSha256'];
+    final bytes = json['sizeBytes'];
+    final hash = json['sha256'];
+    if (from is! int ||
+        from < 1 ||
+        from >= targetBuild ||
+        base is! String ||
+        !_sha256Pattern.hasMatch(base) ||
+        bytes is! int ||
+        bytes < 10 ||
+        bytes >= targetBytes ||
+        hash is! String ||
+        !_sha256Pattern.hasMatch(hash) ||
+        json['file'] != 'planivro-$from-to-$targetBuild.delta') {
+      return null;
+    }
+    return AndroidDelta._(from, base, bytes, hash);
+  }
 }
 
 class AndroidRelease {
@@ -24,6 +70,7 @@ class AndroidRelease {
     required this.sha256,
     required this.minimumSdk,
     this.notes = '',
+    this.delta,
   });
   final String version;
   final int build;
@@ -31,6 +78,7 @@ class AndroidRelease {
   final String sha256;
   final int minimumSdk;
   final String notes;
+  final AndroidDelta? delta;
   String get fileName => 'planivro-$build.apk';
 
   factory AndroidRelease.fromJson(Map<String, dynamic> json) {
@@ -51,7 +99,7 @@ class AndroidRelease {
         bytes < 1 ||
         bytes > 300 * 1024 * 1024 ||
         digest is! String ||
-        !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest) ||
+        !_sha256Pattern.hasMatch(digest) ||
         sdk is! int ||
         sdk < 21 ||
         sdk > 100 ||
@@ -67,6 +115,7 @@ class AndroidRelease {
       sha256: digest,
       minimumSdk: sdk,
       notes: notes,
+      delta: AndroidDelta.fromJson(json['delta'], build, bytes),
     );
   }
 }
@@ -75,7 +124,7 @@ abstract interface class AndroidUpdateGateway {
   Future<AndroidRelease?> latest();
   Future<String> download(
     AndroidRelease release,
-    String directory,
+    InstalledAndroidApp installed,
     void Function(double) onProgress,
   );
   void cancelDownload();

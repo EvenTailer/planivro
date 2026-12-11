@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../database/planivro_database.dart';
 import '../network/api_failure.dart';
+import 'completion_sync.dart';
 import 'sync_record.dart';
 
 /// Owns only sync metadata and remote writes; local mutations keep their outbox.
@@ -34,6 +35,7 @@ class SqliteSyncStore {
   Future<Map<String, dynamic>?> lease({
     bool supportsOccurrenceCancellation = true,
     bool supportsBoardOrder = true,
+    bool supportsCompletionDates = true,
   }) => db.transaction(() async {
     final row = await db
         .customSelect(
@@ -62,13 +64,18 @@ class SqliteSyncStore {
         jsonDecode(row.read<String>('payload')) as Map<String, dynamic>;
     final base = row.readNullable<int>('base_revision');
     if (base == null) throw StateError('Outbox chain lost its predecessor');
+    final kind = row.read<String>('entity_kind');
+    final data = payload['data'] as Map<String, dynamic>;
+    if (!supportsCompletionDates && tracksCompletionDate(kind)) {
+      data.remove('completedOn');
+    }
     final envelope = <String, dynamic>{
       'operationId': row.read<String>('operation_id'),
-      'entity': row.read<String>('entity_kind'),
+      'entity': kind,
       'id': row.read<String>('entity_id'),
       'baseRevision': base,
       'deleted': payload['deleted'],
-      'data': payload['data'],
+      'data': data,
     };
     await db.customStatement(
       'UPDATE outbox SET wire_payload = ? WHERE operation_id = ? AND user_id = ?',
@@ -114,13 +121,25 @@ class SqliteSyncStore {
     );
   }
 
-  Future<void> _apply(SyncRecord record) async {
+  Future<void> _apply(
+    SyncRecord record, {
+    bool retainLegacyDate = true,
+    bool acknowledgeLegacyDate = false,
+  }) async {
+    final data = retainLegacyDate
+        ? await retainLegacyCompletionDate(
+            db,
+            accountId,
+            record,
+            acceptNull: acknowledgeLegacyDate,
+          )
+        : record.data;
     await db.customStatement(
       '''INSERT INTO ${db.tableFor(record.entity)}
       (user_id, id, payload, revision, deleted) VALUES (?, ?, ?, 1, ?)
       ON CONFLICT(user_id, id) DO UPDATE SET payload = excluded.payload,
       revision = revision + 1, deleted = excluded.deleted''',
-      [accountId, record.id, jsonEncode(record.data), record.deleted ? 1 : 0],
+      [accountId, record.id, jsonEncode(data), record.deleted ? 1 : 0],
     );
   }
 
@@ -138,10 +157,12 @@ class SqliteSyncStore {
       if ((record.entity == 'board_order') != boardOrder) {
         throw const ApiFailure('invalid_server_response');
       }
+      final alreadySeen = await _remote(record.entity, record.id);
+      if (alreadySeen != null && alreadySeen.revision >= record.revision) {
+        continue;
+      }
       await _remember(record);
-      final current = await _remote(record.entity, record.id);
-      if (current!.revision == record.revision &&
-          !await _pending(record.entity, record.id)) {
+      if (!await _pending(record.entity, record.id)) {
         await _apply(record);
       }
     }
@@ -194,7 +215,14 @@ class SqliteSyncStore {
           [record.revision, accountId, accountId, entity, id],
         );
         if (!await _pending(entity, id)) {
-          await _apply((await _remote(entity, id))!);
+          final latest = (await _remote(entity, id))!;
+          final wireData = operation['data'] as Map<String, dynamic>;
+          await _apply(
+            latest,
+            acknowledgeLegacyDate:
+                latest.revision == record.revision &&
+                !wireData.containsKey('completedOn'),
+          );
         }
       });
 
@@ -279,7 +307,7 @@ class SqliteSyncStore {
         ),
       ]);
     } else if (remote != null) {
-      await _apply(remote);
+      await _apply(remote, retainLegacyDate: false);
     } else {
       await db.customStatement(
         'UPDATE ${db.tableFor(entity)} SET deleted = 1 WHERE user_id = ? AND id = ?',
@@ -292,6 +320,9 @@ class SqliteSyncStore {
 
   Future<bool> importLegacyBoardOrders() =>
       db.importLegacyBoardOrders(accountId);
+
+  Future<void> recoverCompletionDates() =>
+      queueLegacyCompletionDates(db, accountId);
 
   Future<bool> hasPendingBoardOrder() async =>
       await db

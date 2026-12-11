@@ -18,6 +18,15 @@ String dateKey(DateTime value) =>
 DateTime? parseDate(String? value) =>
     value == null ? null : dateOnly(DateTime.parse(value));
 
+DateTime? _parseCompletionDate(String? value) {
+  final date = parseDate(value);
+  if (date != null &&
+      (date.year < 1 || date.year > 9999 || dateKey(date) != value)) {
+    throw const FormatException('Invalid completion date');
+  }
+  return date;
+}
+
 enum TaskSchedule { unscheduled, day, week }
 
 enum RepeatFrequency { none, daily, weekly, monthly, yearly }
@@ -57,6 +66,7 @@ class PlanivroTask {
     DateTime? plannedDate,
     this.recurrence = const RecurrenceRule(),
     this.completed = false,
+    this.completedOn,
     this.priority = TaskPriority.none,
     this.noteId,
     this.scheduledTime,
@@ -75,6 +85,7 @@ class PlanivroTask {
   final DateTime? plannedDate;
   final RecurrenceRule recurrence;
   final bool completed;
+  final DateTime? completedOn;
   final TaskPriority priority;
   final String? noteId;
   final String? scheduledTime;
@@ -93,6 +104,8 @@ class PlanivroTask {
     bool clearDate = false,
     RecurrenceRule? recurrence,
     bool? completed,
+    DateTime? completedOn,
+    bool clearCompletedOn = false,
     TaskPriority? priority,
     String? noteId,
     bool clearNote = false,
@@ -110,6 +123,9 @@ class PlanivroTask {
     plannedDate: clearDate ? null : plannedDate ?? this.plannedDate,
     recurrence: recurrence ?? this.recurrence,
     completed: completed ?? this.completed,
+    completedOn: !clearCompletedOn && (completed ?? this.completed)
+        ? completedOn ?? this.completedOn
+        : null,
     priority: priority ?? this.priority,
     noteId: clearNote ? null : noteId ?? this.noteId,
     scheduledTime: clearTime ? null : scheduledTime ?? this.scheduledTime,
@@ -126,6 +142,7 @@ class PlanivroTask {
     'plannedDate': plannedDate == null ? null : dateKey(plannedDate!),
     'recurrence': recurrence.toJson(),
     'completed': completed,
+    if (completed && completedOn != null) 'completedOn': dateKey(completedOn!),
     'priority': priority.name,
     'noteId': noteId,
     'scheduledTime': scheduledTime,
@@ -144,6 +161,7 @@ class PlanivroTask {
       json['recurrence'] as Map<String, dynamic>,
     ),
     completed: json['completed'] as bool,
+    completedOn: _parseCompletionDate(json['completedOn'] as String?),
     priority: TaskPriority.values.byName(json['priority'] as String? ?? 'none'),
     noteId: json['noteId'] as String?,
     scheduledTime: json['scheduledTime'] as String?,
@@ -190,6 +208,7 @@ class OccurrenceOverride {
     required this.taskId,
     required this.originalDate,
     this.completed,
+    this.completedOn,
     this.movedDate,
     this.hasMoved = false,
     this.cancelled = false,
@@ -199,6 +218,7 @@ class OccurrenceOverride {
   final String taskId;
   final DateTime originalDate;
   final bool? completed;
+  final DateTime? completedOn;
   final DateTime? movedDate;
   final bool hasMoved;
   final bool cancelled;
@@ -208,6 +228,7 @@ class OccurrenceOverride {
 
   OccurrenceOverride copyWith({
     bool? completed,
+    DateTime? completedOn,
     DateTime? movedDate,
     bool? hasMoved,
     bool? cancelled,
@@ -216,6 +237,10 @@ class OccurrenceOverride {
     taskId: taskId,
     originalDate: originalDate,
     completed: completed ?? this.completed,
+    completedOn:
+        (completed ?? this.completed) == true && !(cancelled ?? this.cancelled)
+        ? completedOn ?? this.completedOn
+        : null,
     movedDate: movedDate ?? this.movedDate,
     hasMoved: hasMoved ?? this.hasMoved,
     cancelled: cancelled ?? this.cancelled,
@@ -228,6 +253,8 @@ class OccurrenceOverride {
     'taskId': taskId,
     'originalDate': dateKey(originalDate),
     'completed': completed,
+    if (completed == true && !cancelled && completedOn != null)
+      'completedOn': dateKey(completedOn!),
     'movedDate': movedDate == null ? null : dateKey(movedDate!),
     'hasMoved': hasMoved,
     if (cancelled) 'cancelled': true,
@@ -239,6 +266,7 @@ class OccurrenceOverride {
         taskId: json['taskId'] as String,
         originalDate: parseDate(json['originalDate'] as String)!,
         completed: json['completed'] as bool?,
+        completedOn: _parseCompletionDate(json['completedOn'] as String?),
         movedDate: parseDate(json['movedDate'] as String?),
         hasMoved: json['hasMoved'] as bool,
         cancelled: json['cancelled'] as bool? ?? false,

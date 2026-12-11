@@ -121,6 +121,23 @@ this endpoint does not implement one. No feed/history/idempotency pruning runs
 automatically in this increment, so retention must be designed before enabling
 pruning or accommodating substantially larger data volumes.
 
+## Completion dates
+
+Servers that accept `completedOn` advertise `supportsCompletionDates: true`
+in the content feed. The optional `YYYY-MM-DD` date belongs to a completed
+task or to one completed occurrence, with the recurrence's original date still
+used for its identity. The date is the device's calendar day of completion.
+Reopening removes it. An old client omitting the field on an edit preserves an
+existing date. A historical restore can explicitly set null when the selected
+version has no date. No date is inferred from the plan or update timestamp.
+
+Clients send the legacy shape to a server without the capability and retain
+their dated completions locally. After a server upgrade they reconcile those
+dates with the current record before publishing them. The operation wire remains
+immutable after it is leased. Upgrade the API before publishing new clients for
+cross-device statistics. Keep this capability enabled through server rollback
+procedures while clients can still have leased operations containing the field.
+
 ## Content rules and relationships
 
 - The main feed advertises `supportsBoardOrder: true` when the server accepts

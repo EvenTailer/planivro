@@ -30,6 +30,7 @@ class AccountController extends ChangeNotifier {
   bool get busy => _busyOperations > 0;
   bool isOffline = false;
   bool requiresSignIn = false;
+  bool protectedSessionReadFailed = false;
   String? notice;
 
   Uri? get server => _record.server;
@@ -52,7 +53,9 @@ class AccountController extends ChangeNotifier {
   Future<void> initialize() async {
     try {
       _record = await vault.read();
+      protectedSessionReadFailed = false;
     } catch (_) {
+      protectedSessionReadFailed = true;
       _record = AccountRecord(
         server: initialServerUrl.isEmpty
             ? null
@@ -425,6 +428,7 @@ class AccountController extends ChangeNotifier {
       _check(epoch);
       await vault.write(next);
       _check(epoch);
+      protectedSessionReadFailed = false;
       _record = next;
     });
     _vaultTail = operation.then<void>(

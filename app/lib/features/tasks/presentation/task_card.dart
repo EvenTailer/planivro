@@ -4,10 +4,10 @@ import 'package:intl/intl.dart';
 import '../../../app/workspace/workspace_controller.dart';
 import '../../../shared/ui/empty_state.dart';
 import '../../../shared/ui/planivro_theme_tokens.dart';
-import '../domain/calendar_bounds.dart';
 import 'task_card_metadata.dart';
 import 'task_checklist.dart';
 import 'task_dialog.dart';
+import 'task_reschedule.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
@@ -300,45 +300,12 @@ class TaskCard extends StatelessWidget {
       return;
     }
     if (action == 'move' || action == 'assign') {
-      final date = await showDatePicker(
-        context: context,
-        helpText: occurrence.originalDate != null
-            ? 'Куда перенести этот повтор?'
-            : 'Куда перенести задачу?',
-        confirmText: 'Перенести',
-        initialDate: clampToSupportedDate(occurrence.date ?? DateTime.now()),
-        firstDate: firstSupportedDate,
-        lastDate: lastSupportedDate,
+      await showTaskReschedule(
+        context,
+        workspace,
+        occurrence,
+        assignDay: action == 'assign',
       );
-      if (date != null && context.mounted) {
-        try {
-          final weekly =
-              action == 'move' && occurrence.task.schedule == TaskSchedule.week;
-          final destination = weekly ? weekStart(date) : date;
-          if (!DateUtils.isSameDay(destination, occurrence.date) ||
-              action == 'assign') {
-            await workspace.moveOccurrence(
-              occurrence,
-              date,
-              assignDay: action == 'assign',
-            );
-            if (context.mounted) {
-              final label = DateFormat('d MMMM', 'ru').format(destination);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    weekly
-                        ? 'Перенесено на неделю с $label'
-                        : 'Перенесено на $label',
-                  ),
-                ),
-              );
-            }
-          }
-        } catch (error) {
-          if (context.mounted) showFailure(context, error);
-        }
-      }
       return;
     }
     final single = action == 'delete-occurrence';

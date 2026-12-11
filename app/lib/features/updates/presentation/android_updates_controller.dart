@@ -81,14 +81,10 @@ class AndroidUpdatesController extends ChangeNotifier {
         progress = 0;
         notice = null;
         _notify();
-        _downloaded = await gateway.download(
-          candidate,
-          installed!.cacheDirectory,
-          (value) {
-            progress = value;
-            _notify();
-          },
-        );
+        _downloaded = await gateway.download(candidate, installed!, (value) {
+          progress = value;
+          _notify();
+        });
       }
       if (_disposed) return;
       stage = UpdateStage.installing;

@@ -10,9 +10,11 @@ class WeekNavigation extends StatelessWidget {
     super.key,
     required this.week,
     required this.onChanged,
+    this.onSummary,
   });
   final DateTime week;
   final ValueChanged<DateTime> onChanged;
+  final VoidCallback? onSummary;
 
   Future<void> _choose(BuildContext context) async {
     final date = await showDatePicker(
@@ -75,6 +77,13 @@ class WeekNavigation extends StatelessWidget {
                     child: const Text('Эта неделя'),
                   ),
           ),
+          if (onSummary != null)
+            TextButton.icon(
+              key: const ValueKey('open-task-summary'),
+              onPressed: onSummary,
+              icon: const Icon(Icons.bar_chart_rounded, size: 20),
+              label: const Text('Итоги'),
+            ),
         ],
       ),
     );

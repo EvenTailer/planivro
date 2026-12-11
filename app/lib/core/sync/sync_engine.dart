@@ -47,12 +47,12 @@ class SyncEngine {
     _check();
   }
 
-  Future<({bool occurrenceCancellation, bool boardOrder})> _pull({
-    bool boardOrder = false,
-  }) async {
+  Future<({bool occurrenceCancellation, bool boardOrder, bool completionDates})>
+  _pull({bool boardOrder = false}) async {
     var more = true;
     var supportsOccurrenceCancellation = false;
     var supportsBoardOrder = false;
+    var supportsCompletionDates = false;
     while (more) {
       _check();
       final cursor = await store.cursor(boardOrder: boardOrder);
@@ -66,11 +66,13 @@ class SyncEngine {
       supportsOccurrenceCancellation =
           page['supportsOccurrenceCancellation'] == true;
       supportsBoardOrder = page['supportsBoardOrder'] == true;
+      supportsCompletionDates = page['supportsCompletionDates'] == true;
       if ((page['changes'] as List).isNotEmpty) await onApplied();
     }
     return (
       occurrenceCancellation: supportsOccurrenceCancellation,
       boardOrder: supportsBoardOrder,
+      completionDates: supportsCompletionDates,
     );
   }
 
@@ -82,12 +84,17 @@ class SyncEngine {
       await _prepareApply();
       if (await store.importLegacyBoardOrders()) await onApplied();
     }
+    if (support.completionDates) {
+      await _prepareApply();
+      await store.recoverCompletionDates();
+    }
     // Bound a pass so continuous editing cannot monopolize the connection.
     for (var count = 0; count < 100; count++) {
       _check();
       final operation = await store.lease(
         supportsOccurrenceCancellation: support.occurrenceCancellation,
         supportsBoardOrder: support.boardOrder,
+        supportsCompletionDates: support.completionDates,
       );
       if (operation == null) break;
       Map<String, dynamic> result;

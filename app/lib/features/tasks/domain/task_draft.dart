@@ -10,6 +10,7 @@ class TaskDraft {
     this.noteId,
     this.priority = TaskPriority.none,
     this.scheduledTime,
+    this.reminderAt,
     this.recurrence = const RecurrenceRule(),
     this.userEdited = true,
     this.subtasks = const [],
@@ -22,6 +23,7 @@ class TaskDraft {
   final String? noteId;
   final TaskPriority priority;
   final String? scheduledTime;
+  final DateTime? reminderAt;
   final RecurrenceRule recurrence;
   final bool userEdited;
   final List<TaskSubtask> subtasks;
@@ -37,6 +39,8 @@ class TaskDraft {
     TaskPriority? priority,
     String? scheduledTime,
     bool clearTime = false,
+    DateTime? reminderAt,
+    bool clearReminder = false,
     RecurrenceRule? recurrence,
     bool? userEdited,
     List<TaskSubtask>? subtasks,
@@ -48,6 +52,7 @@ class TaskDraft {
     noteId: clearNote ? null : noteId ?? this.noteId,
     priority: priority ?? this.priority,
     scheduledTime: clearTime ? null : scheduledTime ?? this.scheduledTime,
+    reminderAt: clearReminder ? null : reminderAt ?? this.reminderAt,
     recurrence: recurrence ?? this.recurrence,
     userEdited: userEdited ?? this.userEdited,
     subtasks: subtasks ?? this.subtasks,
@@ -56,6 +61,7 @@ class TaskDraft {
   TaskDraft afterSubmission() => copyWith(
     title: '',
     clearTime: true,
+    clearReminder: true,
     clearNote: true,
     priority: TaskPriority.none,
     recurrence: const RecurrenceRule(),
@@ -71,6 +77,7 @@ class TaskDraft {
     noteId: noteId,
     priority: priority,
     scheduledTime: scheduledTime,
+    reminderAt: reminderAt,
     recurrence: recurrence,
     subtasks: subtasks,
   );
@@ -83,6 +90,7 @@ class TaskDraft {
     'noteId': noteId,
     'priority': priority.name,
     'scheduledTime': scheduledTime,
+    'reminderAt': reminderAt?.toUtc().toIso8601String(),
     'recurrence': recurrence.toJson(),
     'userEdited': userEdited,
     'subtasks': subtasks.map((subtask) => subtask.toJson()).toList(),
@@ -96,6 +104,7 @@ class TaskDraft {
     noteId: json['noteId'] as String?,
     priority: TaskPriority.values.byName(json['priority'] as String? ?? 'none'),
     scheduledTime: json['scheduledTime'] as String?,
+    reminderAt: DateTime.tryParse(json['reminderAt'] as String? ?? ''),
     recurrence: RecurrenceRule.fromJson(
       json['recurrence'] as Map<String, dynamic>,
     ),

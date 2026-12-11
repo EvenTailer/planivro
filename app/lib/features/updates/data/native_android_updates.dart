@@ -17,6 +17,7 @@ class NativeAndroidUpdates implements AndroidUpdatePlatform {
         result['build'] as int,
         result['sdk'] as int,
         result['cacheDirectory'] as String,
+        sourceApk: result['sourceApk'] as String?,
       );
     } catch (_) {
       throw const UpdateFailure('platform');

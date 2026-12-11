@@ -6,6 +6,7 @@ import 'package:planivro/app/workspace/workspace_factory.dart';
 import 'package:planivro/core/network/json_api.dart';
 import 'package:planivro/features/auth/data/auth_api.dart';
 import 'package:planivro/features/auth/presentation/account_controller.dart';
+import 'package:planivro/features/statistics/domain/task_summary.dart';
 
 import 'support/auth_fakes.dart';
 import 'support/sync_harness.dart';
@@ -333,6 +334,47 @@ void main() {
             (record) => record['entity'] != 'board_order',
           ),
           isTrue,
+        );
+
+        final scheduledDay = addCalendarDays(dateOnly(DateTime.now()), -10);
+        final pastTask = PlanivroTask(
+          id: 'completed-after-plan',
+          title: 'Completed after moving to the next week',
+          schedule: TaskSchedule.day,
+          plannedDate: scheduledDay,
+        );
+        await first.workspace.saveTask(pastTask);
+        final beforeCompletion = dateOnly(DateTime.now());
+        await first.workspace.toggleOccurrence(
+          first.workspace
+              .occurrences(scheduledDay, scheduledDay)
+              .singleWhere((item) => item.key == pastTask.id),
+        );
+        final completedOn = first.workspace.tasks
+            .singleWhere((item) => item.id == pastTask.id)
+            .completedOn;
+        expect(completedOn, anyOf(beforeCompletion, dateOnly(DateTime.now())));
+        await first.engine.run();
+        await second.engine.run();
+        expect(
+          second.workspace.tasks
+              .singleWhere((item) => item.id == pastTask.id)
+              .completedOn,
+          completedOn,
+        );
+        final completedWeek = SummaryPeriod(SummaryKind.week, completedOn!);
+        TaskSummary totals(SyncDevice device) => summarizeTasks(
+          completedWeek,
+          tasks: device.workspace.tasks,
+          overrides: const {},
+          lists: device.workspace.lists,
+        );
+        expect(completedWeek.contains(scheduledDay), isFalse);
+        expect(totals(first).completedCount, 1);
+        expect(totals(second).completedCount, 1);
+        expect(
+          totals(second).buckets.map((bucket) => bucket.count),
+          totals(first).buckets.map((bucket) => bucket.count),
         );
 
         foreign = await SyncDevice.open(

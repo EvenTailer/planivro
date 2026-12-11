@@ -102,6 +102,9 @@ final class RecordService
             throw new ApiError(404, 'history_not_found', 'A readable recovery version was not found.');
         }
         $data = json_decode($version['payload'], true, 64, JSON_THROW_ON_ERROR);
+        if (in_array($kind, ['task', 'occurrence'], true)) {
+            $data['completedOn'] ??= null;
+        }
         if ($kind === 'occurrence') {
             $data['cancelled'] ??= false;
         }
@@ -126,6 +129,20 @@ final class RecordService
             && ($current['data']['cancelled'] ?? false)
             && !array_key_exists('cancelled', $operation['data'])) {
             $data['cancelled'] = true;
+        }
+        // An old client omits the date on ordinary edits to a finished record.
+        if (!$deleted && in_array($kind, ['task', 'occurrence'], true)) {
+            if (($data['completed'] ?? false) !== true || ($data['cancelled'] ?? false)) {
+                $data['completedOn'] = null;
+            } elseif (!array_key_exists('completedOn', $operation['data'])) {
+                if (!($current['deleted'] ?? true) && ($current['data']['completed'] ?? false) === true
+                    && array_key_exists('completedOn', $current['data'])) {
+                    $data['completedOn'] = $current['data']['completedOn'];
+                } else {
+                    // Omission means a legacy device does not know the date.
+                    unset($data['completedOn']);
+                }
+            }
         }
         $record = $this->records->save($actorId, $userId, $kind, $id,
             ($current['revision'] ?? 0) + 1, $deleted, $data);

@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart';
 import '../../features/lists/domain/task_list.dart';
 import '../../features/notes/domain/planivro_note.dart';
 import '../../features/notes/domain/note_document.dart';
+import '../../features/statistics/domain/task_summary.dart';
 import '../../features/tasks/domain/task_draft.dart';
 import '../../features/tasks/domain/recurrence.dart';
 import '../../features/tasks/domain/task_models.dart';
 import '../../features/tasks/domain/task_query.dart';
+import '../../features/tasks/domain/task_reminder.dart';
 import '../../features/tasks/domain/task_validation.dart';
 import '../../features/tasks/domain/calendar_bounds.dart';
 import 'workspace_store.dart';
@@ -21,9 +23,11 @@ export '../../features/tasks/domain/task_draft.dart';
 /// Serializes local workspace commands and publishes committed snapshots.
 /// Account authentication and synchronization have separate lifecycles.
 class WorkspaceController extends ChangeNotifier {
-  WorkspaceController(this.store);
+  WorkspaceController(this.store, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
 
   final WorkspaceStore store;
+  final DateTime Function() _now;
   String get accountId => store.accountId;
   TaskDraft? _taskDraft;
   TaskDraft? get taskDraft => _taskDraft;
@@ -41,6 +45,12 @@ class WorkspaceController extends ChangeNotifier {
   List<PlanivroTask> get tasks => List.unmodifiable(_tasks);
   List<TaskList> get lists => List.unmodifiable(_lists);
   List<PlanivroNote> get notes => List.unmodifiable(_notes);
+  TaskSummary summary(SummaryPeriod period) => summarizeTasks(
+    period,
+    tasks: _tasks,
+    overrides: _overrides,
+    lists: _lists,
+  );
   bool get taskDraftDirty => _taskDraftDirty;
   String? get taskDraftError => _taskDraftError;
   int get pendingChangesCount => _pendingChangesCount;
@@ -213,9 +223,21 @@ class WorkspaceController extends ChangeNotifier {
     );
   }
 
-  Future<void> saveTask(PlanivroTask task) => _commit(() async {
-    await _saveTask(task);
-  });
+  Future<void> saveTask(PlanivroTask task, {bool preserveCompletion = false}) =>
+      _commit(() async {
+        if (preserveCompletion) {
+          final existing = _tasks
+              .where((item) => item.id == task.id)
+              .firstOrNull;
+          if (existing == null) throw StateError('Задача не найдена');
+          task = task.copyWith(
+            completed: existing.completed,
+            completedOn: existing.completedOn,
+            clearCompletedOn: existing.completedOn == null,
+          );
+        }
+        await _saveTask(task);
+      });
 
   Future<PlanivroTask> _saveTask(PlanivroTask task) async {
     final normalized = validateTask(
@@ -328,26 +350,34 @@ class WorkspaceController extends ChangeNotifier {
     await store.saveBoardOrder(_boardDayKey(date), order);
   });
 
-  Future<void> toggleOccurrence(TaskOccurrence occurrence) => _commit(() async {
-    final task = _tasks
-        .where((value) => value.id == occurrence.task.id)
-        .firstOrNull;
-    if (task == null) throw StateError('Задача не найдена');
-    if (!task.repeats) {
-      await store.saveTask(task.copyWith(completed: !task.completed));
-    } else {
-      final original = occurrence.originalDate;
-      if (original == null || !isRecurrenceDate(task, original)) {
-        throw StateError('Повторение изменено');
+  Future<void> toggleOccurrence(TaskOccurrence occurrence) {
+    final completedOn = dateOnly(_now());
+    return _commit(() async {
+      final task = _tasks
+          .where((value) => value.id == occurrence.task.id)
+          .firstOrNull;
+      if (task == null) throw StateError('Задача не найдена');
+      if (!task.repeats) {
+        await store.saveTask(
+          task.copyWith(completed: !task.completed, completedOn: completedOn),
+        );
+      } else {
+        final original = occurrence.originalDate;
+        if (original == null || !isRecurrenceDate(task, original)) {
+          throw StateError('Повторение изменено');
+        }
+        final current =
+            _overrides[occurrence.key] ??
+            OccurrenceOverride(taskId: task.id, originalDate: original);
+        await store.saveOverride(
+          current.copyWith(
+            completed: !(current.completed ?? false),
+            completedOn: completedOn,
+          ),
+        );
       }
-      final current =
-          _overrides[occurrence.key] ??
-          OccurrenceOverride(taskId: task.id, originalDate: original);
-      await store.saveOverride(
-        current.copyWith(completed: !(current.completed ?? false)),
-      );
-    }
-  });
+    });
+  }
 
   Future<void> deleteOccurrence(TaskOccurrence occurrence) => _commit(() async {
     final task = _tasks
@@ -394,7 +424,14 @@ class WorkspaceController extends ChangeNotifier {
               : date,
           clearDate: date == null,
           clearTime: date == null,
-          clearReminder: date == null,
+          reminderAt: date != null && targetSchedule == TaskSchedule.day
+              ? moveTaskReminder(
+                  task.reminderAt,
+                  from: task.plannedDate,
+                  to: date,
+                )
+              : null,
+          clearReminder: targetSchedule != TaskSchedule.day,
         ),
       );
     } else {

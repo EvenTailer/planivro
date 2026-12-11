@@ -47,6 +47,9 @@ class AndroidUpdateBridge(private val activity: MainActivity) {
                 "build" to version(info),
                 "sdk" to Build.VERSION.SDK_INT,
                 "cacheDirectory" to File(activity.cacheDir, "updates").absolutePath,
+                "sourceApk" to activity.applicationInfo.takeIf {
+                    it.splitSourceDirs.isNullOrEmpty()
+                }?.sourceDir,
             ))
             return
         }
